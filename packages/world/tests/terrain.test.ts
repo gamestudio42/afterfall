@@ -395,6 +395,21 @@ describe("a building's site cut into the slope", () => {
     for (let x = 84; x < 110; x++) expect(heightAt(cut, x + 1, 70) - heightAt(cut, x, 70)).toBeLessThan(1);
   });
 
+  it("digs an amphitheatre's site however far the ground falls, and leaves other steep ones be", () => {
+    // 40 m across a slope of 0.25: a fall of 10 m, past the 6 m any other building is cut by.
+    const wide = {
+      outline: [
+        { x: 40, y: 40 },
+        { x: 80, y: 40 },
+        { x: 80, y: 80 },
+        { x: 40, y: 80 },
+      ],
+    };
+    const base = 40 * 0.25;
+    expect(heightAt(cutBuildingPads(slope, [wide], []), 70, 60)).toBeGreaterThan(base + 5);
+    expect(heightAt(cutBuildingPads(slope, [{ ...wide, deep: true }], []), 70, 60)).toBeCloseTo(base, 1);
+  });
+
   it("leaves a street alone", () => {
     const street = {
       path: [

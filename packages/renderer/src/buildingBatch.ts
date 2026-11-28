@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { heightRange, latticeFrame, type BuildingDef, type TerrainDef } from "@afterfall/world";
 import { latticeTower } from "./lattice";
+import { amphitheatre } from "./amphitheatre";
 
 /** Outline of a building: its real footprint, or its rectangle. */
 export function outlineOf(b: BuildingDef): { x: number; y: number }[] {
@@ -1545,36 +1546,6 @@ function domedHall(poly: { x: number; y: number }[], h: number, minarets: { x: n
  * tiers of seating stepping down to an arena floor. From an RTS camera the open oval is
  * what makes it the Colosseum and not a stadium car park.
  */
-function amphitheatre(poly: { x: number; y: number }[], h: number, out: Builder): void {
-  const RIM = 0.88;
-  const ARENA = 0.5;
-  walls(poly, 0, h, out, 0, 0, 3, 3);
-  // A cornice band at each storey, the shadow lines of its arcades.
-  const outer = inflate(poly, 0.35);
-  for (let k = 1; k <= 3; k++) {
-    const y = (h * k) / 4;
-    walls(outer, y - 0.45, y + 0.45, out, 0, 0, 3, 3);
-    band(poly, outer, y + 0.45, 1, out);
-    band(poly, outer, y - 0.45, -1, out);
-  }
-  band(poly, scalePoly(poly, RIM), h, 1, out);
-  const top = h * 0.82;
-  walls(scalePoly(poly, RIM), top, h, out, 0, 0, 3, 3, true);
-  const tiers = 6;
-  const floor = h * 0.1;
-  for (let k = 0; k < tiers; k++) {
-    const s0 = RIM - ((RIM - ARENA) * k) / tiers;
-    const s1 = RIM - ((RIM - ARENA) * (k + 1)) / tiers;
-    const y0 = top - ((top - floor) * k) / tiers;
-    const y1 = top - ((top - floor) * (k + 1)) / tiers;
-    band(scalePoly(poly, s0), scalePoly(poly, s1), y0, 1, out);
-    walls(scalePoly(poly, s1), y1, y0, out, 0, 0, 3, 3, true);
-  }
-  // The podium wall round the arena, and the arena floor.
-  walls(scalePoly(poly, ARENA), 0.6, floor, out, 0, 0, 3, 3, true);
-  cap(scalePoly(poly, ARENA), 0.6, out, 3);
-}
-
 /** Shrinks a polygon towards its centroid — the cross-section of a leaning wall. */
 function scalePoly(poly: { x: number; y: number }[], k: number): { x: number; y: number }[] {
   let cx = 0;

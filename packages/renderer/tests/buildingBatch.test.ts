@@ -288,6 +288,54 @@ describe("landmarks", () => {
     expect(Math.max(...Array.from({ length: pos.count }, (_, v) => pos.getY(v)))).toBeCloseTo(40, 3);
   });
 
+  it("an amphitheatre is arcaded, stands whole only on its north side, and shows its hypogeum", () => {
+    // The Colosseum: an ellipse 189 by 156 m, 48 m tall.
+    const ellipse = Array.from({ length: 96 }, (_, i) => {
+      const a = (i / 96) * Math.PI * 2;
+      return { x: 100 + Math.cos(a) * 94.5, y: 100 + Math.sin(a) * 78 };
+    });
+    const b: BuildingDef = {
+      id: "col",
+      index: 0,
+      type: "civic" as BuildingDef["type"],
+      zone: "downtown" as BuildingDef["zone"],
+      rect: { x: 5.5, y: 22, w: 189, h: 156 },
+      footprint: ellipse,
+      area: Math.round(Math.PI * 94.5 * 78),
+      floors: 15,
+      height: 48,
+      landmark: "amphitheatre",
+      entrance: { x: 100, y: 180 },
+      facing: { x: 0, y: 1 },
+    };
+    const pos = new BuildingBatch([b]).mesh.geometry.getAttribute("position");
+    let north = 0;
+    let south = 0;
+    let arena = 0;
+    let arched = 0;
+    for (let v = 0; v < pos.count; v++) {
+      const x = pos.getX(v) - 100;
+      const y = pos.getY(v);
+      const z = pos.getZ(v) - 100;
+      // On the outer wall: the ellipse's own radius there, give or take its thickness.
+      const r = Math.hypot(x / 94.5, z / 78);
+      if (r > 0.97) {
+        if (z < -60) north = Math.max(north, y);
+        if (z > 60) south = Math.max(south, y);
+      }
+      // Arch crowns: curved soffits, vertices neither on a storey line nor on the ground.
+      if (r > 0.97 && y > 2 && y < 10 && Math.abs(y - Math.round(y)) > 0.05) arched++;
+      if (Math.hypot(x / (94.5 * 0.4), z / (78 * 0.4)) < 1) arena = Math.max(arena, y);
+    }
+    // The outer wall stands to its attic on the north and is gone on the south.
+    expect(north).toBeCloseTo(48, 3);
+    expect(south).toBeLessThan(5);
+    expect(arched).toBeGreaterThan(500);
+    // Inside the arena, only the hypogeum's low walls and the relaid floor: no seating over it.
+    expect(arena).toBeGreaterThan(1);
+    expect(arena).toBeLessThan(5);
+  });
+
   it("a watchtower is plain masonry with merlons over its parapet, no windows", () => {
     const batch = tower("watchtower", 11);
     const pos = batch.mesh.geometry.getAttribute("position");

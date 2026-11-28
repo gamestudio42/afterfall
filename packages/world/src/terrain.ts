@@ -141,6 +141,8 @@ export function tileXY(lat: number, lon: number, z: number): { x: number; y: num
 /** What `cutBuildingPads` needs of a building: its outline on the ground. */
 export interface PadOutline {
   outline: { x: number; y: number }[];
+  /** Dug however far the ground falls across it: an amphitheatre's level arena. */
+  deep?: boolean;
 }
 
 /** What it needs of a street: its centre line and width, or its rectangle. */
@@ -207,7 +209,7 @@ export function cutBuildingPads(t: TerrainDef, buildings: PadOutline[], streets:
     }
     // A deep cut rises back over a longer run, so its bank stays under a grade of 1.
     const fall = heightRange(t, poly).max - base;
-    if (fall > PAD_MAX_DEPTH) continue;
+    if (fall > PAD_MAX_DEPTH && !b.deep) continue;
     const deepest = fall * 2.5;
     const margin = Math.max(PAD_MARGIN, deepest);
     const reach = PAD_FLAT + margin;
@@ -256,13 +258,19 @@ function inside(x: number, y: number, poly: { x: number; y: number }[]): boolean
   return hit;
 }
 
-/** The outline of each ordinary building, for `cutBuildingPads`: landmarks keep their ground. */
+/**
+ * The outline of each ordinary building, for `cutBuildingPads`. Landmarks keep their ground,
+ * except an amphitheatre: it stands on a level arena dug into its site (the Colosseum's
+ * valley), and the hill under its bowl covered the hypogeum's walls. Its site is dug
+ * however far the ground falls across it (the Colosseum's, 11 m).
+ */
 export function padOutlines(
   buildings: { footprint?: { x: number; y: number }[]; rect: { x: number; y: number; w: number; h: number }; landmark?: string }[],
 ): PadOutline[] {
   return buildings
-    .filter((b) => !b.landmark)
+    .filter((b) => !b.landmark || b.landmark === "amphitheatre")
     .map((b) => ({
+      ...(b.landmark === "amphitheatre" ? { deep: true } : {}),
       outline: b.footprint ?? [
         { x: b.rect.x, y: b.rect.y },
         { x: b.rect.x + b.rect.w, y: b.rect.y },

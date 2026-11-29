@@ -58,6 +58,7 @@ export function buildTerrain(
       if (!Number.isFinite(h)) return null;
       raw[r * cols + c] = h;
     }
+  fillVoids(raw, cols, rows);
   despike(raw, cols, rows);
   let min = Infinity;
   let max = -Infinity;
@@ -68,6 +69,85 @@ export function buildTerrain(
   if (max - min < TERRAIN_MIN_RELIEF) return null;
   const heights = Array.from(raw, (h) => Math.round((h - min) * 10));
   return { cell, cols, rows, heights, scale: options.scale ?? TERRAIN_SCALE, base: Math.round(min * 10) / 10 };
+}
+
+/**
+ * Fills the wide voids the elevation source has where its survey had no return. Near
+ * Rocinha, in Rio, bands of pixels several wide read down to -6800 m in ground that runs
+ * from 0 to 400 m: too wide for `despike`'s median, they cut a trench kilometres deep across
+ * the map (a playtest report: a long white slab standing up beside the road). The ground is
+ * split where neighbouring nodes differ by more than `VOID_STEP` metres, which no real
+ * slope does across 4 m; the largest piece is
+ * the real ground, and every node off it takes the mean of its filled neighbours, filled
+ * inward from the edge of the void.
+ */
+/** A step between neighbouring nodes too tall to be ground: the edge of a void. */
+const VOID_STEP = 100;
+
+function fillVoids(h: Float64Array, cols: number, rows: number): void {
+  const n = cols * rows;
+  const piece = new Int32Array(n).fill(-1);
+  const sizes: number[] = [];
+  const stack: number[] = [];
+  for (let start = 0; start < n; start++) {
+    if (piece[start] >= 0) continue;
+    const id = sizes.length;
+    let count = 0;
+    piece[start] = id;
+    stack.push(start);
+    while (stack.length) {
+      const i = stack.pop()!;
+      count++;
+      const r = Math.floor(i / cols);
+      const c = i % cols;
+      for (const [dr, dc] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        const rr = r + dr;
+        const cc = c + dc;
+        if (rr < 0 || cc < 0 || rr >= rows || cc >= cols) continue;
+        const j = rr * cols + cc;
+        if (piece[j] >= 0 || Math.abs(h[j] - h[i]) > VOID_STEP) continue;
+        piece[j] = id;
+        stack.push(j);
+      }
+    }
+    sizes.push(count);
+  }
+  const ground = sizes.indexOf(Math.max(...sizes));
+  if (sizes[ground] === n) return;
+  const good = new Uint8Array(n);
+  for (let i = 0; i < n; i++) good[i] = piece[i] === ground ? 1 : 0;
+  // Fill inward, a ring at a time, from the nodes already known.
+  let left = n - sizes[ground];
+  while (left > 0) {
+    const ring: [number, number][] = [];
+    for (let i = 0; i < n; i++) {
+      if (good[i]) continue;
+      const r = Math.floor(i / cols);
+      const c = i % cols;
+      let sum = 0;
+      let k = 0;
+      for (let dr = -1; dr <= 1; dr++)
+        for (let dc = -1; dc <= 1; dc++) {
+          const rr = r + dr;
+          const cc = c + dc;
+          if (rr < 0 || cc < 0 || rr >= rows || cc >= cols || !good[rr * cols + cc]) continue;
+          sum += h[rr * cols + cc];
+          k++;
+        }
+      if (k) ring.push([i, sum / k]);
+    }
+    if (!ring.length) break;
+    for (const [i, v] of ring) {
+      h[i] = v;
+      good[i] = 1;
+    }
+    left -= ring.length;
+  }
 }
 
 /** How far a node may sit from its neighbours' median before it is taken for a void. */

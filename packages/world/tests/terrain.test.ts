@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { distToPolyline, pointInPolygon } from "@afterfall/shared";
 import {
+  buildTerrain,
   CellKind,
   NavGrid,
   cityFromOverpass,
@@ -408,6 +409,23 @@ describe("a building's site cut into the slope", () => {
     const base = 40 * 0.25;
     expect(heightAt(cutBuildingPads(slope, [wide], []), 70, 60)).toBeGreaterThan(base + 5);
     expect(heightAt(cutBuildingPads(slope, [{ ...wide, deep: true }], []), 70, 60)).toBeCloseTo(base, 1);
+  });
+
+  it("fills a void band too wide for a median, as the elevation tiles have near Rocinha", () => {
+    // Ground rising gently east, with a band six nodes wide reading thousands of metres down.
+    const t = buildTerrain(
+      { lat: -22.99, lon: -43.24 },
+      100,
+      (lat, lon) => {
+        const x = (lon + 43.24) * 102_500;
+        return x > 10 && x < 34 ? -6000 : 50 + x * 0.5;
+      },
+      { cell: 4 },
+    );
+    expect(t).not.toBeNull();
+    const top = Math.max(...t!.heights) / 10;
+    // The real relief is about 25 m: nothing kilometres deep is left in it.
+    expect(top).toBeLessThan(40);
   });
 
   it("leaves a street alone", () => {

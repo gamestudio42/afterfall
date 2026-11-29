@@ -2,11 +2,16 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { heightAt, type CityMap } from "@afterfall/world";
 import { pointInPolygon } from "@afterfall/shared";
-import { drape, groundGrid } from "./terrainMesh";
+import { drape, groundGrid, tileMesh } from "./terrainMesh";
 import { OUTSKIRTS_FAR, outskirtStreets, type OutskirtStreet } from "./sky";
 import { buildMonuments } from "./monuments";
 import { buildReclamation, reclaimSurface, reclaimUniforms, reclamationTexture, type ReclamationField } from "./reclamation";
 import { bridgeGeometry, quayGeometry, shoreTexture, waterLevel, waterMaterial, WATER_DEPTH } from "./water";
+
+/** Side of the square tiles a city's ground is cut into for culling, in metres. */
+const GROUND_TILE = 160;
+/** Maps up to this side square keep their ground whole: the camera sees most of it anyway. */
+const TILE_FROM = 600;
 
 function plane(x: number, z: number, w: number, d: number, y: number): THREE.BufferGeometry {
   const g = new THREE.PlaneGeometry(w, d);
@@ -567,6 +572,21 @@ export function buildCityGround(map: CityMap): {
       if (["base-ground", "water", "quays", "city-walls", "monuments"].includes(child.name)) continue;
       child.geometry = drape(child.geometry, city.terrain);
     }
+  // Each of these meshes spans the whole map: on a map wider than the camera sees at
+  // once, tiled, the frustum leaves out what is off screen. The water keeps its one piece
+  // (its banks are carved against each other). Up to 600 m the ground stays whole.
+  if (city.width * city.height <= TILE_FROM * TILE_FROM)
+    return { group, materials, imported, reclamation: field, reclamationTexture: fieldTex };
+  const kept: THREE.Object3D[] = [];
+  for (const child of group.children) {
+    const big =
+      child instanceof THREE.Mesh && !(child instanceof THREE.InstancedMesh) && !["water", "quays", "monuments"].includes(child.name);
+    const parts = big ? tileMesh(child as THREE.Mesh, GROUND_TILE) : [child];
+    if (parts.length > 1) (child as THREE.Mesh).geometry.dispose();
+    kept.push(...parts);
+  }
+  group.clear();
+  group.add(...kept);
   return { group, materials, imported, reclamation: field, reclamationTexture: fieldTex };
 }
 

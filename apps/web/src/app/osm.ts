@@ -27,8 +27,11 @@ export const PLACE_PRESETS: Place[] = [
   { label: "Tokyo · Shibuya", lat: 35.6595, lon: 139.7005 },
 ];
 
-/** Sides offered for a real place, in metres. 800 is opt-in: it covers more city and loads slower. */
-export const AREA_SIZES = [400, 480, 600, 800];
+/**
+ * Sides offered for a real place, in metres. 800 and 1600 are opt-in: they cover more city
+ * and load slower, 1600 by minutes on a dense centre.
+ */
+export const AREA_SIZES = [400, 480, 600, 800, 1600];
 /** The size selected when the picker opens. 480 m has been the default since the list was three sizes. */
 export const DEFAULT_AREA_SIZE = 480;
 

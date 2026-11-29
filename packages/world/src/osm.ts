@@ -179,23 +179,26 @@ function insideFraction(poly: Vec2[], other: Vec2[]): number {
  * Seconds a public Overpass server may spend on one query.
  *
  * 40 s covers every size up to 600 m. An 800 m square is about 1.8 times that area, so a
- * dense centre is given longer; 90 s is as long as one server may hold the fallback queue.
+ * dense centre is given longer; through 800 m, 90 s is as long as one server may hold the
+ * fallback queue. A 1600 m square is four times an 800 m one and is asked for 180 s, the
+ * longest a public server allows by default: a player who picks it has been told it is slow.
  */
 export function overpassTimeout(size: number): number {
   if (size <= 600) return 40;
-  return Math.min(90, Math.round(40 * (size / 600) ** 2));
+  return Math.min(size > 800 ? 180 : 90, Math.round(40 * (size / 600) ** 2));
 }
 
 /**
  * Buildings kept, nearest the centre first.
  *
- * 700 is the cap a 600 m square was tuned with. Past that it grows with the area and stops
- * at 1,500, under the 1,553 buildings a map was measured at, so an 800 m centre keeps its
- * edges instead of emptying them.
+ * 700 is the cap a 600 m square was tuned with. Past that it grows with the area, so an
+ * 800 m centre keeps its edges instead of emptying them (1,244), and stops at 4,500 for a
+ * 1600 m square: a generated city that size has about 1,800 buildings, and a real centre
+ * packs more, smaller ones.
  */
 export function buildingCap(size: number): number {
   if (size <= 600) return 700;
-  return Math.min(1500, Math.round(700 * (size / 600) ** 2));
+  return Math.min(4500, Math.round(700 * (size / 600) ** 2));
 }
 
 export function overpassQuery(lat: number, lon: number, size: number): string {

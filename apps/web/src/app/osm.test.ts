@@ -5,8 +5,8 @@ import { ptBR } from "../i18n/pt-BR";
 import { AREA_SIZES, DEFAULT_AREA_SIZE, placeCacheKey, serverTimeoutMs } from "./osm";
 
 describe("real-place area sizes", () => {
-  it("offers 800 m and keeps 480 m as the default", () => {
-    expect(AREA_SIZES).toEqual([400, 480, 600, 800]);
+  it("offers 800 and 1600 m and keeps 480 m as the default", () => {
+    expect(AREA_SIZES).toEqual([400, 480, 600, 800, 1600]);
     expect(DEFAULT_AREA_SIZE).toBe(480);
     expect(AREA_SIZES).toContain(DEFAULT_AREA_SIZE);
     expect(en["osm.areaSlow"]).toBeTruthy();

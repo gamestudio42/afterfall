@@ -275,6 +275,11 @@ describe("landmarks", () => {
     // The temple: the top 15% of the height stands on a narrow part of the base.
     const bands = profile(batch, 30, 50, 50);
     expect(bands[9]).toBeLessThan(bands[0] * 0.3);
+    // Real stairs: far more upward faces than terraces, and the temple's doorways in the dark tone.
+    let treads = 0;
+    for (let v = 0; v < pos.count; v++) if (nrm.getY(v) > 0.99) treads++;
+    expect(treads).toBeGreaterThan(4 * 50 * 6);
+    expect(groupOf(batch, "roof").count).toBe(4 * 6);
   });
 
   it("an amphitheatre is open over its arena", () => {
@@ -336,15 +341,39 @@ describe("landmarks", () => {
     expect(arena).toBeLessThan(5);
   });
 
-  it("a watchtower is plain masonry with merlons over its parapet, no windows", () => {
+  it("a watchtower is plain masonry with merlons over its parapet and loopholes, no facade", () => {
     const batch = tower("watchtower", 11);
     const pos = batch.mesh.geometry.getAttribute("position");
     let top = 0;
     for (let v = 0; v < pos.count; v++) top = Math.max(top, pos.getY(v));
     // Parapet 0.7 m and merlons 0.9 m over the roof.
     expect(top).toBeCloseTo(11 + 0.7 + 0.9, 3);
-    // All of it in the plain stone group: no facade, so no windows.
-    expect(groupOf(batch, "trim").count).toBe(pos.count);
+    // Plain stone and its arched loopholes in the dark tone: no facade, so no office windows.
+    const loopholes = groupOf(batch, "roof").count;
+    expect(loopholes).toBeGreaterThan(0);
+    expect(groupOf(batch, "trim").count + loopholes).toBe(pos.count);
+  });
+
+  it("a great pyramid is coursed, its top lost, with its entrance on the north", () => {
+    const batch = tower("pyramid", 139);
+    const pos = batch.mesh.geometry.getAttribute("position");
+    const nrm = batch.mesh.geometry.getAttribute("normal");
+    const treads = new Set<number>();
+    let top = 0;
+    for (let v = 0; v < pos.count; v++) {
+      if (nrm.getY(v) > 0.99 && pos.getY(v) > 2 && pos.getY(v) < 138) treads.add(Math.round(pos.getY(v) * 10));
+      top = Math.max(top, pos.getY(v));
+    }
+    // Dozens of courses, each a flat tread.
+    expect(treads.size).toBeGreaterThan(40);
+    // The mast over the lost apex stands above the drawn height.
+    expect(top).toBeGreaterThan(139);
+    // The doorways in the dark tone, on the north face (y < 50 in the map, so z < 50).
+    const dark = groupOf(batch, "roof");
+    expect(dark.count).toBeGreaterThan(0);
+    for (let v = dark.start; v < dark.start + dark.count; v++) expect(pos.getZ(v)).toBeLessThan(50);
+    // A small pyramid keeps its smooth faces.
+    expect(tower("pyramid", 20).mesh.geometry.getAttribute("position").count).toBeLessThan(200);
   });
 
   it("a rock-cut facade is carved on the side the door faces, proud of the rock", () => {

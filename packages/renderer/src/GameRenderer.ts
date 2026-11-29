@@ -1024,6 +1024,9 @@ export class GameRenderer {
                 ? WORN_STONE
                 : BUILDING_TYPES[def.type].color,
       );
+      // A mapper's colour on ancient stone is a swatch, not weathered rock: Giza's pyramids
+      // are tagged #f69b3c, a traffic-cone orange. Drawn halfway to worn stone.
+      if (def.colour !== undefined && def.landmark && ANCIENT_STONE.has(def.landmark)) tmpC.lerp(tmpC2.setHex(WORN_STONE), 0.6);
       if (this.overlay === "resources") {
         const left = st.fn === "none" ? bagTotal(st.remainingLoot) / Math.max(1, st.searchTotal) : 0;
         tmpC.setRGB(0.25 + 0.1 * (1 - left), 0.3 + 0.6 * left, 0.25);

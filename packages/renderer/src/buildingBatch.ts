@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { heightRange, latticeFrame, type BuildingDef, type TerrainDef } from "@afterfall/world";
 import { latticeTower } from "./lattice";
 import { amphitheatre } from "./amphitheatre";
+import { COURSED_FROM, greatPyramid } from "./pyramid";
 
 /** Outline of a building: its real footprint, or its rectangle. */
 export function outlineOf(b: BuildingDef): { x: number; y: number }[] {
@@ -771,6 +772,20 @@ function buildLandmark(
   const ring = (k: number) => scalePoly(poly, k);
   const wall = (g: Group, bottom: { x: number; y: number }[], top: { x: number; y: number }[], y0: number, y1: number) =>
     add(g, (o) => frustumWalls(bottom, top, y0, y1, o, du, dv, MODULE, MODULE));
+  // Stone in the trim colour and its openings (doorways, windows) in the darker roof tone.
+  const twoTone = (fn: (o: Builder, dark: Builder) => void) => {
+    let dark: Builder | null = null;
+    add("trim", (o) => {
+      dark = new Builder();
+      fn(o, dark);
+    });
+    add("roof", (o) => {
+      if (!dark) return;
+      o.pos.push(...dark.pos);
+      o.nrm.push(...dark.nrm);
+      o.uv.push(...dark.uv);
+    });
+  };
 
   if (b.landmark === "tower") {
     // Four stages, each narrower than the one below it, then a mast.
@@ -793,6 +808,12 @@ function buildLandmark(
     return;
   }
 
+  if (b.landmark === "pyramid" && h >= COURSED_FROM) {
+    // A great pyramid: bare courses, worn arrises, and its entrance.
+    twoTone((o, dark) => greatPyramid(poly, h, o, dark));
+    return;
+  }
+
   if (b.landmark === "pyramid") {
     // Four faces to an apex; a sliver of a cap so the point is closed.
     add("trim", (o) => frustumWalls(poly, ring(0.015), 0, h, o, du, dv, MODULE, MODULE));
@@ -801,7 +822,7 @@ function buildLandmark(
   }
 
   if (b.landmark === "stepped") {
-    add("trim", (o) => steppedPyramid(poly, h, o));
+    twoTone((o, dark) => steppedPyramid(poly, h, o, dark));
     return;
   }
 
@@ -811,7 +832,7 @@ function buildLandmark(
   }
 
   if (b.landmark === "watchtower") {
-    add("trim", (o) => watchtower(poly, h, o));
+    twoTone((o, dark) => watchtower(poly, h, o, dark));
     return;
   }
 
@@ -822,18 +843,7 @@ function buildLandmark(
   }
 
   if (b.landmark === "dome") {
-    // The iwans' doorways go to the darker roof tone; both groups are this building's.
-    let doors: Builder | null = null;
-    add("trim", (o) => {
-      doors = new Builder();
-      domedHall(poly, h, b.minarets ?? [], o, doors);
-    });
-    add("roof", (o) => {
-      if (!doors) return;
-      o.pos.push(...doors.pos);
-      o.nrm.push(...doors.nrm);
-      o.uv.push(...doors.uv);
-    });
+    twoTone((o, dark) => domedHall(poly, h, b.minarets ?? [], o, dark));
     return;
   }
 
@@ -941,52 +951,98 @@ function face(out: Builder, pts: [number, number, number][], hint: [number, numb
  * A Mesoamerican pyramid: terraces stepping in to a platform, a stair up the middle of
  * each face, and a temple on the top (El Castillo at Chichén Itzá has nine terraces under
  * a temple a fifth of its height).
+ *
+ * The terraces lean back as they rise (the talud), each with a band of panel along its top
+ * (the tablero); the stairs are real steps between two balustrades, from the ground to the
+ * platform; the temple has a doorway on every side and a cornice round its roof. It had
+ * been plain boxes with a ramp up each side (a playtest report: improve the wonders).
  */
-function steppedPyramid(poly: { x: number; y: number }[], h: number, out: Builder): void {
+function steppedPyramid(poly: { x: number; y: number }[], h: number, out: Builder, dark: Builder): void {
   const TOP = 0.36;
   const platform = h * 0.8;
   const n = Math.max(4, Math.min(12, Math.round(platform / 3.3)));
   const at = (k: number) => 1 - ((1 - TOP) * k) / n;
+  const f = latticeFrame(poly);
+  const short = Math.min(f.a, f.b);
   for (let k = 0; k < n; k++) {
     const y0 = (platform * k) / n;
     const y1 = (platform * (k + 1)) / n;
-    walls(scalePoly(poly, at(k)), y0, y1, out, 0, 0, 3, 3);
-    band(scalePoly(poly, at(k)), scalePoly(poly, at(k + 1)), y1, 1, out);
+    const lip = y0 + (y1 - y0) * 0.72;
+    // The talud leans in by a fifth of the step; the tablero above it stands straight and proud.
+    const foot = scalePoly(poly, at(k));
+    const lean = inflate(foot, -(y1 - y0) * 0.35);
+    frustumWalls(foot, lean, y0, lip, out, 0, 0, 3, 3);
+    band(lean, foot, lip, 1, out);
+    walls(foot, lip, y1, out, 0, 0, 3, 3);
+    band(foot, scalePoly(poly, at(k + 1)), y1, 1, out);
   }
   cap(scalePoly(poly, TOP), platform, out, 3);
+  // The temple: walls to a cornice, a flat roof, and a doorway in the middle of every side.
   const temple = scalePoly(poly, TOP * 0.58);
-  walls(temple, platform, h, out, 0, 0, 3, 3);
-  cap(temple, h, out, 3);
-  // The stairs: a slab up the middle of each face, a little proud of the terraces, with
-  // its balustrades down to the ground.
-  const f = latticeFrame(poly);
-  const width = Math.min(f.a, f.b) * 0.32;
-  for (const [ax, ay, half, side] of [
-    [f.u.x, f.u.y, f.a, f.v],
-    [-f.u.x, -f.u.y, f.a, f.v],
-    [f.v.x, f.v.y, f.b, f.u],
-    [-f.v.x, -f.v.y, f.b, f.u],
-  ] as const) {
-    const foot = { x: f.centre.x + ax * half * 1.04, y: f.centre.y + ay * half * 1.04 };
-    const head = { x: f.centre.x + ax * half * TOP, y: f.centre.y + ay * half * TOP };
-    const sx = side.x * width * 0.5;
-    const sy = side.y * width * 0.5;
-    const lift = platform / n;
-    const fl: [number, number, number] = [foot.x - sx, 0, foot.y - sy];
-    const fr: [number, number, number] = [foot.x + sx, 0, foot.y + sy];
-    const hl: [number, number, number] = [head.x - sx, platform + lift * 0.3, head.y - sy];
-    const hr: [number, number, number] = [head.x + sx, platform + lift * 0.3, head.y + sy];
-    face(out, [fl, fr, hr, hl], [ax, 1, ay]);
-    face(out, [fl, hl, [head.x - sx, 0, head.y - sy]], [-side.x, 0, -side.y]);
-    face(out, [fr, hr, [head.x + sx, 0, head.y + sy]], [side.x, 0, side.y]);
+  const eave = platform + (h - platform) * 0.72;
+  walls(temple, platform, eave, out, 0, 0, 3, 3);
+  const cornice = inflate(temple, Math.max(0.3, short * 0.012));
+  walls(cornice, eave, h, out, 0, 0, 3, 3);
+  band(temple, cornice, eave, -1, out);
+  cap(cornice, h, out, 3);
+  const doorH = (eave - platform) * 0.75;
+  const sides = [
+    [f.u, f.a, f.v],
+    [{ x: -f.u.x, y: -f.u.y }, f.a, f.v],
+    [f.v, f.b, f.u],
+    [{ x: -f.v.x, y: -f.v.y }, f.b, f.u],
+  ] as const;
+  for (const [axis, full, side] of sides) {
+    const half = full * TOP * 0.58;
+    const c = { x: f.centre.x + axis.x * (half + 0.05), y: f.centre.y + axis.y * (half + 0.05) };
+    const w = Math.min(f.a, f.b) * TOP * 0.58 * 0.32;
+    const p = (s: number, y: number): [number, number, number] => [c.x + side.x * s, y, c.y + side.y * s];
+    face(dark, [p(-w / 2, platform), p(w / 2, platform), p(w / 2, platform + doorH), p(-w / 2, platform + doorH)], [axis.x, 0, axis.y]);
+  }
+  // The stairs: steps up the middle of each face between two balustrades.
+  const width = short * 0.32;
+  const lift = platform / n;
+  const rise = platform + lift * 0.3;
+  const steps = Math.max(8, Math.min(91, Math.round(rise / 0.33)));
+  for (const [axis, half, side] of sides) {
+    const d0 = half * 1.04;
+    const d1 = half * (TOP + 0.05);
+    const p = (d: number, s: number, y: number): [number, number, number] => [
+      f.centre.x + axis.x * d + side.x * s,
+      y,
+      f.centre.y + axis.y * d + side.y * s,
+    ];
+    const w = width * 0.5;
+    const rail = width * 0.09;
+    const out3: [number, number, number] = [axis.x, 0, axis.y];
+    for (let j = 0; j < steps; j++) {
+      const ya = (rise * j) / steps;
+      const yb = (rise * (j + 1)) / steps;
+      const da = d0 + ((d1 - d0) * j) / steps;
+      const db = d0 + ((d1 - d0) * (j + 1)) / steps;
+      face(out, [p(da, -w, ya), p(da, w, ya), p(da, w, yb), p(da, -w, yb)], out3);
+      face(out, [p(da, -w, yb), p(da, w, yb), p(db, w, yb), p(db, -w, yb)], [0, 1, 0]);
+    }
+    // The stair's sides, down to the ground, and the balustrades along them.
+    for (const sg of [-1, 1]) {
+      const s0 = sg * w;
+      const s1 = sg * (w + rail);
+      const up = lift * 0.25;
+      face(out, [p(d0, s1, 0), p(d1, s1, rise), p(d1, s1, 0)], [side.x * sg, 0, side.y * sg]);
+      face(out, [p(d0, s1, 0), p(d0, s1, up), p(d1, s1, rise + up), p(d1, s1, rise)], [side.x * sg, 0, side.y * sg]);
+      face(out, [p(d0, s0, 0), p(d0, s0, up), p(d1, s0, rise + up), p(d1, s0, rise)], [-side.x * sg, 0, -side.y * sg]);
+      face(out, [p(d0, s0, up), p(d0, s1, up), p(d1, s1, rise + up), p(d1, s0, rise + up)], [axis.x, 1, axis.y]);
+      face(out, [p(d0, s0, 0), p(d0, s1, 0), p(d0, s1, up), p(d0, s0, up)], out3);
+    }
   }
 }
 
 /**
- * A watchtower: a block of masonry without windows, a flat roof behind a parapet, and
- * merlons along every edge of it — the Great Wall's towers, a castle's keep.
+ * A watchtower: a block of masonry, a flat roof behind a parapet, and merlons along every
+ * edge of it — the Great Wall's towers, a castle's keep. Each side has arched loopholes
+ * in its upper storey, two or three to a side on a tower the Great Wall's size.
  */
-function watchtower(poly: { x: number; y: number }[], h: number, out: Builder): void {
+function watchtower(poly: { x: number; y: number }[], h: number, out: Builder, dark: Builder): void {
   const PARAPET = 0.7;
   const MERLON_H = 0.9;
   const MERLON_W = 0.9;
@@ -1009,12 +1065,29 @@ function watchtower(poly: { x: number; y: number }[], h: number, out: Builder): 
     // Outward normal, and the inward offset to the parapet's inner face.
     const nx = ccw ? dz : -dz;
     const nz = ccw ? -dx : dx;
+    const p = (d: number, off: number, y: number): [number, number, number] => [a.x + dx * d - nx * off, y, a.y + dz * d - nz * off];
+    // The loopholes: arched, in the upper storey, a little proud so they read.
+    if (len >= 4) {
+      const holes = Math.max(1, Math.min(4, Math.round(len / 3.6)));
+      const w = Math.min(1, len / (holes * 3));
+      const sill = h * 0.55;
+      const spring = sill + Math.min(1.6, h * 0.16);
+      for (let k = 0; k < holes; k++) {
+        const c = (len * (k + 0.5)) / holes;
+        const pts: [number, number, number][] = [p(c - w / 2, -0.03, sill), p(c + w / 2, -0.03, sill), p(c + w / 2, -0.03, spring)];
+        for (let s = 1; s < 6; s++) {
+          const t = (s / 6) * Math.PI;
+          pts.push(p(c + (Math.cos(t) * w) / 2, -0.03, spring + (Math.sin(t) * w) / 2));
+        }
+        pts.push(p(c - w / 2, -0.03, spring));
+        for (let s = 1; s < pts.length - 1; s++) face(dark, [pts[0], pts[s], pts[s + 1]], [nx, 0, nz]);
+      }
+    }
     const count = Math.max(1, Math.floor((len - 0.4) / PITCH));
     const start = (len - (count - 1) * PITCH - MERLON_W) / 2;
     for (let k = 0; k < count; k++) {
       const d0 = start + k * PITCH;
       const d1 = d0 + MERLON_W;
-      const p = (d: number, off: number, y: number): [number, number, number] => [a.x + dx * d - nx * off, y, a.y + dz * d - nz * off];
       const y1 = top + MERLON_H;
       face(out, [p(d0, 0, top), p(d1, 0, top), p(d1, 0, y1), p(d0, 0, y1)], [nx, 0, nz]);
       face(out, [p(d0, THICK, top), p(d1, THICK, top), p(d1, THICK, y1), p(d0, THICK, y1)], [-nx, 0, -nz]);

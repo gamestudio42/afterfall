@@ -3,7 +3,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { BUILDING_TYPES, INFECTED, STRUCTURES, bagTotal, type StructureKind } from "@afterfall/content";
 import type { Simulation, EntityId } from "@afterfall/core";
 import { lerp, lineFrame, TICK_SECONDS, type LineFrame } from "@afterfall/shared";
-import { RtsCamera } from "./camera";
+import { BASE_MAX_DISTANCE, RtsCamera } from "./camera";
 import { footprintSamples, plinthFrame, wallFrame, type PlinthFrame } from "./structureLayout";
 import { BuildingBatch, buildingSeat, outlineOf } from "./buildingBatch";
 import { selectionGeometry } from "./outline";
@@ -1333,7 +1333,9 @@ export class GameRenderer {
     // The shadow camera has to cover what the camera can see, and an RTS camera sees more
     // as it pulls back. A fixed box left the far half of the screen unlit — buildings with
     // a shadow on one side and none on the other, the sixth playtest report.
-    const half = Math.max(90, Math.min(340, this.rts.distance * 1.15));
+    // Past the 320 m every map allows, the cap grows with the map's own zoom limit: on a
+    // 1600 m map at 720 m a 340 m box left most of the screen without shadows.
+    const half = Math.max(90, Math.min((340 * this.rts.maxDistance) / BASE_MAX_DISTANCE, this.rts.distance * 1.15));
     const sc = this.sun.shadow.camera;
     if (Math.abs(sc.right - half) > 1) {
       sc.left = -half;

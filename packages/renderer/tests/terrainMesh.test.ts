@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { heightAt, type BuildingDef, type CityMap, type TerrainDef } from "@afterfall/world";
 import { cityWallGeometry } from "../src/cityMeshes";
 import { buildMonuments } from "../src/monuments";
-import { drape, groundGrid, groundNormal, rayGround, terrainTop } from "../src/terrainMesh";
+import { drape, groundGrid, groundNormal, rayGround, terrainTop, tileMesh } from "../src/terrainMesh";
 import { orient } from "../src/props";
 import { BuildingBatch, buildingSeat } from "../src/buildingBatch";
 
@@ -280,5 +280,36 @@ describe("a car on a slope", () => {
     // Without a normal it only turns.
     const level = new THREE.Vector3(0, 1, 0).applyQuaternion(orient({ x: 0, z: 0, rot: 0.7, scale: 1 }, new THREE.Quaternion()));
     expect(level.y).toBeCloseTo(1, 6);
+  });
+});
+
+describe("a large map's ground", () => {
+  it("is cut into tiles the camera can leave out, keeping every triangle", () => {
+    // A 1600 m lawn, laid over the relief in 4 m triangles.
+    const plane = new THREE.PlaneGeometry(1600, 1600, 400, 400);
+    plane.rotateX(-Math.PI / 2);
+    plane.translate(800, 0, 800);
+    const mesh = new THREE.Mesh(plane, new THREE.MeshStandardMaterial());
+    mesh.name = "lawn";
+    mesh.receiveShadow = true;
+    const parts = tileMesh(mesh, 160);
+    expect(parts.length).toBe(100);
+    const tris = parts.reduce((n, m) => n + m.geometry.getAttribute("position").count / 3, 0);
+    expect(tris).toBe(400 * 400 * 2);
+    for (const m of parts) {
+      const box = m.geometry.boundingBox!;
+      // Each part lies in its own tile, give or take one triangle across its edge.
+      expect(box.max.x - box.min.x).toBeLessThanOrEqual(160 + 4.01);
+      expect(box.max.z - box.min.z).toBeLessThanOrEqual(160 + 4.01);
+      expect(m.name).toBe("lawn");
+      expect(m.receiveShadow).toBe(true);
+      expect(m.material).toBe(mesh.material);
+    }
+    // A mesh that fits in one tile is left as it is.
+    const lawn = new THREE.PlaneGeometry(50, 50, 10, 10);
+    lawn.rotateX(-Math.PI / 2);
+    lawn.translate(40, 0, 40);
+    const small = new THREE.Mesh(lawn);
+    expect(tileMesh(small, 160)).toEqual([small]);
   });
 });

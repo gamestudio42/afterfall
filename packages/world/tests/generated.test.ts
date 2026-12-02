@@ -65,7 +65,7 @@ describe("the varied generated city", () => {
     }
   });
 
-  it("comes in four sizes, up to 800 m across, never larger than asked for", () => {
+  it("comes in five sizes, up to 1600 m across, never larger than asked for", () => {
     for (const size of Object.keys(CITY_SIZES) as CitySize[]) {
       const side = CITY_SIZES[size];
       for (let seed = 1; seed <= 6; seed++) {

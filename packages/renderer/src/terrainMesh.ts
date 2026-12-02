@@ -165,3 +165,56 @@ export function groundNormal(terrain: TerrainDef | undefined, x: number, z: numb
   const l = Math.hypot(dx, 2 * reach, dz);
   return [-dx / l, (2 * reach) / l, -dz / l];
 }
+
+/**
+ * Splits a mesh into square tiles of `tile` metres, each triangle going to the tile its
+ * centre falls in, so the camera's frustum can leave out the ones it cannot see.
+ *
+ * A city's ground is a handful of meshes that each cover the whole map: its sidewalks,
+ * streets and lawns, laid over the relief in triangles a few metres across. On a 1600 m
+ * map that came to 3.6 million triangles in two meshes, all drawn every frame, and twice
+ * with the shadow pass, wherever the camera looked. Tiled, a view of one district draws
+ * that district. Returns the mesh alone when it fits in one tile.
+ */
+export function tileMesh(mesh: THREE.Mesh, tile: number): THREE.Mesh[] {
+  const src = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry;
+  const pos = src.getAttribute("position");
+  if (!pos || src.groups.length) return [mesh];
+  const buckets = new Map<string, number[]>();
+  for (let t = 0; t < pos.count / 3; t++) {
+    const cx = (pos.getX(t * 3) + pos.getX(t * 3 + 1) + pos.getX(t * 3 + 2)) / 3;
+    const cz = (pos.getZ(t * 3) + pos.getZ(t * 3 + 1) + pos.getZ(t * 3 + 2)) / 3;
+    const key = `${Math.floor(cx / tile)},${Math.floor(cz / tile)}`;
+    let list = buckets.get(key);
+    if (!list) buckets.set(key, (list = []));
+    list.push(t);
+  }
+  if (buckets.size <= 1) return [mesh];
+  const names = Object.keys(src.attributes);
+  const parts: THREE.Mesh[] = [];
+  for (const tris of buckets.values()) {
+    const geo = new THREE.BufferGeometry();
+    for (const name of names) {
+      const a = src.getAttribute(name) as THREE.BufferAttribute;
+      const size = a.itemSize;
+      const from = a.array as ArrayLike<number>;
+      const out = new (a.array.constructor as new (n: number) => Float32Array)(tris.length * 3 * size);
+      let k = 0;
+      for (const t of tris) for (let i = t * 3 * size; i < (t + 1) * 3 * size; i++) out[k++] = from[i];
+      geo.setAttribute(name, new THREE.BufferAttribute(out, size, a.normalized));
+    }
+    geo.computeBoundingSphere();
+    geo.computeBoundingBox();
+    const part = new THREE.Mesh(geo, mesh.material);
+    part.name = mesh.name;
+    part.castShadow = mesh.castShadow;
+    part.receiveShadow = mesh.receiveShadow;
+    part.renderOrder = mesh.renderOrder;
+    part.userData = { ...mesh.userData };
+    part.position.copy(mesh.position);
+    part.quaternion.copy(mesh.quaternion);
+    part.scale.copy(mesh.scale);
+    parts.push(part);
+  }
+  return parts;
+}

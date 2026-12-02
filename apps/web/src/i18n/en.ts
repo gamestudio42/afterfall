@@ -145,6 +145,7 @@ export const en: Record<string, string> = {
   "menu.size.medium": "Medium · {m} m",
   "menu.size.large": "Large · {m} m",
   "menu.size.huge": "Huge · {m} m",
+  "menu.size.vast": "Vast · {m} m",
   "menu.random": "Random",
   "menu.start": "Start",
   "menu.back": "Back",

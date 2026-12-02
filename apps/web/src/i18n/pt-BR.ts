@@ -151,6 +151,7 @@ export const ptBR: Record<string, string> = {
   "menu.size.medium": "Média · {m} m",
   "menu.size.large": "Grande · {m} m",
   "menu.size.huge": "Enorme · {m} m",
+  "menu.size.vast": "Vasta · {m} m",
   "menu.random": "Aleatória",
   "menu.start": "Começar",
   "menu.back": "Voltar",

@@ -540,9 +540,11 @@ describe("an 800 m real place", () => {
     expect(overpassTimeout(480)).toBe(40);
     expect(overpassTimeout(600)).toBe(40);
     expect(overpassTimeout(800)).toBe(71);
+    expect(overpassTimeout(1600)).toBe(180);
     expect(buildingCap(400)).toBe(700);
     expect(buildingCap(600)).toBe(700);
     expect(buildingCap(800)).toBe(1244);
+    expect(buildingCap(1600)).toBe(4500);
     for (const size of [400, 600, 800]) {
       const q = overpassQuery(FIXTURE_CENTER.lat, FIXTURE_CENTER.lon, size);
       expect(q).toContain(`[timeout:${overpassTimeout(size)}]`);

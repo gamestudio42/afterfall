@@ -38,10 +38,10 @@ const RELIEF_CELL = 4;
 const CELL = 2;
 /**
  * The sizes a player can ask for: about how many metres the map runs across. A real place
- * loads at up to 800 m too; a huge generated city is about 3.5 times the area of the
- * 420 by 352 m classic grid.
+ * loads at up to 1600 m too; a huge generated city is about 3.5 times the area of the
+ * 420 by 352 m classic grid, and a vast one four times a huge one.
  */
-export const CITY_SIZES = { small: 350, medium: 450, large: 600, huge: 800 } as const;
+export const CITY_SIZES = { small: 350, medium: 450, large: 600, huge: 800, vast: 1600 } as const;
 export type CitySize = keyof typeof CITY_SIZES;
 /** Fewest buildings a medium map may have (scaled by area for the others), and the kinds it must have. */
 const MIN_BUILDINGS = 40;
@@ -49,7 +49,7 @@ const MIN_BUILDINGS = 40;
  * How far the city carries on past the map's edge, by size: real blocks, streets and
  * buildings, drawn but not played. A plain box skyline stands beyond it (sky.ts).
  */
-const RING: Record<CitySize, number> = { small: 140, medium: 140, large: 120, huge: 90 };
+const RING: Record<CitySize, number> = { small: 140, medium: 140, large: 120, huge: 90, vast: 60 };
 const RING_MAX = 140;
 
 /** Half the widest escarpment face, and 3 m more. */

@@ -1,5 +1,33 @@
 # Playtest and balance protocol
 
+## Visual biomes — first slice (2026-12-04)
+
+- **Fantasy / pillar:** reclaim a recognizable city, building by building (pillar 1).
+- **Loop beat:** choose the headquarters and explore its surroundings.
+- **Hypothesis:** ground, grass and vegetation communicate regional identity while
+  streets, doors and survivors stay readable. Revisit if scenery hides these cues.
+- **Scope:** five visual profiles, deterministic generated selection, approximate
+  coordinate-based real-place selection and a manual override for both. Existing
+  tree assets express density and silhouette; this is not a botanical atlas.
+- **Source of truth:** world biome metadata and renderer visual profile table.
+- **Excluded:** weather, resources, farming, movement, enemies and balance.
+- **Observed:** scripted Chromium comparisons cover all five profiles on the
+  same generated city (seed 4242) and an imported OSM fixture. Ground tints
+  persist after textures load; building geometry stays identical. The humid
+  profile has more growth, while arid soil stays exposed and parks remain distinct.
+  The manual selector also works at 390 × 844 on the classic grid.
+- **Validation:** `pnpm check` passed (499 tests in 61 files); production build
+  passed. Determinism tests compare all profiles against the unchanged classic
+  simulation and round-trip classic, varied and imported saves. The full Chromium
+  regression suite passed: 36 tests passed, 18 optional capture/performance tests
+  skipped. Biome captures were inspected for ground contrast, vegetation and
+  menu readability.
+- **Limits:** coordinates use coarse latitude bands plus the existing desert
+  regions, not an authoritative biome dataset. Elevation and regional rainfall
+  are not classified. Existing meshes suggest vegetation forms; cold has no snow
+  or dedicated conifers. Browser checks use software WebGL and synthetic OSM data,
+  not a live geographic accuracy survey or a human playtest.
+
 ## Construction progress polish — 2026-11-25 (hypothesis)
 
 - **Fantasy / pillars:** reclaim a building and defend a street (1–2).

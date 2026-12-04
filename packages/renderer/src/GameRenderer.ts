@@ -35,6 +35,8 @@ import { Fauna, type FaunaEvent } from "./fauna";
 import { SkyDome, buildOutskirts, disposeOutskirts, placeOutskirts, setOutskirtsArt, skyColors, skyInView } from "./sky";
 import { Rain, WEATHER, easeWeather, weatherFor, type WeatherKind, type WeatherState } from "./weather";
 import { CharacterBatch, CharacterMotion } from "./characters";
+import { UnitContact } from "./unitContact";
+import { CombatAftermath } from "./aftermath";
 import { structureMaterial } from "./structureMaterial";
 import { VfxSystem, type FxEvent } from "./vfx";
 import { isSoftwareRenderer, PostFx, rendererName, type PostMode } from "./post";
@@ -650,6 +652,8 @@ export class GameRenderer {
   private infectedBatch: CharacterBatch | null = null;
   private unitParts: THREE.InstancedMesh[] = [];
   private infectedParts: THREE.InstancedMesh[] = [];
+  private readonly unitContact: UnitContact;
+  private readonly aftermath = new CombatAftermath();
   private motions = new Map<EntityId, CharacterMotion>();
   private disposed = false;
   private portrait: string | null = null;
@@ -841,6 +845,7 @@ export class GameRenderer {
     this.tracers.frustumCulled = false;
     this.scene.add(this.tracers);
 
+    this.unitContact = new UnitContact(this.scene, MAX_UNITS + MAX_INFECTED);
     this.vfx = new VfxSystem(this.scene, undefined, this.art.spark_atlas);
     this.vfx.setMuzzleAtlas(this.art.muzzle_atlas);
     this.vfx.setMeleeAtlas(this.art.melee_atlas);
@@ -863,6 +868,7 @@ export class GameRenderer {
   setSimulation(sim: Simulation): void {
     this.sim = sim;
     this.motions.clear();
+    this.aftermath.clear();
     if (this.cityGroup) {
       this.scene.remove(this.cityGroup);
     }
@@ -1446,9 +1452,11 @@ export class GameRenderer {
     let sr = 0;
     let zi = 0;
     let bars = 0;
+    this.unitContact.begin();
     this.unitBatch?.begin();
     this.infectedBatch?.begin();
     const animationTime = (sim.state.tick + alpha) * TICK_SECONDS;
+    this.aftermath.update(sim.state.entities, animationTime, sim.city.terrain);
     const selected = new Set(this.selection.units);
     const barQ = cam.quaternion;
     const addBar = (x: number, y: number, z: number, frac: number, color: number) => {
@@ -1478,6 +1486,7 @@ export class GameRenderer {
       if (e.survivor) {
         const s = e.survivor;
         if (s.inside >= 0 || su >= MAX_UNITS) continue;
+        if (s.mounted < 0) this.unitContact.place(x, this.ground(x, z), z, UNIT_SCALE, sim.city.terrain);
         const y = (s.mounted >= 0 ? 3.4 : 0) + this.ground(x, z);
         tmpQ.setFromAxisAngle(UP, -motion.heading + Math.PI / 2);
         // Leaning into a turn, pivoting on the feet (the model faces +Z, so its roll is about Z).
@@ -1492,6 +1501,7 @@ export class GameRenderer {
         if (!selected.has(e.id)) tint.offsetHSL((((e.id * 7) % 9) - 4) * 0.006, 0, (((e.id * 37) % 11) - 5) * 0.014);
         this.survivors.setColorAt(su, tint);
         this.unitBatch?.place(e, tmpM, motion, selected.has(e.id), false);
+        this.aftermath.remember(e, tmpM, motion);
         const markerY = y + SURVIVOR_MARKER_HEIGHT;
         const size = survivorMarkerScale(cam.position.distanceTo(tmpV.set(x, markerY, z)), cam.fov, this.canvas.clientHeight);
         tmpM.compose(tmpV.set(x, markerY, z), barQ, tmpS.setScalar(size));
@@ -1522,7 +1532,9 @@ export class GameRenderer {
         tmpQ.multiply(tmpQ2.setFromEuler(tmpE.set(build.lean, 0, build.list + rock + motion.bank, "XZY")));
         const width = e.infected.kind === "brute" ? 1.25 : e.infected.kind === "runner" ? 0.78 : 1;
         const scale = def.scale * build.height;
+        this.unitContact.place(x, this.ground(x, z), z, scale * width, sim.city.terrain);
         tmpM.compose(tmpV.set(x, this.ground(x, z), z), tmpQ, tmpS.set(scale * width, scale, scale));
+        this.aftermath.remember(e, tmpM, motion);
         if (this.infectedBatch) {
           this.infectedBatch.place(e, tmpM, motion, false, this.overlay === "danger");
         } else {
@@ -1540,8 +1552,14 @@ export class GameRenderer {
     }
     this.survivors.count = su;
     this.heads.count = su;
+    // Living units fill the existing batches first; remains use only spare capacity.
+    for (const body of this.aftermath.bodies) {
+      const batch = body.entity.survivor ? this.unitBatch : this.infectedBatch;
+      batch?.place(body.entity, body.matrix, body.motion, false, false, body.opacity);
+    }
     this.unitBatch?.end();
     this.infectedBatch?.end();
+    this.unitContact.end();
     this.packs.count = sp;
     this.rings.count = sr;
     this.survivorMarkers.count = su;
@@ -1894,12 +1912,14 @@ export class GameRenderer {
 
   dispose(): void {
     this.disposed = true;
+    this.unitContact.dispose();
     this.vegetation?.dispose();
     this.grass?.dispose();
     this.reclamationTex?.dispose();
     this.unitBatch?.dispose();
     this.infectedBatch?.dispose();
     this.motions.clear();
+    this.aftermath.clear();
     this.postFx?.dispose();
     this.skyDome.dispose();
     this.rain?.dispose();

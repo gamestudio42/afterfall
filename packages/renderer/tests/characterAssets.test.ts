@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { CHARACTER_POSES, RUN_KEYS, WALK_KEYS } from "../src/characters";
+import { fallLift } from "../src/aftermath";
 import { BONE_FLOATS, CharacterRig, type RigData } from "../src/rig";
 
 interface Part {
@@ -109,6 +110,28 @@ describe("shipped character rigs", () => {
       // and the worst triangle is one at a joint that folds between the two keys anyway.
       expect(worstTotal).toBeGreaterThan(0.99);
       expect(worst).toBeGreaterThan(0.3);
+    });
+
+    it(`${asset} falls without tunnelling through the floor`, async () => {
+      const { rig, parts } = await load(asset);
+      const from = CHARACTER_POSES.indexOf("buckle"),
+        to = CHARACTER_POSES.indexOf("fallen");
+      for (let frame = 0; frame <= 20; frame++) {
+        let low = Infinity,
+          high = -Infinity;
+        for (const part of parts) {
+          const p = pose(rig, part, key(from, frame / 20, to));
+          for (let i = 1; i < p.length; i += 3) {
+            low = Math.min(low, p[i]);
+            high = Math.max(high, p[i]);
+          }
+        }
+        expect(low + fallLift(frame / 20), `fall frame ${frame}`).toBeGreaterThan(-0.03);
+        if (frame === 20) {
+          expect(low).toBeLessThan(0.05);
+          expect(high).toBeLessThan(0.85);
+        }
+      }
     });
 
     it(`${asset} stands on the ground in every key`, async () => {

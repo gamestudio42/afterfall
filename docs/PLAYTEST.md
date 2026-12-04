@@ -560,3 +560,42 @@ run as the target.
   tests in 3.7 minutes, with 16 optional captures skipped.
 - **Limits:** cracks are surface shading, not mesh destruction. A human campaign,
   representative GPU performance and cross-browser rendering remain untested.
+
+## Character presence and combat aftermath — hypothesis (2026-12-04)
+
+- **Fantasy / pillars:** keep a community alive while reclaiming the city; legible
+  night defense (2) and visible human losses (4), in the hold / count beats.
+- **Hypothesis:** a short articulated collapse, briefly persistent bodies, contact
+  shadows and distance-filtered sound make deaths and nearby threats easier to
+  distinguish without changing combat, navigation, saves or balance.
+- **Slice:** survivors and all three infected kinds moving and fighting at night;
+  inspect the fall, ground contact, pause, cleanup and crowded-scene limits.
+- **Revert criteria:** bodies obscure living threats, float or penetrate flat ground,
+  disappearances at dawn become deaths, or the new audio muffles interface alerts.
+- **Verification pending:** scripted browser inspection and automated checks are
+  not a human playtest or a measurement on a representative GPU.
+- **Implemented:** two additional skeleton poses per model (49 total), a curved
+  collapse trajectory, local terrain alignment, eight-second remains with a
+  two-second dither fade and extinguished infected eyes. At most 48 bodies use
+  spare slots in the existing character batches; living units take precedence.
+  Soft foot contact shadows add one draw call. World sounds beyond 15 m use
+  progressive low-pass filtering; alerts bypass it and ended voices disconnect.
+- **Observed:** Chromium captures show the lethal hit, mid-fall and grounded pose
+  in real simulated combat at 23:00. A separate presentation fixture shows a
+  survivor, walker, runner and brute standing and fallen at noon. Reviewed both
+  normal software rendering and forced bloom/grade; no shader errors. The fade,
+  pause, cleared-map pool, extinguished eyes and instance cleanup are asserted.
+- **Validation:** `pnpm check` passed (514 tests, 63 files), production build
+  passed, and all 62 asset hashes/headers passed. The additional slope regression
+  passed in the four-test aftermath suite. Shipped-mesh tests sample 21 positions
+  through the fall and verify floor clearance. Full Chromium: 38 passed, 23
+  optional captures skipped; the final expanded aftermath test also passed with
+  `AFTERMATH_POST=1` (51.4 s including startup).
+- **Decision:** keep for human review. Models remain low-poly, share the same
+  meshes/materials, and add only about 2.7 KB of pose data. Renderer, audio,
+  Blender authoring scripts and their generated assets are the affected systems;
+  simulation rules and save format are unchanged.
+- **Not executed:** human playtest or listening review, hardware-GPU frame timing,
+  WebKit/Firefox. Bodies follow a local terrain tangent, not ragdoll physics or
+  collision against nearby walls; extreme ledges still need visual review. No
+  claim of AAA completion or measured hardware performance follows from these tests.

@@ -33,7 +33,7 @@ RUN_KEYS = 24
 POSE_NAMES = (
     [f"walk{i}" for i in range(WALK_KEYS)]
     + [f"run{i}" for i in range(RUN_KEYS)]
-    + ["breath", "shift", "windup", "strike", "aim", "hit"]
+    + ["breath", "shift", "windup", "strike", "aim", "hit", "buckle", "fallen"]
 )
 
 # Metres of ground covered by one full cycle (two steps). The renderer advances
@@ -706,6 +706,25 @@ def pose_for(infected, name):
         return locomotion(infected, "walk", int(name[4:]) / WALK_KEYS)
     if name.startswith("run"):
         return locomotion(infected, "run", int(name[3:]) / RUN_KEYS)
+    if name == "fallen":
+        return {
+            "pelvis": {"z": -0.10},
+            "spine": {"pitch": rad(5)}, "chest": {"pitch": rad(3)},
+            "head": {"pitch": rad(8), "roll": rad(-16)},
+            "armL": {"flex": rad(8), "abduct": rad(32), "elbow": rad(20)},
+            "armR": {"flex": rad(-5), "abduct": rad(24), "elbow": rad(14)},
+            "legL": {"y": -0.12, "x": -0.04}, "legR": {"y": 0.16, "x": 0.08},
+        }
+    if name == "buckle":
+        # Knees give way before the torso falls; asymmetry keeps this from reading as a bow.
+        return {
+            "pelvis": {"z": -0.33, "y": 0.07, "pitch": rad(-12), "roll": rad(7)},
+            "spine": {"pitch": rad(18)}, "chest": {"pitch": rad(8)},
+            "head": {"pitch": rad(16), "roll": rad(-12)},
+            "armL": {"flex": rad(24), "abduct": rad(24), "elbow": rad(32)},
+            "armR": {"flex": rad(-8), "abduct": rad(17), "elbow": rad(18)},
+            "legL": {"y": -0.18}, "legR": {"y": 0.14, "x": 0.06},
+        }
     if name == "breath":
         # The ribs lift and the shoulders follow; the arms ride out with them.
         return merge(
@@ -817,9 +836,23 @@ def pose_for(infected, name):
     raise ValueError(name)
 
 
+def pose_bones(infected, name, body):
+    bones = solve(pose_for(infected, name))
+    if name == "fallen":
+        # Fall back and slightly to one side, then seat the actual skinned mesh on the floor.
+        # Keeping this in the authoring pipeline gives preview and runtime the same pose.
+        pivot = bones["pelvis"][0]
+        rotation = ry(rad(12 if infected else -10)) @ rx(rad(-88))
+        bones = {n: (pivot + rotation @ (o - pivot), rotation @ r) for n, (o, r) in bones.items()}
+    if name in ("buckle", "fallen"):
+        floor = min(v.z for v in body.posed(bones))
+        bones = {n: (o + Vector((0, 0, 0.025 - floor)), r) for n, (o, r) in bones.items()}
+    return bones
+
+
 def build(infected, pose="stand"):
     body = build_body(infected)
-    return body.posed(solve(pose_for(infected, pose))), body.faces, body.materials, body.colors
+    return body.posed(pose_bones(infected, pose, body)), body.faces, body.materials, body.colors
 
 
 # -------------------------------------------------------------------- export
@@ -902,7 +935,7 @@ def generate(infected, out_dir):
         (a, wa), (b, _) = (bind[0], bind[1]) if len(bind) > 1 else (bind[0], bind[0])
         assert len(bind) <= 2 and abs(sum(w for _, w in bind) - 1) < 1e-6, bind
         vertex.co = v + Vector((index[a], -wa, index[b]))
-    poses = {name: rig_pose(solve(pose_for(infected, name))) for name in ["stand", *POSE_NAMES]}
+    poses = {name: rig_pose(pose_bones(infected, name, body)) for name in ["stand", *POSE_NAMES]}
     # The rig must reproduce the generator's own skinning: one pose checked end to end.
     check = solve(pose_for(infected, "walk3"))
     for v, bind, posed in zip(vertices, body.binds, body.posed(check)):

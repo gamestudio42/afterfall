@@ -1,5 +1,28 @@
 # Playtest and balance protocol
 
+## PR 125 CI follow-up (2026-12-04)
+
+- **Intent:** preserve progress when saving and returning to a reclaimed city
+  (pillars 1 and 4, count / continue). A saved confirmation must mean the
+  IndexedDB transaction committed, not just that its request succeeded.
+- **Fix:** await transaction completion, reject aborted transactions and close
+  database connections. Four regression tests cover commit, rollback, reads
+  and transaction creation failure.
+- **Browser evidence:** the imported-map test now waits for the saved toast,
+  uses a smaller desktop viewport and stops animation before saving. Its load
+  assertions wait for the scene explicitly. Paused worksite fixtures stop their
+  rendering loop and continue publishing controlled simulation/UI updates.
+- **Validation:** `pnpm check` passed (503 tests); the imported save/reload and
+  both worksite scenarios passed together. Desktop build passed. The tar
+  create/extract API used by the desktop builder and cross-spawn argument
+  handling were exercised successfully on Node 22.
+- **Dependency audit:** targeted overrides upgrade cross-spawn 7.0.6 to 7.1.0
+  and tar 7.5.22 to 8.1.2, including node-gyp's transitive copy. `pnpm run audit`
+  passes with five moderate findings remaining; the high/critical threshold
+  is unchanged. Full remote CI results are recorded on the pull request.
+- **Limits:** this is a persistence and test-reliability correction, not a
+  balance change. Snap installation and a live geographic survey were not run.
+
 ## Visual biomes — first slice (2026-12-04)
 
 - **Fantasy / pillar:** reclaim a recognizable city, building by building (pillar 1).

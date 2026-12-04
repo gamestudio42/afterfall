@@ -1,4 +1,4 @@
-import { biomeVisuals } from "./biomes";
+import { BIOME_VISUALS, biomeVisuals, type BiomeVisuals } from "./biomes";
 import * as THREE from "three";
 import type { CityMap } from "@afterfall/world";
 import { deriveSeed, pointInPolygon, polygonBounds } from "@afterfall/shared";
@@ -301,13 +301,17 @@ export interface ReclaimUniforms {
   uReclaim: { value: THREE.Texture | null };
   /** x0, z0, 1 / width, 1 / depth in metres. */
   uReclaimRect: { value: THREE.Vector4 };
-  /** 1 in a desert: the soil is blown sand and what grows is dry scrub. */
-  uArid: { value: number };
+  /** Regional palette in linear colour space; masks and growth stay unchanged. */
+  uSoil: { value: THREE.Color };
+  uMoss: { value: THREE.Color };
+  uStraw: { value: THREE.Color };
 }
 
-export function reclaimUniforms(f: ReclamationField, tex: THREE.Texture, arid = false): ReclaimUniforms {
+export function reclaimUniforms(f: ReclamationField, tex: THREE.Texture, profile: BiomeVisuals = BIOME_VISUALS.temperate): ReclaimUniforms {
   return {
-    uArid: { value: arid ? 1 : 0 },
+    uSoil: { value: new THREE.Color(profile.soil) },
+    uMoss: { value: new THREE.Color(profile.moss) },
+    uStraw: { value: new THREE.Color(profile.straw) },
     uReclaim: { value: tex },
     uReclaimRect: { value: new THREE.Vector4(f.x0, f.z0, 1 / (f.cols * f.cell), 1 / (f.rows * f.cell)) },
   };
@@ -316,7 +320,9 @@ export function reclaimUniforms(f: ReclamationField, tex: THREE.Texture, arid = 
 const COMMON = /* glsl */ `
 uniform sampler2D uReclaim;
 uniform vec4 uReclaimRect;
-uniform float uArid;
+uniform vec3 uSoil;
+uniform vec3 uMoss;
+uniform vec3 uStraw;
 varying vec3 vReclaimPos;
 float rcHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float rcNoise(vec2 p) {
@@ -365,13 +371,10 @@ const FRAGMENT = (kind: ReclaimKind) => /* glsl */ `
     float lost = step(rcHash(slab + 17.3), (rcField - 0.42) * 0.9);
     rcField = max(rcField, lost * 0.75);
   }
-  vec3 rcSoil = vec3(0.085, 0.062, 0.036) * (0.8 + 0.4 * rcGrain);
-  vec3 rcMoss = vec3(0.06, 0.078, 0.022);
-  vec3 rcStraw = vec3(0.17, 0.14, 0.055);
+  vec3 rcSoil = uSoil * (0.8 + 0.4 * rcGrain);
+  vec3 rcMoss = uMoss;
+  vec3 rcStraw = uStraw;
   vec3 rcGreen = mix(rcMoss, rcStraw, smoothstep(0.35, 0.75, rcNoise(rcP * 0.21 + 7.0)));
-  // A desert's drift is pale blown sand, and its growth thorn and dry grass.
-  rcSoil = mix(rcSoil, vec3(0.42, 0.29, 0.17) * (0.85 + 0.3 * rcGrain), uArid);
-  rcGreen = mix(rcGreen, vec3(0.2, 0.16, 0.08), uArid);
   float rcDirt = smoothstep(0.32, 0.56, rcField) * rcDirtK;
   float rcGrow = smoothstep(0.52, 0.8, rcField) * rcGreenK;
   rcReclaimed = max(rcDirt, rcGrow);
@@ -400,9 +403,11 @@ export function reclaimSurface(material: THREE.MeshStandardMaterial, kind: Recla
   const previousKey = material.customProgramCacheKey.bind(material);
   material.onBeforeCompile = (shader, renderer) => {
     previous(shader, renderer);
+    shader.uniforms.uSoil = uniforms.uSoil;
+    shader.uniforms.uMoss = uniforms.uMoss;
+    shader.uniforms.uStraw = uniforms.uStraw;
     shader.uniforms.uReclaim = uniforms.uReclaim;
     shader.uniforms.uReclaimRect = uniforms.uReclaimRect;
-    shader.uniforms.uArid = uniforms.uArid;
     shader.vertexShader = "varying vec3 vReclaimPos;\n" + shader.vertexShader;
     shader.vertexShader = shader.vertexShader.replace(
       "#include <begin_vertex>",
@@ -424,5 +429,5 @@ export function reclaimSurface(material: THREE.MeshStandardMaterial, kind: Recla
       "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 1.0, rcReclaimed);",
     );
   };
-  material.customProgramCacheKey = () => `${previousKey()}|reclaim-${kind}-v3`;
+  material.customProgramCacheKey = () => `${previousKey()}|reclaim-${kind}-v4`;
 }

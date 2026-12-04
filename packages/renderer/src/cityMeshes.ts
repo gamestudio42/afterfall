@@ -284,7 +284,7 @@ export function buildCityGround(map: CityMap): {
   const fieldTex = reclamationTexture(field);
   const profile = biomeVisuals(city);
   const arid = cityBiome(city) === "arid";
-  const reclaim = reclaimUniforms(field, fieldTex, arid);
+  const reclaim = reclaimUniforms(field, fieldTex, profile);
 
   const imported = city.blocksX === 0 || city.blockSize <= 0;
   const margin = 400;

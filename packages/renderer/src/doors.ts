@@ -32,6 +32,8 @@ export function doorSpot(b: BuildingDef): DoorSpot | null {
   const dx = -b.facing.x;
   const dy = -b.facing.y;
   let best = Infinity;
+  let nx = 0;
+  let ny = 0;
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i];
     const c = poly[(i + 1) % poly.length];
@@ -41,11 +43,18 @@ export function doorSpot(b: BuildingDef): DoorSpot | null {
     if (Math.abs(den) < 1e-9) continue;
     const t = ((a.x - ox) * ey - (a.y - oy) * ex) / den;
     const u = ((a.x - ox) * dy - (a.y - oy) * dx) / den;
-    if (t >= 0 && u >= 0 && u <= 1 && t < best) best = t;
+    if (t >= 0 && u >= 0 && u <= 1 && t < best) {
+      best = t;
+      // Access direction can be oblique on warped lots. Orient the entire door
+      // assembly to the intersected wall, towards the entrance, not the access ray.
+      const length = Math.hypot(ex, ey);
+      const sign = ey * b.facing.x - ex * b.facing.y >= 0 ? 1 : -1;
+      nx = (ey / length) * sign;
+      ny = (-ex / length) * sign;
+    }
   }
   if (best > MAX_REACH) return null;
-  const len = Math.hypot(b.facing.x, b.facing.y) || 1;
-  return { x: ox + dx * best, y: oy + dy * best, nx: b.facing.x / len, ny: b.facing.y / len };
+  return { x: ox + dx * best, y: oy + dy * best, nx, ny };
 }
 
 /**

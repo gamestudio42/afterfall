@@ -46,6 +46,31 @@ describe("doors", () => {
     expect(s.y).toBeCloseTo(2.5, 4);
   });
 
+  it("aligns all door parts with the wall when access is oblique, regardless of winding", () => {
+    const poly = [
+      { x: 0, y: 0 },
+      { x: 10, y: 5 },
+      { x: 10, y: 15 },
+      { x: 0, y: 10 },
+    ];
+    for (const outline of [poly, [...poly].reverse()]) {
+      const b = building(0, { x: 0, y: -1 }, { x: 5, y: 1 }, outline);
+      const s = doorSpot(b)!;
+      expect(s.x).toBeCloseTo(5);
+      expect(s.y).toBeCloseTo(2.5);
+      expect(s.nx * 10 + s.ny * 5).toBeCloseTo(0);
+      expect(s.ny).toBeLessThan(0);
+      const doors = new Doors([b]);
+      for (const mesh of doors.group.children as THREE.InstancedMesh[]) {
+        const matrix = new THREE.Matrix4();
+        mesh.getMatrixAt(0, matrix);
+        const tangent = new THREE.Vector3(1, 0, 0).transformDirection(matrix);
+        expect(Math.abs(tangent.x * 10 + tangent.z * 5)).toBeCloseTo(Math.hypot(10, 5));
+      }
+      doors.dispose();
+    }
+  });
+
   it("draws no door for an entrance far from its building", () => {
     expect(doorSpot(building(0, { x: 0, y: -1 }, { x: 5, y: -20 }))).toBeNull();
   });

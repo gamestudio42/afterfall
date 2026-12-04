@@ -37,6 +37,7 @@ export interface DirectorView {
   fx: readonly FxEvent[];
   alerts: readonly AlertEvent[];
   listener: { x: number; y: number };
+  yaw?: number;
 }
 
 export interface DirectorStats {
@@ -203,7 +204,7 @@ export class AudioDirector {
     for (const fx of fxNew) {
       const name = soundForFx(fx.type);
       if (!name) continue;
-      const { gain, pan } = spatial(fx.x - view.listener.x, fx.y - view.listener.y, this.range);
+      const { gain, pan } = spatial(fx.x - view.listener.x, fx.y - view.listener.y, this.range, view.yaw);
       if (gain <= 0.02) continue;
       this.play(name, gain, pan);
     }
@@ -214,8 +215,8 @@ export class AudioDirector {
   }
 
   /** Plays a sound where something happened, `dx`/`dy` from the listener in world metres. */
-  playAt(name: string, dx: number, dy: number): boolean {
-    const { gain, pan } = spatial(dx, dy, this.range);
+  playAt(name: string, dx: number, dy: number, yaw = 0): boolean {
+    const { gain, pan } = spatial(dx, dy, this.range, yaw);
     if (gain <= 0.02) return false;
     return this.play(name, gain, pan);
   }

@@ -139,11 +139,11 @@ export function ambienceForPhase(phase: string): "day" | "night" | null {
  * Distance gain and stereo from the position relative to the screen centre.
  * `range` is the reach in world units: beyond it the sound fades out.
  */
-export function spatial(dx: number, dy: number, range: number): Placed {
+export function spatial(dx: number, dy: number, range: number, yaw = 0): Placed {
   const dist = Math.hypot(dx, dy);
   const near = Math.max(0, 1 - dist / Math.max(1, range));
   return {
     gain: near * near,
-    pan: Math.max(-1, Math.min(1, dx / Math.max(1, range * 0.55))),
+    pan: Math.max(-1, Math.min(1, (dx * Math.cos(yaw) - dy * Math.sin(yaw)) / Math.max(1, range * 0.55))),
   };
 }

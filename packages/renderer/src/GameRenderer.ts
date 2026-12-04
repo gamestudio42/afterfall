@@ -1371,9 +1371,9 @@ export class GameRenderer {
     // every shadow and made noon look overcast; it is lower now, the fill is
     // bluer than the sun, and the shadows have a colour.
     // Without the environment the hemisphere carries its share of the fill too.
-    const envFill = lerp(0.3, 0.5, daylight);
+    const envFill = lerp(0.3, 0.58, daylight);
     // Cloud takes from the sun and gives a little back as flat fill.
-    this.hemi.intensity = (lerp(1.25, 1.0, daylight) + (this.scene.environment ? 0 : envFill)) * (1 + w.dim * 0.25);
+    this.hemi.intensity = (lerp(1.25, 0.88, daylight) + (this.scene.environment ? 0 : envFill)) * (1 + w.dim * 0.25);
     this.hemi.color.set(daylight > 0.3 ? 0xc6d6e8 : 0x6a84cc);
     // Daylight bounces off weeds and soil now, not clean paving: an olive fill from below.
     this.hemi.groundColor.set(daylight > 0.3 ? 0x464530 : 0x232838);

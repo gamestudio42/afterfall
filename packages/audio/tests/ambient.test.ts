@@ -96,3 +96,14 @@ describe("the ambient planner", () => {
     expect(run(120, w, 7).events).toEqual(run(120, w, 7).events);
   });
 });
+
+it("keeps cold and arid wildlife restrained without suppressing nearby threats", () => {
+  const w = input({ hour: 1, daylight: 0, water: 1, infected: Array.from({ length: 30 }, () => ({ dx: 10, dy: 0 })) });
+  const humid = new AmbientPlanner(42).update(1 / 30, { ...w, wildlife: 1.2 });
+  for (const wildlife of [0.25, 0.35]) {
+    const other = new AmbientPlanner(42).update(1 / 30, { ...w, wildlife });
+    expect(other.beds.frogs).toBeLessThan(humid.beds.frogs!);
+    expect(other.beds.crickets).toBeLessThan(humid.beds.crickets!);
+    expect(other.beds.horde).toBe(humid.beds.horde);
+  }
+});

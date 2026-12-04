@@ -173,7 +173,9 @@ export class CharacterMotion {
     else this.moving += ((walking ? 1 : 0) - this.moving) * (1 - Math.exp(-dt * 9));
     const angle = e.transform!.heading;
     const turn = Math.atan2(Math.sin(angle - this.heading), Math.cos(angle - this.heading));
-    const step = turn * (1 - Math.exp(-dt * 12));
+    // Infected carry more rotational inertia; runners remain responsive.
+    const turnRate = e.survivor ? 12 : e.infected?.kind === "runner" ? 9 : 6;
+    const step = turn * (1 - Math.exp(-dt * turnRate));
     this.heading += step;
     if (dt > 0) {
       // Lean into the turn: the heading is the smoothed one, so a path's corner is a curve.
@@ -217,11 +219,14 @@ export class CharacterMotion {
     // Standing still is not standing frozen: the chest rises and falls, and every
     // so often the weight goes onto the other leg with a look over the shoulder.
     const idle = (1 - walk) * (1 - attack);
-    const wander = 0.5 + 0.5 * Math.sin(time * 0.41 + e.id * 2.3);
+    // Stable per-person tempo avoids a crowd breathing and shifting in unison.
+    const tempo = 0.85 + ((e.id * 0.61803398875) % 1) * 0.3;
+    const idleTime = time * tempo * (e.infected ? 0.7 : 1);
+    const wander = 0.5 + 0.5 * Math.sin(idleTime * 0.41 + e.id * 2.3);
     const shift = wander * wander * (3 - 2 * wander);
     // A sidestep is the weight going onto the other leg, the shift pose, not a stride.
     this.weights[SHIFT] = Math.min(idle, idle * Math.max(0, (shift - 0.55) / 0.45) * 0.9 + sidestep * 0.8);
-    this.weights[BREATH] = idle * (1 - this.weights[SHIFT] / Math.max(idle, 1e-6)) * (0.5 + 0.5 * Math.sin(time * 1.9 + e.id * 1.7));
+    this.weights[BREATH] = idle * (1 - this.weights[SHIFT] / Math.max(idle, 1e-6)) * (0.5 + 0.5 * Math.sin(idleTime * 1.9 + e.id * 1.7));
     if (this.ranged) this.weights[AIM] = Math.min(1, attack * 2);
     else if (age < 0.12) {
       this.weights[WINDUP] = 1 - age / 0.12;
@@ -344,7 +349,18 @@ export class CharacterBatch {
             name,
             color: 0xffffff,
             vertexColors: true,
-            roughness: 0.88,
+            // Keep cloth matte while skin and worn metal catch broad highlights.
+            roughness:
+              name === "skin"
+                ? 0.68
+                : name === "eyes"
+                  ? 0.38
+                  : ["pistol", "rifle", "crowbar"].includes(name)
+                    ? 0.48
+                    : name === "detail"
+                      ? 0.8
+                      : 0.94,
+            metalness: ["pistol", "rifle", "crowbar"].includes(name) ? 0.35 : 0,
             flatShading: true,
             side: infected && name === "cloth" ? THREE.DoubleSide : THREE.FrontSide,
             emissive: name === "eyes" ? 0x9bba52 : 0,

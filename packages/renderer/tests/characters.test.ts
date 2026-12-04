@@ -225,3 +225,19 @@ describe("turns and shoves", () => {
     expect(motion.weights[at("shift")]).toBeGreaterThan(stride);
   });
 });
+
+it("gives walkers heavier turns than survivors without changing their positions", () => {
+  const { sim, e, motion } = subject();
+  const z = sim.spawnInfected("walker", 10, 10, -1);
+  z.transform!.heading = e.transform!.heading;
+  const infected = new CharacterMotion(z, 10, 10, 0);
+  e.transform!.heading += 1;
+  z.transform!.heading += 1;
+  motion.update(e, 10, 10, 0.1);
+  infected.update(z, 10, 10, 0.1);
+  expect(Math.abs(z.transform!.heading - infected.heading)).toBeGreaterThan(Math.abs(e.transform!.heading - motion.heading));
+  const heading = infected.heading;
+  infected.update(z, 10, 10, 0.1);
+  expect(infected.heading).toBe(heading);
+  expect(z.transform!.x).toBe(10);
+});

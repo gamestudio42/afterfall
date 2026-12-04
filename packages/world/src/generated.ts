@@ -1,3 +1,4 @@
+import { generatedBiome, type Biome } from "./biome";
 import { BUILDING_TYPES, type BuildingType, type Zone } from "@afterfall/content";
 import {
   Rng,
@@ -59,6 +60,7 @@ const NAME_PREFIXES = ["Nova", "Porto", "Vila", "São", "Monte", "Campo", "Alto"
 const NAME_SUFFIXES = ["Esperança", "Cinzento", "Aurora", "Ferro", "Silêncio", "Verde", "Bruma", "Quieto"];
 
 export interface VariedOptions {
+  biome?: Biome;
   /** Force a site, for tests and screenshots. */
   site?: Site;
   /** How big a city to lay out; medium when absent. */
@@ -72,7 +74,7 @@ export function generateVariedCity(seed: number, opts: VariedOptions = {}): City
   // next attempt is drawn from the same seed, so a seed always gives the same map.
   for (let attempt = 0; attempt < 12; attempt++) {
     const map = attemptCity(seed >>> 0, attempt, opts);
-    if (map) return map;
+    if (map) return { ...map, biome: opts.biome ?? generatedBiome(seed) };
   }
   throw new Error(`No playable generated city for seed ${seed}`);
 }

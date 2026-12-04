@@ -1,3 +1,4 @@
+import { biomeAt } from "./biome";
 import { BUILDING_TYPES, type BuildingType, type Zone } from "@afterfall/content";
 import {
   Rng,
@@ -677,6 +678,7 @@ export function cityFromOverpass(data: OverpassResponse, opts: OsmMapOptions): C
     ...(rawMonuments.length ? { monuments: rawMonuments } : {}),
     // Each building's site is cut into the slope it stands on.
     ...(opts.terrain ? { terrain: cutBuildingPads(opts.terrain, padOutlines(buildings), roads) } : {}),
+    biome: biomeAt(opts.lat, opts.lon),
     ...(climateAt(opts.lat, opts.lon) ? { climate: "arid" as const } : {}),
     spawnPoints,
     source: { kind: "osm", label: opts.label, lat: opts.lat, lon: opts.lon, size, attribution: OSM_ATTRIBUTION },

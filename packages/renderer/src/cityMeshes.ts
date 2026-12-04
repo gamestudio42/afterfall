@@ -1,3 +1,5 @@
+import { biomeVisuals } from "./biomes";
+import { cityBiome } from "@afterfall/world";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { heightAt, type CityMap } from "@afterfall/world";
@@ -280,12 +282,16 @@ export function buildCityGround(map: CityMap): {
   group.name = "ground";
   const field = buildReclamation(city);
   const fieldTex = reclamationTexture(field);
-  const arid = city.climate === "arid";
+  const profile = biomeVisuals(city);
+  const arid = cityBiome(city) === "arid";
   const reclaim = reclaimUniforms(field, fieldTex, arid);
 
   const imported = city.blocksX === 0 || city.blockSize <= 0;
   const margin = 400;
-  const groundMat = new THREE.MeshStandardMaterial({ color: arid ? ARID_GROUND_TINT : imported ? 0x6f6d66 : 0x4a4d40, roughness: 1 });
+  const groundMat = new THREE.MeshStandardMaterial({
+    color: arid ? profile.ground : imported ? 0x6f6d66 : new THREE.Color(0x4a4d40).multiply(new THREE.Color(profile.park)),
+    roughness: 1,
+  });
   layeredSurface(groundMat);
   reclaimSurface(groundMat, "ground", reclaim);
   const materials: GroundMaterials = { ground: groundMat, blocks: null, curbs: null, roads: null, parks: null };
@@ -455,7 +461,10 @@ export function buildCityGround(map: CityMap): {
   if (parks.length) {
     const parkGeo = mergeGeometries(parks);
     worldUv(parkGeo, 8);
-    materials.parks = new THREE.MeshStandardMaterial({ color: 0x4d6b35, roughness: 1 });
+    materials.parks = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(0x4d6b35).multiply(new THREE.Color(profile.park)),
+      roughness: 1,
+    });
     layeredSurface(materials.parks);
     reclaimSurface(materials.parks, "park", reclaim);
     const parkMesh = new THREE.Mesh(parkGeo, materials.parks);

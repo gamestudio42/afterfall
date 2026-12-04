@@ -245,6 +245,8 @@ test("the minimap moves the camera where it is clicked", async ({ page }) => {
 });
 
 test("start a game on a real place from OpenStreetMap (mocked)", async ({ page }) => {
+  // Two full imported scenes (new game and reload) share the software-renderer budget.
+  await page.setViewportSize({ width: 1024, height: 768 });
   const { syntheticOverpass, syntheticTerrain } = await import("../../packages/world/tests/fixtures/osm");
   let calls = 0;
   let terrainCalls = 0;
@@ -271,7 +273,7 @@ test("start a game on a real place from OpenStreetMap (mocked)", async ({ page }
   await page.getByTestId("map-real").click();
   await expect(page.getByTestId("place-selected")).toHaveText("São Paulo · Sé");
   await page.getByTestId("start-real").click();
-  await expect(page.getByTestId("help")).toBeVisible();
+  await expect(page.getByTestId("help")).toBeVisible({ timeout: 60_000 });
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("map-credit")).toContainText("OpenStreetMap");
   const info = await page.evaluate(() => {
@@ -329,12 +331,14 @@ test("start a game on a real place from OpenStreetMap (mocked)", async ({ page }
   await page.getByTestId("set-base").click();
   await expectPopulation(page, "4");
   await page.screenshot({ path: "test-results/real-place.png" });
+  // Saving and reloading test persistence; no more animated scene frames are needed.
+  await page.evaluate(() => cancelAnimationFrame((window as unknown as Win).__afterfall.raf));
 
   // Saving keeps the map, so a reload continues on the same place.
   await page.getByTestId("save").click();
-  await page.waitForTimeout(500);
+  await expect(page.locator(".toast")).toHaveText("Jogo salvo");
   await page.reload();
   await page.getByTestId("continue").click();
-  await expect(page.getByTestId("map-credit")).toContainText("São Paulo");
+  await expect(page.getByTestId("map-credit")).toContainText("São Paulo", { timeout: 30_000 });
   expect(errors).toEqual([]);
 });

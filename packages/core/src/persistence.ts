@@ -1,5 +1,5 @@
 import { clockFromTick } from "@afterfall/shared";
-import type { CityMap } from "@afterfall/world";
+import { generateCity, isBiome, type Biome, type CityMap } from "@afterfall/world";
 import { Simulation, SAVE_VERSION } from "./simulation";
 import type { Entity, GameState, Task } from "./state";
 
@@ -13,6 +13,8 @@ export interface SaveGame {
   worldState: SerializedState;
   /** The whole map for imported real places, which cannot be regenerated from a seed. */
   map?: CityMap;
+  /** Visual override for classic maps, whose geometry is rebuilt from the seed. */
+  biome?: Biome;
 }
 
 type SerializedState = Omit<GameState, "entities" | "tasks"> & { entities: Entity[]; tasks: Task[] };
@@ -62,7 +64,7 @@ export function serialize(sim: Simulation, name = "save"): SaveGame {
     // Deep copy so the save does not alias live state.
     worldState: JSON.parse(JSON.stringify(worldState)),
     // A varied generated city is kept whole too: a seed alone rebuilds the classic grid.
-    ...(sim.city.source || sim.city.generated ? { map: sim.city } : {}),
+    ...(sim.city.source || sim.city.generated ? { map: sim.city } : sim.city.biome ? { biome: sim.city.biome } : {}),
   };
 }
 
@@ -105,6 +107,7 @@ export function validate(save: unknown): save is SaveGame {
   if (!isFiniteNumber(save.rngState)) return false;
   if (typeof save.mapId !== "string" || save.mapId.length === 0) return false;
   if (!isRecord(save.worldState)) return false;
+  if (save.biome !== undefined && !isBiome(save.biome)) return false;
 
   const ws = save.worldState;
   if (typeof ws.version !== "number" || ws.version !== save.version) return false;
@@ -143,7 +146,8 @@ export function deserialize(raw: SaveGame | string): Simulation {
     tasks: new Map(ws.tasks.map((t) => [t.id, t])),
     rngState: save.rngState,
   };
-  const sim = new Simulation({ seed: save.worldSeed, map: save.map }, state);
+  const map = save.map ?? (save.biome ? { ...generateCity({ seed: save.worldSeed }), biome: save.biome } : undefined);
+  const sim = new Simulation({ seed: save.worldSeed, map }, state);
   if (sim.state.buildings.length !== sim.city.buildings.length) {
     throw new Error("Invalid save file: world state does not match the map");
   }

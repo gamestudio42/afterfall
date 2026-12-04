@@ -1,5 +1,56 @@
 # Playtest and balance protocol
 
+## PR 125 CI follow-up (2026-12-04)
+
+- **Intent:** preserve progress when saving and returning to a reclaimed city
+  (pillars 1 and 4, count / continue). A saved confirmation must mean the
+  IndexedDB transaction committed, not just that its request succeeded.
+- **Fix:** await transaction completion, reject aborted transactions and close
+  database connections. Four regression tests cover commit, rollback, reads
+  and transaction creation failure.
+- **Browser evidence:** the imported-map test now waits for the saved toast,
+  uses a smaller desktop viewport and stops animation before saving. Its load
+  assertions wait for the scene explicitly. Paused worksite fixtures stop their
+  rendering loop and continue publishing controlled simulation/UI updates.
+- **Validation:** `pnpm check` passed (503 tests); the imported save/reload and
+  both worksite scenarios passed together. Desktop build passed. The tar
+  create/extract API used by the desktop builder and cross-spawn argument
+  handling were exercised successfully on Node 22.
+- **Dependency audit:** targeted overrides upgrade cross-spawn 7.0.6 to 7.1.0
+  and tar 7.5.22 to 8.1.2, including node-gyp's transitive copy. `pnpm run audit`
+  passes with five moderate findings remaining; the high/critical threshold
+  is unchanged. Full remote CI results are recorded on the pull request.
+- **Limits:** this is a persistence and test-reliability correction, not a
+  balance change. Snap installation and a live geographic survey were not run.
+
+## Visual biomes — first slice (2026-12-04)
+
+- **Fantasy / pillar:** reclaim a recognizable city, building by building (pillar 1).
+- **Loop beat:** choose the headquarters and explore its surroundings.
+- **Hypothesis:** ground, grass and vegetation communicate regional identity while
+  streets, doors and survivors stay readable. Revisit if scenery hides these cues.
+- **Scope:** five visual profiles, deterministic generated selection, approximate
+  coordinate-based real-place selection and a manual override for both. Existing
+  tree assets express density and silhouette; this is not a botanical atlas.
+- **Source of truth:** world biome metadata and renderer visual profile table.
+- **Excluded:** weather, resources, farming, movement, enemies and balance.
+- **Observed:** scripted Chromium comparisons cover all five profiles on the
+  same generated city (seed 4242) and an imported OSM fixture. Ground tints
+  persist after textures load; building geometry stays identical. The humid
+  profile has more growth, while arid soil stays exposed and parks remain distinct.
+  The manual selector also works at 390 × 844 on the classic grid.
+- **Validation:** `pnpm check` passed (499 tests in 61 files); production build
+  passed. Determinism tests compare all profiles against the unchanged classic
+  simulation and round-trip classic, varied and imported saves. The full Chromium
+  regression suite passed: 36 tests passed, 18 optional capture/performance tests
+  skipped. Biome captures were inspected for ground contrast, vegetation and
+  menu readability.
+- **Limits:** coordinates use coarse latitude bands plus the existing desert
+  regions, not an authoritative biome dataset. Elevation and regional rainfall
+  are not classified. Existing meshes suggest vegetation forms; cold has no snow
+  or dedicated conifers. Browser checks use software WebGL and synthetic OSM data,
+  not a live geographic accuracy survey or a human playtest.
+
 ## Construction progress polish — 2026-11-25 (hypothesis)
 
 - **Fantasy / pillars:** reclaim a building and defend a street (1–2).

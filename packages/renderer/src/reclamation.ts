@@ -1,3 +1,4 @@
+import { biomeVisuals } from "./biomes";
 import * as THREE from "three";
 import type { CityMap } from "@afterfall/world";
 import { deriveSeed, pointInPolygon, polygonBounds } from "@afterfall/shared";
@@ -35,9 +36,6 @@ export interface ReclamationField {
   /** The water before streets and bridges were laid over it: where the river runs. */
   wet?: Uint8Array;
 }
-
-/** How much of the growth a desert keeps. */
-export const ARID_GROWTH = 0.4;
 
 /** Texels per side at most; a generated city fits at one metre a texel. */
 const MAX_TEXELS = 512;
@@ -128,8 +126,8 @@ export function buildReclamation(city: CityMap): ReclamationField {
   const park = new Uint8Array(n);
   const water = new Uint8Array(n);
   const seed = deriveSeed(city.seed >>> 0, "reclamation");
-  // In a desert little grows back: a weed in a wall's shade, not a meadow on the plaza.
-  const dryness = city.climate === "arid" ? ARID_GROWTH : 1;
+  // Regional growth is cosmetic; the street and door masks stay identical.
+  const dryness = biomeVisuals(city).growth;
 
   const cx = (c: number) => x0 + (c + 0.5) * cell;
   const cz = (r: number) => z0 + (r + 0.5) * cell;

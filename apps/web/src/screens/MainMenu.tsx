@@ -6,7 +6,7 @@ import { useGame, useT } from "../app/hooks";
 import { useUi } from "../app/store";
 import { HelpContent } from "../components/Help";
 import { RealPlacePicker } from "../components/RealPlacePicker";
-import { CITY_SIZES, type CityMap, type CitySize } from "@afterfall/world";
+import { BIOMES, CITY_SIZES, type BiomeChoice, type CityMap, type CitySize } from "@afterfall/world";
 
 type View = "main" | "new" | "load" | "help";
 type CityStyle = "varied" | "classic";
@@ -54,6 +54,7 @@ export function MainMenu() {
     void listSaves().then(setSaves);
   }, [view]);
 
+  const [biome, setBiome] = useState<BiomeChoice>("auto");
   const [mapKind, setMapKind] = useState<"procedural" | "real">("procedural");
   const [style, setStyleState] = useState<CityStyle>(readStyle);
   const setStyle = (next: CityStyle) => {
@@ -67,12 +68,12 @@ export function MainMenu() {
   };
 
   const start = () => {
-    game.newGame(Number(seed) || 1, undefined, style, size);
+    game.newGame(Number(seed) || 1, undefined, style, size, biome);
     set({ screen: "game", showHelp: true });
   };
 
   const startReal = (map: CityMap) => {
-    game.newGame(map.seed, map);
+    game.newGame(map.seed, map, style, size, biome);
     set({ screen: "game", showHelp: true });
   };
 
@@ -153,6 +154,20 @@ export function MainMenu() {
               </button>
             </div>
           </div>
+        )}
+        {view === "new" && (
+          <label className="field">
+            <span>{t("menu.biome")}</span>
+            <select value={biome} onChange={(e) => setBiome(e.target.value as BiomeChoice)} data-testid="biome">
+              <option value="auto">{t(mapKind === "real" ? "menu.biome.autoReal" : "menu.biome.auto")}</option>
+              {BIOMES.map((key) => (
+                <option key={key} value={key}>
+                  {t(`menu.biome.${key}`)}
+                </option>
+              ))}
+            </select>
+            <small className="muted">{t(mapKind === "real" ? "menu.biome.hintReal" : "menu.biome.hint")}</small>
+          </label>
         )}
         {view === "new" && mapKind === "real" && (
           <>

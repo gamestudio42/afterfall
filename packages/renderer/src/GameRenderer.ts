@@ -1,3 +1,5 @@
+import { biomeVisuals, BIOME_VISUALS } from "./biomes";
+import { cityBiome } from "@afterfall/world";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { BUILDING_TYPES, INFECTED, STRUCTURES, bagTotal, type StructureKind } from "@afterfall/content";
@@ -9,7 +11,7 @@ import { BuildingBatch, buildingSeat, outlineOf } from "./buildingBatch";
 import { selectionGeometry } from "./outline";
 import { heightAt } from "@afterfall/world";
 import { drape, groundNormal, rayGround, terrainTop } from "./terrainMesh";
-import { ARID_GROUND_TINT, buildCityGround, TEXTURED_TINT, withDecor, URBAN_GROUND_TINT, type GroundMaterials } from "./cityMeshes";
+import { buildCityGround, TEXTURED_TINT, withDecor, type GroundMaterials } from "./cityMeshes";
 import { WATER_TIME } from "./water";
 import { decalGeometry, placeDecals } from "./decals";
 import { loadArtTextures, type ArtTextures } from "./textures";
@@ -605,12 +607,12 @@ export class GameRenderer {
       set(
         "ground",
         this.groundImported || this.groundArid ? art.concrete : art.grass,
-        this.groundArid ? ARID_GROUND_TINT : this.groundImported ? URBAN_GROUND_TINT : TEXTURED_TINT.ground,
+        this.groundImported ? this.biomeProfile.urbanGround : this.biomeProfile.ground,
       );
       set("blocks", art.sidewalk);
       set("curbs", art.concrete);
       set("roads", art.asphalt);
-      set("parks", art.grass);
+      set("parks", art.grass, this.biomeProfile.park);
       for (const [mat, detail, scale] of [
         [g.roads, art.asphalt_detail, 0.025],
         [g.blocks, art.sidewalk_detail, 0.045],
@@ -637,6 +639,7 @@ export class GameRenderer {
   private groundMats: GroundMaterials | null = null;
   private groundImported = false;
   private groundArid = false;
+  private biomeProfile = BIOME_VISUALS.temperate;
   private vegetation: Vegetation | null = null;
   private reclamationTex: THREE.DataTexture | null = null;
   private reclamation: ReclamationField | null = null;
@@ -890,7 +893,8 @@ export class GameRenderer {
     void this.vegetation.load(withDecor(city), this.artBase, ground.reclamation, isSoftwareRenderer(this.gpuName) ? 0.16 : 1);
     this.groundMats = ground.materials;
     this.groundImported = ground.imported;
-    this.groundArid = city.climate === "arid";
+    this.groundArid = cityBiome(city) === "arid";
+    this.biomeProfile = biomeVisuals(city);
     this.applyArt(this.art);
     this.scene.add(this.cityGroup);
 

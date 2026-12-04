@@ -17,6 +17,9 @@ async function start(page: Page) {
     w.__afterfallUi.getState().set({ guideDismissed: true });
   });
   await expectPopulation(page, "4");
+  // These paused fixtures publish their own state changes. Stop expensive WebGL
+  // frames so browser input and assertions do not contend with software rendering.
+  await page.evaluate(() => cancelAnimationFrame((window as unknown as Win).__afterfall.raf));
 }
 
 async function publish(page: Page) {

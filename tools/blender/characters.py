@@ -309,6 +309,17 @@ def build_body(infected):
         torso[0] = (V((0, 0.004, 0.875)), 0.172, 0.122, one("pelvis"))
     b.loft(torso, "cloth", grime, sides=12, caps=(True, True), fat=TORSO)
 
+    # Raised pocket flaps and worn seams add readable cloth planes without new materials.
+    for side in (-1, 1):
+        x = side * 0.105
+        pocket_color = grime if infected else shade
+        b.box((x, -0.137, 1.27), (0.073, 0.018, 0.085), one("chest"), "cloth", pocket_color)
+        b.box((x, -0.148, 1.306), (0.08, 0.012, 0.018), one("chest"), "cloth", dark)
+    if infected:
+        # One surviving lapel breaks the outline of the torn shirt.
+        b.strip((-0.06, -0.102, 1.46), (-0.115, -0.144, 1.35), 0.045, 0.018,
+                one("chest"), one("chest"), "cloth", grime)
+
     # --- neck and head
     b.loft(
         [
@@ -652,7 +663,7 @@ def locomotion(infected, kind, p):
         # A runner leans into it, but not so far that its hands drag on the ground.
         pose["spine"] = {"pitch": rad(15 if not run else 13), "yaw": -twist * 0.7, "roll": rad(5) * lurch}
         pose["chest"] = {"pitch": rad(13 if not run else 9), "yaw": -twist * 0.9, "roll": rad(4) * lurch}
-        pose["head"] = {"pitch": rad(-14), "roll": rad(-12) + rad(7) * math.sin(math.tau * p - 0.8), "yaw": rad(5) * c1}
+        pose["head"] = {"pitch": rad(-14), "roll": rad(-12) + rad(7) * math.sin(math.tau * p - 1.0), "yaw": rad(5) * c1}
         if run:
             # Both arms out in front, clawing, a beat apart.
             pose["armL"] = {"flex": rad(84) + rad(16) * s1, "abduct": rad(8), "elbow": rad(30) - rad(14) * s1, "wrist": rad(30)}
@@ -663,10 +674,13 @@ def locomotion(infected, kind, p):
     else:
         pose["spine"] = {"pitch": rad(5 if run else 1.5), "yaw": -twist * 0.9}
         pose["chest"] = {"pitch": rad(4 if run else 1), "yaw": -twist * 1.1}
-        pose["head"] = {"pitch": rad(-9 if run else -3), "yaw": twist * 1.0}
+        pose["head"] = {"pitch": rad(-9 if run else -3), "yaw": twist,
+                        "roll": -pose["pelvis"]["roll"] * 0.65}
+        # Hands trail the shoulder swing slightly; the planted foot path stays unchanged.
+        arm_cycle = math.cos(math.tau * p - 0.14)
         swing = rad(38 if run else 24)
         # An arm swings against its own leg: the left leg is forward at p = 0, so the left arm is back.
-        for n, a in (("L", -c1), ("R", c1)):
+        for n, a in (("L", -arm_cycle), ("R", arm_cycle)):
             forward = max(0.0, a)
             pose[f"arm{n}"] = {
                 "flex": swing * a + rad(6 if run else 2),

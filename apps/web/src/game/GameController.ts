@@ -255,7 +255,7 @@ export class GameController {
     }
     const simMs = performance.now() - simStart;
     const listener = this.audioListener();
-    this.audio?.update({ fx: sim.fx, alerts: sim.state.alerts, listener });
+    this.audio?.update({ fx: sim.fx, alerts: sim.state.alerts, listener, yaw: this.renderer.rts.yaw });
     this.audio?.setAmbience(sim.clock.phase);
     this.updateSoundscape(sim, listener, dt);
     this.updateCamera(dt);
@@ -348,7 +348,7 @@ export class GameController {
     const heard = this.renderer.drainFaunaSounds();
     const audio = this.audio;
     if (!audio) return;
-    for (const e of heard) audio.playAt(e.sound, e.x - listener.x, e.z - listener.y);
+    for (const e of heard) audio.playAt(e.sound, e.x - listener.x, e.z - listener.y, this.renderer.rts.yaw);
     const now = performance.now();
     if (now - this.surroundCheckedAt > 1000) {
       this.surroundCheckedAt = now;
@@ -362,6 +362,7 @@ export class GameController {
     });
     const sc = this.renderer.soundscape(listener.x, listener.y);
     const plan = this.ambient.update(dt, {
+      wildlife: { "tropical-humid": 1.2, "tropical-seasonal": 1, temperate: 1, cold: 0.25, arid: 0.35 }[cityBiome(sim.city)],
       hour: sim.clock.hourFloat,
       daylight: sc.daylight,
       rain: sc.rain,
@@ -370,7 +371,7 @@ export class GameController {
       zones: this.zonesNear,
       infected,
     });
-    for (const e of plan.events) audio.playAt(e.sound, e.dx, e.dy);
+    for (const e of plan.events) audio.playAt(e.sound, e.dx, e.dy, this.renderer.rts.yaw);
     audio.setSoundscape(plan.beds);
   }
 

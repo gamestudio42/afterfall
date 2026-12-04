@@ -1,5 +1,49 @@
 # Playtest and balance protocol
 
+## Cinematic character finish (2026-12-04)
+
+- Direction: preserve the authored low-poly style. Pillars 2 and 4, exploration
+  and defense: bodies should carry weight and remain legible against the city.
+- Hypothesis: clothing volume, distinct material response and restrained light
+  separation improve close views without losing RTS silhouettes. Secondary arm
+  and head motion must not alter planted feet or combat timing.
+- Changes: raised pocket flaps and an asymmetric infected lapel use existing
+  cloth materials. Survivor arms trail the shoulder swing by 0.14 radians and
+  the head counters pelvis roll by 65%; infected head sway trails further.
+  Foot paths and simulation timing are unchanged.
+- Materials: cloth roughness 0.94, skin 0.68, eyes 0.38, detail 0.8 and weapons
+  0.48 with metalness 0.35. Day environment fill rises from 0.5 to 0.58 while
+  hemisphere fill falls from 1.0 to 0.88; night endpoints remain unchanged.
+- Export: survivor 97,788 bytes / 2,190 triangles; infected 87,208 bytes /
+  1,876 triangles. Both retain 47 poses and existing material batches.
+- Observed: stride and attack screenshots preserve readable silhouettes, with
+  cloth volume clearer at close range. This is a restrained refinement, not a
+  new art style. No human playtest or listening session was performed.
+- Validation: 506 tests and production build passed; all 62 asset hashes and
+  headers verified. Character and city lighting captures passed and were visually reviewed;
+  streets and entrances remain readable in the sampled day/night views. Full
+  Chromium passed (36 passed, 23 optional scenarios skipped). Blender exported both assets but stalled during audio shutdown;
+  its completed export processes were stopped, then GLBs were tested in-game.
+
+## Character and spatial sound polish (2026-12-04)
+
+- Intent: pillars 2 and 4, exploration and defense. Survivors should feel alive
+  and infected should feel physically distinct, while danger stays readable.
+- Hypothesis: individual idle rhythms and heavier infected turns reduce mechanical
+  uniformity; camera-relative stereo makes audible threats match their screen side.
+- Scope: presentation only. Movement positions, combat timing and balance stay intact.
+- Implemented: slower heading response for walkers (6/s) and runners (9/s)
+  versus survivors (12/s); stable individual idle tempos; camera-relative stereo
+  for effects, fauna and ambient events; restrained cold/arid wildlife beds.
+- Validation: `pnpm check` passed (506 tests); production build passed; four
+  Chromium character/audio/environment checks passed. The character capture
+  scenario also passed; stride and attack screenshots were inspected.
+- Observation: stride and strike silhouettes remain distinct. Models and pose
+  detail still look simple at close range; this is not AAA production quality.
+- Limits: no listening session, manual movement playtest or full browser suite in
+  this pass. Existing assets are retained; material/mesh redesign remains pending
+  art-direction selection. Keep these presentation changes as the foundation.
+
 ## Regional biome palette review (2026-12-04)
 
 - **Fantasy / pillar:** reclaim a recognizable city, building by building

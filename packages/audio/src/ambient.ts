@@ -21,6 +21,8 @@
 import type { SoundscapeLevels } from "./sounds";
 
 export interface AmbientInput {
+  /** Relative wildlife activity, supplied by the regional presentation profile. */
+  wildlife?: number;
   /** Hour of the day, 0 to 24. */
   hour: number;
   /** 0 at night, 1 in full day. */
@@ -109,6 +111,7 @@ export class AmbientPlanner {
     const events: AmbientEvent[] = [];
     const night = nightCurve(w.hour);
     const dry = 1 - Math.min(1, w.rain);
+    const wildlife = Math.max(0, Math.min(1.2, w.wildlife ?? 1));
 
     // Near silence: more often and longer at night.
     if (this.hush > 0) this.hush -= dt;
@@ -135,7 +138,7 @@ export class AmbientPlanner {
     const dawn = bell(w.hour, 6.3, 1.3);
     const dusk = bell(w.hour, 18.2, 1);
     if (calm && dry > 0.2) {
-      if (this.chance(0.7 * dawn * dry, dt)) events.push({ sound: "chirp", ...this.around(30, 110) });
+      if (this.chance(0.7 * dawn * dry * wildlife, dt)) events.push({ sound: "chirp", ...this.around(30, 110) });
       if (this.chance(0.07 * dusk * dry + 0.01 * w.daylight, dt)) events.push({ sound: "caw", ...this.around(50, 160) });
     }
     if (calm && night > 0.6) {
@@ -169,8 +172,8 @@ export class AmbientPlanner {
     return {
       events,
       beds: {
-        crickets: night * (1 - 0.8 * w.rain) * sink,
-        frogs: night * w.water * sink,
+        crickets: Math.min(1, night * (1 - 0.8 * w.rain) * sink * wildlife),
+        frogs: Math.min(1, night * w.water * sink * wildlife),
         wind: (0.3 + 0.5 * w.cloud) * (this.silent ? 0.6 : 1),
         rain: w.rain,
         horde,

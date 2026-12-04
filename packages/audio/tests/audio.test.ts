@@ -316,3 +316,12 @@ describe("the city's wildlife and weather, synthesized", () => {
     expect(ctx.gains[ctx.gains.length - 1].gain.value).toBeCloseTo(0.5 * BEDS.rain.gain);
   });
 });
+
+it("rotates stereo with the camera without changing distance attenuation", () => {
+  const east = spatial(100, 0, 600);
+  const reversed = spatial(100, 0, 600, Math.PI);
+  expect(reversed.pan).toBeCloseTo(-east.pan);
+  expect(reversed.gain).toBe(east.gain);
+  expect(spatial(100, 0, 600, Math.PI / 2).pan).toBeCloseTo(0);
+  expect(spatial(0, 100, 600, Math.PI / 2).pan).toBeLessThan(0);
+});

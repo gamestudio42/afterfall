@@ -14,7 +14,7 @@ import {
 } from "@afterfall/shared";
 import type { BridgeDef, BuildingDef, CityMap, ParkDef, RoadDef, WaterDef } from "./city";
 import { CellKind, NavGrid, isWalkableKind } from "./navgrid";
-import { cutBuildingPads, heightAt, padOutlines, type TerrainDef } from "./terrain";
+import { cutBuildingPads, heightAt, heightRange, PAD_MAX_DEPTH, padOutlines, type TerrainDef } from "./terrain";
 
 /**
  * A generated city with relief and an irregular street plan.
@@ -405,7 +405,26 @@ function attemptCity(seed: number, attempt: number, opts: VariedOptions): CityMa
   }
 
   // Lots off the map, in the water, on the bank or on the escarpment's face are left empty.
-  const sited = lots.filter((l) => clear(l.rect, 4, true));
+  const sited: Lot[] = [];
+  for (const lot of lots) {
+    if (!clear(lot.rect, 4, true)) continue;
+    // Keep the street-facing edge while reducing deep hillside lots. Never
+    // place a building on a site whose excavation the pad cutter will refuse.
+    let rect = { ...lot.rect };
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const poly = outline(rect, bend ? 10 : 0);
+      const centre = poly.reduce((p, v) => ({ x: p.x + v.x / poly.length, y: p.y + v.y / poly.length }), { x: 0, y: 0 });
+      const range = heightRange(relief.def, [...poly, centre]);
+      if (range.max - range.min <= PAD_MAX_DEPTH) {
+        sited.push({ ...lot, rect });
+        break;
+      }
+      const w = rect.w * 0.8,
+        h = rect.h * 0.8;
+      if (Math.min(w, h) < 8) break;
+      rect = { x: rect.x + (rect.w - w) / 2, y: rect.y + (lot.side > 0 ? rect.h - h : 0), w, h };
+    }
+  }
 
   const water: WaterDef[] = river ? [{ id: "river", path: river, width: riverW }] : [];
   const intersections: Vec2[] = [];
@@ -544,6 +563,26 @@ function attemptCity(seed: number, attempt: number, opts: VariedOptions): CityMa
   if (!stable || map.spawnPoints.length < 4) return null;
   // Each building's site is cut into the slope it stands on.
   map.terrain = cutBuildingPads(map.terrain!, padOutlines(map.buildings), map.roads);
+  // Streets constrain excavation. Check the finished grade too: interpolation
+  // and neighbouring pads must not leave soil above the ground-floor sill.
+  buildings = buildings.filter((b) => {
+    const poly = padOutlines([b])[0].outline;
+    const samples: Vec2[] = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i],
+        c = poly[(i + 1) % poly.length];
+      const steps = Math.max(1, Math.ceil(Math.hypot(c.x - a.x, c.y - a.y) / 2));
+      for (let j = 0; j <= steps; j++) samples.push({ x: a.x + ((c.x - a.x) * j) / steps, y: a.y + ((c.y - a.y) * j) / steps });
+    }
+    samples.push({ x: b.rect.x + b.rect.w / 2, y: b.rect.y + b.rect.h / 2 });
+    const range = heightRange(map.terrain!, samples);
+    return range.max - range.min < 0.7;
+  });
+  buildings.forEach((b, index) => {
+    b.index = index;
+    b.id = `g${index}`;
+  });
+  map.buildings = buildings;
   if (buildings.length < Math.round(MIN_BUILDINGS * Math.min(1, k * k))) return null;
   for (const type of ESSENTIAL) if (!buildings.some((b) => b.type === type)) return null;
   return map;

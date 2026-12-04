@@ -273,8 +273,14 @@ export class Simulation {
 
   private spawnInitialInfected(): void {
     const n = BALANCE.wanderersAtStart;
+    const cars = abandonedVehicles(this.city);
     for (let i = 0; i < n; i++) {
-      const p = this.randomRoadPoint();
+      let p = this.randomRoadPoint();
+      // Match restore-time vehicle clearance so a fresh city's first save does
+      // not relocate a wanderer that started inside a parked car's clearance.
+      if (cars.some((car) => vehicleContains(car, p.x, p.y, (this.grid.cell * Math.SQRT2) / 2))) {
+        p = this.grid.nearestPassable(p.x, p.y, "infected") ?? p;
+      }
       this.spawnInfected(this.rng.chance(0.15) ? "runner" : "walker", p.x, p.y, -1);
     }
   }

@@ -212,3 +212,21 @@ function heightAtNode(t: NonNullable<CityMap["terrain"]>, x: number, y: number):
   const r = Math.max(0, Math.min(t.rows - 1, Math.round(y / t.cell)));
   return (t.heights[r * t.cols + c] / 10) * t.scale;
 }
+
+it("leaves steep bent lots empty instead of burying buildings where pad cuts are refused", () => {
+  const map = generateVariedCity(4242, { shape: "bent", size: "small" });
+  expect(map.buildings.length).toBeGreaterThan(30);
+  const grid = NavGrid.fromCity(map);
+  for (const b of map.buildings) {
+    const outline = b.footprint!;
+    const heights: number[] = [];
+    for (let i = 0; i < outline.length; i++) {
+      const a = outline[i],
+        c = outline[(i + 1) % outline.length];
+      for (let k = 0; k <= 10; k++) heights.push(heightAt(map.terrain, a.x + ((c.x - a.x) * k) / 10, a.y + ((c.y - a.y) * k) / 10));
+    }
+    // Residual terrain interpolation must stay below a ground-floor window sill.
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(0.75);
+    expect(isWalkableKind(grid.kind[grid.cellOf(b.entrance.x, b.entrance.y)])).toBe(true);
+  }
+});

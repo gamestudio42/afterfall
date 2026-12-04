@@ -1,3 +1,4 @@
+import type { Biome } from "./biome";
 import { BUILDING_TYPES, type BuildingType, type Zone } from "@afterfall/content";
 import { Rng, deriveSeed, type Rect, type Vec2 } from "@afterfall/shared";
 import type { TerrainDef } from "./terrain";
@@ -167,6 +168,8 @@ export interface CityMap {
   terrain?: TerrainDef;
   /** Desert: bare ground where little grows back (climate.ts). Absent elsewhere. */
   climate?: "arid";
+  /** Visual only: never used by navigation, resources or simulation. */
+  biome?: Biome;
   /** Road ends at the map border, where hordes enter. */
   spawnPoints: Vec2[];
   /** Set for imported maps; absent for procedural ones. */

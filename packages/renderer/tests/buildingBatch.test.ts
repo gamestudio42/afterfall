@@ -116,6 +116,23 @@ describe("building batch", () => {
     batch.dispose();
   });
 
+  it("projects upper window jambs while keeping glass and ground-floor entrances flush", () => {
+    for (const [type, halfWidth, head] of [
+      ["house", 0.65, 2.5],
+      ["office", 1.5, 2.75],
+    ] as const) {
+      const batch = new BuildingBatch([building(0, type, 0)]);
+      const k = 10 / 3 / FLOOR;
+      const ray = (x: number, y: number) => new THREE.Raycaster(new THREE.Vector3(x, y, -5), new THREE.Vector3(0, 0, 1));
+      const left = (1.6 - halfWidth) * k;
+      expect(ray(left, FLOOR + 1.5).intersectObject(batch.mesh)[0].point.z).toBeCloseTo(-0.085, 5);
+      expect(ray(1.6 * k, FLOOR + 1.5).intersectObject(batch.mesh)[0].point.z).toBeCloseTo(0, 5);
+      expect(ray(1.6 * k, FLOOR + head + 0.04).intersectObject(batch.mesh)[0].point.z).toBeCloseTo(-0.085, 5);
+      expect(ray(left, 1.5).intersectObject(batch.mesh)[0].point.z).toBeCloseTo(0, 5);
+      batch.dispose();
+    }
+  });
+
   it("lights windows only where a building glows, and only once the mask has arrived", () => {
     const batch = new BuildingBatch([building(0, "house", 0), building(1, "house", 30)]);
     batch.setColors(0, new THREE.Color(1, 1, 1), new THREE.Color(0.7, 0.7, 0.7), 1);

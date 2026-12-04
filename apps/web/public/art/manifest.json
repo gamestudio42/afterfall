@@ -272,16 +272,16 @@
       "name": "survivors_walker",
       "file": "survivors/walker.glb",
       "kind": "glb",
-      "bytes": 99136,
-      "sha256": "3ce0c5a92403cf6d764040c9ab84e8c683a30dee63a031e7fd38f8a2618d56af",
+      "bytes": 102616,
+      "sha256": "6d31f72e6ee2756ae01f9e9ec7f3db79cf98252d15f2f966594555b112d5234e",
       "generator": "tools/blender/survivors.py"
     },
     {
       "name": "infected_infected",
       "file": "infected/infected.glb",
       "kind": "glb",
-      "bytes": 88556,
-      "sha256": "b32033c5d91af54fafe6483b62b3a4088920e9349c3726d5b17f3aea5cd85c91",
+      "bytes": 91268,
+      "sha256": "d9cc60c7830600a88359a1672a1ffa8fedc7db8ba7515ac58ed714a7a90061bc",
       "generator": "tools/blender/infected.py"
     },
     {

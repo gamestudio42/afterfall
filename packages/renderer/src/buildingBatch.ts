@@ -526,6 +526,22 @@ function facadeMaterial(group: Group): THREE.MeshStandardMaterial {
     } else {
       shader.fragmentShader = shader.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>\n{${ROOF_DECAY}}`);
     }
+    const window = WINDOWS[group];
+    if (window) {
+      // Glass catches a broad highlight; masonry stays matte. Damage dulls the glazing.
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
+        vec2 pane = mod(facadeMetres, 3.2);
+        vec2 aa = max(fwidth(facadeMetres), vec2(0.015));
+        float glass = (1.0 - smoothstep(${f(window.hw - 0.08)}, ${f(window.hw - 0.08)} + aa.x, abs(pane.x - ${f(window.cx)})))
+          * smoothstep(${f(window.sill + 0.08)}, ${f(window.sill + 0.08)} + aa.y, pane.y)
+          * (1.0 - smoothstep(${f(window.head - 0.08)}, ${f(window.head - 0.08)} + aa.y, pane.y));
+        ${window.alternate ? "glass *= 1.0 - mod(floor(facadeMetres.y / 3.2), 2.0);" : ""}
+        roughnessFactor = mix(roughnessFactor, 0.38 + 0.36 * vDecay, glass * (1.0 - burntWindow));
+      `,
+      );
+    }
   };
   mat.customProgramCacheKey = () => `facade-decay-${group}`;
   return mat;
@@ -539,9 +555,9 @@ function facadeDetails(poly: { x: number; y: number }[], base: number, top: numb
     ring(poly, outer, y + 0.06, 1, out);
     ring(poly, outer, y - 0.06, -1, out);
   }
-  if (style !== "residential") return;
+  if (style !== "residential" && style !== "office") return;
   const sign = isCcw(poly) ? 1 : -1;
-  const win = WINDOWS.residential!;
+  const win = WINDOWS[style]!;
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i],
       b = poly[(i + 1) % poly.length];
@@ -558,18 +574,29 @@ function facadeDetails(poly: { x: number; y: number }[], base: number, top: numb
     const width = (win.hw * 2 + 0.2) * k;
     for (let n = 0; n < bays; n++) {
       const along = (n * FLOOR + win.cx) * k - width / 2;
-      const x = a.x + along * dx,
-        z = a.y + along * dz;
-      const sill = [
-        { x, y: z },
-        { x: x + dx * width, y: z + dz * width },
-        { x: x + dx * width + nx * 0.22, y: z + dz * width + nz * 0.22 },
-        { x: x + nx * 0.22, y: z + nz * 0.22 },
-      ];
-      // Keep the ground floor flush: a projected sill must not cross a door.
-      for (let y = Math.max(base, FLOOR) + 0.82; y < Math.min(top, FLOOR * 10); y += FLOOR) {
-        walls(sill, y - 0.1, y, out, 0, 0, 3, 3);
-        cap(sill, y, out, 3);
+      const ledge = (start: number, span: number, depth: number, low: number, high: number) => {
+        const sx = a.x + start * dx,
+          sz = a.y + start * dz;
+        const outline = [
+          { x: sx, y: sz },
+          { x: sx + dx * span, y: sz + dz * span },
+          { x: sx + dx * span + nx * depth, y: sz + dz * span + nz * depth },
+          { x: sx + nx * depth, y: sz + nz * depth },
+        ];
+        walls(outline, low, high, out, 0, 0, 3, 3);
+        cap(outline, high, out, 3);
+      };
+      // The ground floor stays flush around entrances; richer reveals are capped at
+      // three upper floors so large OSM neighbourhoods keep their geometry budget.
+      const last = style === "office" ? FLOOR * 4 : FLOOR * 10;
+      for (let floor = Math.max(base, FLOOR); floor + win.head < Math.min(top, last); floor += FLOOR) {
+        ledge(along, width, style === "residential" ? 0.22 : 0.12, floor + win.sill - 0.18, floor + win.sill - 0.08);
+        if (floor >= FLOOR * 4) continue;
+        const left = (n * FLOOR + win.cx - win.hw) * k;
+        const span = win.hw * 2 * k;
+        ledge(left - 0.04, span + 0.08, 0.085, floor + win.head, floor + win.head + 0.08);
+        ledge(left - 0.04, 0.08, 0.085, floor + win.sill, floor + win.head);
+        ledge(left + span - 0.04, 0.08, 0.085, floor + win.sill, floor + win.head);
       }
     }
   }

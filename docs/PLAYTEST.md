@@ -599,3 +599,43 @@ run as the target.
   WebKit/Firefox. Bodies follow a local terrain tangent, not ragdoll physics or
   collision against nearby walls; extreme ledges still need visual review. No
   claim of AAA completion or measured hardware performance follows from these tests.
+
+## Visual identity and architectural detail — hypothesis (2026-12-04)
+
+- **Fantasy / pillars:** reclaim a believable city (1) with a recognizable community
+  (4), during inspection, exploration and defense.
+- **Hypothesis:** portraits matching the selected survivor, clearer facial planes,
+  distinct infected proportions, shallow window reveals and stronger panel hierarchy
+  improve recognition and close inspection without changing game rules.
+- **Slice:** compare two survivor portraits with their world colours; inspect all
+  infected kinds and a street facade; read building, survivor and event panels on
+  desktop and portrait layouts.
+- **Revert criteria:** facial detail becomes noisy at RTS scale, faces disappear
+  beneath hair, portraits misrepresent a person, facade trim crosses entrances,
+  or panel controls lose contrast, keyboard access or mobile reachability.
+- **Verification scope:** automated regression coverage and scripted browser
+  inspection; human playtesting and representative hardware timing remain separate.
+- **Implemented:** shared identity palettes for world meshes and 192 px cached
+  portraits; brow, cheek, eye and hairline detail on both character meshes; runner
+  and brute depth variation; upper-floor window frames and glass roughness;
+  consistent panel sections, identity cards, skills and action rows. The mobile
+  close control has an opaque full-width surface above scrolling content.
+- **Observed:** scripted Chromium captures show distinct portraits, survivor and
+  infected silhouettes, aligned residential window frames in daylight and office
+  frames at night. Entrances remain unobstructed. Individual inspection works at
+  1440 × 900 and 390 × 844, with keyboard activation and scrollable commands.
+  Building inspection, community care, event choices and the dawn report remain
+  legible; the mobile event fits all three choices without horizontal overflow.
+- **Validation:** `pnpm check` passed (517 tests, 63 files), asset validation passed
+  (62 assets, 5,151 KB), and the production build passed. Full Chromium: 39 passed,
+  23 optional captures skipped. Targeted character and urban-kit captures were
+  also reviewed. No page or shader errors were reported by the detail fixture.
+  After the final mobile close-strip mask adjustment, the focused detail fixture
+  passed again (52.5 s), formatting passed and the production build was rebuilt.
+- **Asset cost:** the two GLBs add 6,192 bytes combined and keep the existing 49
+  poses and material batches. Facial detail adds geometry, not separate textures.
+  Window reveals share the trim group and are capped at three upper floors.
+- **Scope / limits:** this is a renderer, UI and Blender-authoring pass. Balance,
+  navigation and save data are unchanged. Shared face/body topology remains visible;
+  this does not yet provide authored body or hairstyle variants. No human playtest,
+  listening review, WebKit/Firefox run or hardware-GPU timing was performed.

@@ -347,8 +347,15 @@ def build_body(infected):
         sides=12,
     )
     head = one("head")
-    # Brow ridge, nose, mouth and ears: enough planes for a face to read at a distance.
-    b.box((0, -0.108, 1.722), (0.118, 0.02, 0.018), head, "skin", dark)
+    # Separate brow and cheek planes keep the eye sockets readable in a small portrait.
+    for side in (-1, 1):
+        b.strip((side * 0.014, -0.119, 1.725), (side * 0.066, -0.107, 1.717),
+                0.018, 0.018, head, head, "skin", shade)
+        b.loft([(V((side * 0.058, -0.098, 1.65)), 0.024, 0.014, head),
+                (V((side * 0.061, -0.106, 1.678)), 0.028, 0.016, head),
+                (V((side * 0.058, -0.098, 1.693)), 0.024, 0.012, head)],
+               "skin", (0.7, 0.72, 0.66) if infected else shade, sides=6)
+        b.box((side * 0.036, -0.113, 1.704), (0.043, 0.014, 0.024), head, "skin", dark)
     b.loft(
         [(V((0, -0.106, 1.705)), 0.014, 0.012, head), (V((0, -0.128, 1.672)), 0.019, 0.015, head), (V((0, -0.112, 1.656)), 0.015, 0.008, head)],
         "skin",
@@ -357,16 +364,19 @@ def build_body(infected):
     )
     for side in (-1, 1):
         b.box((side * 0.092, -0.004, 1.685), (0.018, 0.034, 0.05), head, "skin", shade)
-        b.box((side * 0.036, -0.103, 1.702), (0.03, 0.012, 0.014), head, "eyes" if infected else "detail", (0.75, 0.86, 0.38) if infected else (0.05, 0.04, 0.035))
+        b.box((side * 0.036, -0.123, 1.702), (0.027, 0.008, 0.010), head, "eyes" if infected else "detail", (0.75, 0.86, 0.38) if infected else (0.48, 0.43, 0.35))
+        if not infected:
+            b.box((side * 0.034, -0.129, 1.702), (0.010, 0.004, 0.011), head, "detail", (0.035, 0.028, 0.022))
     if infected:
         # A slack jaw, hanging open and dark inside.
         b.box((0, -0.094, 1.612), (0.058, 0.03, 0.04), head, "detail", (0.07, 0.02, 0.02))
         b.box((0.03, -0.1, 1.64), (0.05, 0.012, 0.03), head, "detail", blood)
         b.box((-0.07, -0.05, 1.66), (0.03, 0.05, 0.05), head, "detail", blood)
     else:
-        b.box((0, -0.103, 1.628), (0.044, 0.01, 0.01), head, "detail", (0.3, 0.13, 0.11))
+        b.box((0, -0.112, 1.633), (0.045, 0.008, 0.006), head, "detail", (0.3, 0.13, 0.11))
 
     # --- hair: a cap over the skull, longer at the back, with a fringe
+    hair_start = len(b.verts)
     if infected:
         b.loft(
             [
@@ -392,8 +402,11 @@ def build_body(infected):
             sides=12,
             caps=(False, True),
         )
+        for vertex in b.verts[hair_start:hair_start + 12]:
+            if vertex.y < -0.025:
+                vertex.z += 0.047 * min(1, (-vertex.y - 0.025) / 0.06)
         b.box((0, 0.084, 1.655), (0.16, 0.05, 0.12), head, "hair", shade)
-        b.box((0, -0.088, 1.772), (0.15, 0.04, 0.04), head, "hair", shade)
+        b.strip((-0.062, -0.085, 1.784), (0.045, -0.092, 1.756), 0.025, 0.024, head, head, "hair", shade)
 
     # --- arms: one skin from shoulder to cuff, bending at the elbow
     for side, n in ((-1, "L"), (1, "R")):

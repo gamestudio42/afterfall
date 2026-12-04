@@ -193,8 +193,9 @@ export class Grass {
       s = new THREE.Vector3(),
       up = new THREE.Vector3(0, 1, 0),
       color = new THREE.Color();
-    const green = new THREE.Color(0x56652b),
-      straw = new THREE.Color(0x8a7c48);
+    const profile = biomeVisuals(city);
+    const green = new THREE.Color(profile.grassGreen),
+      straw = new THREE.Color(profile.grassStraw);
     tufts.forEach((t, i) => {
       const width = 0.9 + t.height * 0.8;
       // Rooted at the sidewalk's height. Rooted below it, the foot of every card is buried

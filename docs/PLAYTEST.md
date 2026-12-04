@@ -1,5 +1,47 @@
 # Playtest and balance protocol
 
+## Regional biome palette review (2026-12-04)
+
+- **Fantasy / pillar:** reclaim a recognizable city, building by building
+  (pillar 1). Loop beat: choose the headquarters and explore nearby streets.
+- **Hypothesis:** regional soil, ground growth, grass and foliage should read as
+  one environment. Humid vegetation should not share the same yellow cast as
+  dry grass; cold ground should remain muted without suggesting snow.
+- **Baseline observation:** the real Manaus snapshot shows yellow-green tufts
+  and pale olive growth over the paving despite its humid profile. Inspection
+  confirms grass, foliage and non-arid reclamation still share fixed palettes.
+- **Decision:** change the palette dimension only, keeping scatter density,
+  geometry, navigation, seed selection, resources and all simulation rules.
+- **Method:** compare 400 m OSM snapshots of Manaus, Goiânia, London, Helsinki
+  and Las Vegas at noon with fixed framing. Imported geometry is real; relief
+  is deliberately flat for this colour comparison. Public Overpass failures
+  required the official OSM map API for four snapshots. This is a scripted
+  visual review, not a botanical classification or a human playtest.
+- **Observed after:** Manaus grass and crowns read greener; Goiânia keeps dry
+  straw with warmer earth; Helsinki replaces yellow growth with muted grey-green;
+  Las Vegas keeps sparse dry vegetation with sand-coloured tufts. London remains
+  the restrained temperate reference. Buildings and roads remain readable.
+  The London baseline framing differed, so it is not a pixel-aligned comparison.
+- **Source of truth:** `packages/renderer/src/biomes.ts`; the palette is consumed
+  by reclamation shaders, grass instances and leaf materials, for imported and
+  generated cities. No simulation or map-generation rules changed.
+- **Repeatable capture:** export imported `CityMap` JSON files as `manaus.json`,
+  `goiania.json`, `london.json`, `helsinki.json`, and `las-vegas.json` into a local
+  directory, then run `BIOME_REGION_MAPS=/path/to/maps pnpm exec playwright test
+  tests/e2e/biome-regions.spec.ts --project=chromium --workers=1`. The optional
+  spec uses local snapshots and never contacts map servers. OSM data is attributed
+  to OpenStreetMap contributors (ODbL); snapshots are not bundled in this repo.
+- **Sampling centres (latitude, longitude):** Manaus (-3.1304, -60.0234),
+  Goiânia (-16.6804, -49.2564), London (51.5155, -0.1328),
+  Helsinki (60.1674, 24.9475), Las Vegas (36.1674, -115.1388).
+- **Validation:** `pnpm check` passed (503 tests), `pnpm build` passed, and all
+  five real-region captures passed without browser/shader errors. The full Chromium
+  suite passed (36 passed, 23 optional scenarios skipped).
+- **Limits:** this reviews palettes under fixed noon lighting on flat terrain,
+  not a full gameplay session. Biome inference is still geographic approximation;
+  vegetation meshes still suggest broad forms rather than local botanical species.
+  WebKit/Firefox and a manual gameplay session were not run for this palette pass.
+
 ## PR 125 CI follow-up (2026-12-04)
 
 - **Intent:** preserve progress when saving and returning to a reclaimed city

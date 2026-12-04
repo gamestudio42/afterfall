@@ -278,6 +278,7 @@ export class Vegetation {
               alphaMap: leaves ? alpha : null,
               alphaTest: leaves ? 0.5 : 0,
             });
+            if (leaves) mat.color.multiply(new THREE.Color(biomeVisuals(city).foliageTint));
             this.resources.push(mat);
             let depth: THREE.MeshDepthMaterial | null = null;
             if (leaves) {

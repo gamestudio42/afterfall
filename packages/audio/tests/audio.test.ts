@@ -53,6 +53,12 @@ class FakeContext {
   destination = new FakeNode();
   state = "running";
   sources: FakeSource[] = [];
+  filters: (FakeNode & { type: string; frequency: FakeParam; Q: FakeParam })[] = [];
+  createBiquadFilter() {
+    const node = Object.assign(new FakeNode(), { type: "", frequency: new FakeParam(), Q: new FakeParam() });
+    this.filters.push(node);
+    return node;
+  }
   gains: (FakeNode & { gain: FakeParam })[] = [];
 
   createGain(): FakeNode & { gain: FakeParam } {
@@ -324,4 +330,18 @@ it("rotates stereo with the camera without changing distance attenuation", () =>
   expect(reversed.gain).toBe(east.gain);
   expect(spatial(100, 0, 600, Math.PI / 2).pan).toBeCloseTo(0);
   expect(spatial(0, 100, 600, Math.PI / 2).pan).toBeLessThan(0);
+});
+
+it("softens distant world sounds but leaves nearby sounds and alerts clear", () => {
+  const { ctx, audio } = director();
+  audio.playAt("shot", 5, 0);
+  expect(ctx.filters).toHaveLength(0);
+  ctx.currentTime = 1;
+  audio.playAt("shot", 100, 0);
+  ctx.currentTime = 2;
+  audio.update({ fx: [fx(1, "shot", 450, 0)], alerts: [{ id: 1, key: "alert.hordeDetected" }], listener: { x: 0, y: 0 } });
+  expect(ctx.filters).toHaveLength(2);
+  expect(ctx.filters[0].frequency.value).toBeGreaterThan(ctx.filters[1].frequency.value);
+  expect(ctx.filters[1].frequency.value).toBeGreaterThan(2000);
+  expect(audio.stats.played.horde).toBe(1);
 });

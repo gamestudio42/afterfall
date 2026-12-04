@@ -206,7 +206,7 @@ export class AudioDirector {
       if (!name) continue;
       const { gain, pan } = spatial(fx.x - view.listener.x, fx.y - view.listener.y, this.range, view.yaw);
       if (gain <= 0.02) continue;
-      this.play(name, gain, pan);
+      this.play(name, gain, pan, Math.hypot(fx.x - view.listener.x, fx.y - view.listener.y));
     }
     for (const alert of alertNew) {
       const name = soundForAlert(alert.key);
@@ -218,7 +218,7 @@ export class AudioDirector {
   playAt(name: string, dx: number, dy: number, yaw = 0): boolean {
     const { gain, pan } = spatial(dx, dy, this.range, yaw);
     if (gain <= 0.02) return false;
-    return this.play(name, gain, pan);
+    return this.play(name, gain, pan, Math.hypot(dx, dy));
   }
 
   /**
@@ -253,7 +253,7 @@ export class AudioDirector {
   }
 
   /** Toca um som pelo nome (`SOUNDS`). Retorna se saiu som. */
-  play(name: string, gain = 1, pan = 0): boolean {
+  play(name: string, gain = 1, pan = 0, distance = 0): boolean {
     const spec = SOUNDS[name];
     if (!spec) return false;
     const buffer = this.buffers.get(spec.file);
@@ -279,7 +279,15 @@ export class AudioDirector {
     g.gain.value = Math.max(0, Math.min(1, gain)) * spec.gain;
     const panner = typeof this.ctx.createStereoPanner === "function" ? this.ctx.createStereoPanner() : null;
     if (panner) panner.pan.value = Math.max(-1, Math.min(1, pan));
-    source.connect(g);
+    // Air softens distant transients. Interface cues bypass this filter entirely.
+    const filter = distance > 15 && typeof this.ctx.createBiquadFilter === "function" ? this.ctx.createBiquadFilter() : null;
+    if (filter) {
+      filter.type = "lowpass";
+      filter.frequency.value = 18000 * Math.pow(0.12, Math.min(1, (distance - 15) / this.range));
+      filter.Q.value = 0.5;
+      source.connect(filter);
+      filter.connect(g);
+    } else source.connect(g);
     if (panner) {
       g.connect(panner);
       panner.connect(this.master);
@@ -292,6 +300,10 @@ export class AudioDirector {
     this.voicesTotal += 1;
     this.counts[name] = (this.counts[name] ?? 0) + 1;
     source.onended = () => {
+      source.disconnect();
+      filter?.disconnect();
+      g.disconnect();
+      panner?.disconnect();
       this.voices.set(name, Math.max(0, (this.voices.get(name) ?? 1) - 1));
       this.voicesTotal = Math.max(0, this.voicesTotal - 1);
     };

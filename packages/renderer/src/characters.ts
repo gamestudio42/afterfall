@@ -16,6 +16,8 @@ export const CHARACTER_POSES = [
   "strike",
   "aim",
   "hit",
+  "buckle",
+  "fallen",
 ];
 const RUN = WALK_KEYS;
 const BREATH = WALK_KEYS + RUN_KEYS;
@@ -270,6 +272,8 @@ function skinned<T extends THREE.Material>(material: T, bones: THREE.DataTexture
 uniform highp sampler2D boneTex;
 attribute vec3 skinBind;
 attribute float boneRow;
+attribute float bodyOpacity;
+varying float vBodyOpacity;
 mat4 boneAt(float bone) {
   int x = int(bone + 0.5) * 3;
   int y = int(boneRow + 0.5);
@@ -282,10 +286,19 @@ mat4 boneAt(float bone) {
       )
       .replace(
         "#include <begin_vertex>",
-        `vec4 restPosition = vec4(position, 1.0);
+        `vBodyOpacity = bodyOpacity;
+vec4 restPosition = vec4(position, 1.0);
 vec3 transformed = skinBind.z * (boneAt(skinBind.x) * restPosition).xyz
   + (1.0 - skinBind.z) * (boneAt(skinBind.y) * restPosition).xyz;`,
       );
+    // Opaque screen-door fading avoids transparent sorting inside an instanced horde.
+    // The same discard runs in the depth pass, so a fading body has no ghost shadow.
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vBodyOpacity;").replace(
+      "#include <clipping_planes_fragment>",
+      `#include <clipping_planes_fragment>
+        float coverage = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
+        if (vBodyOpacity < 1.0 && coverage >= vBodyOpacity) discard;`,
+    );
   };
   material.customProgramCacheKey = () => "afterfall-character-skin";
   return material;
@@ -379,6 +392,9 @@ export class CharacterBatch {
           const rows = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1);
           rows.setUsage(THREE.DynamicDrawUsage);
           geo.setAttribute("boneRow", rows);
+          const opacity = new THREE.InstancedBufferAttribute(new Float32Array(capacity).fill(1), 1);
+          opacity.setUsage(THREE.DynamicDrawUsage);
+          geo.setAttribute("bodyOpacity", opacity);
           const mesh = new THREE.InstancedMesh(geo, mat, capacity);
           mesh.name = name;
           mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -424,7 +440,14 @@ export class CharacterBatch {
     for (const mesh of this.meshes) mesh.count = 0;
   }
 
-  place(e: Entity, matrix: THREE.Matrix4, motion: CharacterMotion, selected: boolean, danger: boolean): void {
+  place(
+    e: Entity,
+    matrix: THREE.Matrix4,
+    motion: Pick<CharacterMotion, "weights" | "build" | "firing">,
+    selected: boolean,
+    danger: boolean,
+    opacity = 1,
+  ): void {
     // The twin's object matrix mirrors the world, so its instance is mirrored on both sides:
     // world = mirror · (mirror · matrix · mirror) = matrix · mirror, the body flipped in place.
     if (this.rows >= this.capacity) return;
@@ -449,6 +472,7 @@ export class CharacterBatch {
     if (danger && this.infected) skinTint.lerp(dangerTint, 0.5);
     for (const part of this.parts) {
       const { name } = part;
+      if (name === "eyes" && motion.weights[CHARACTER_POSES.indexOf("fallen")] > 0.1) continue;
       if ((name === "crowbar" || name === "pistol" || name === "rifle") && name !== weapon) continue;
       const mesh = mirror ? part.mirrored! : part.mesh;
       const at = mesh.count;
@@ -457,6 +481,7 @@ export class CharacterBatch {
       if (mesh.instanceColor)
         mesh.setColorAt(at, name === "skin" ? skinTint : name === "pants" ? pantsTint : name === "hair" ? hairTint : clothTint);
       (mesh.geometry.getAttribute("boneRow") as THREE.InstancedBufferAttribute).setX(at, row);
+      (mesh.geometry.getAttribute("bodyOpacity") as THREE.InstancedBufferAttribute).setX(at, opacity);
       mesh.count++;
     }
   }
@@ -467,7 +492,12 @@ export class CharacterBatch {
     for (const mesh of this.meshes) {
       const n = mesh.count;
       if (n === 0) continue;
-      for (const a of [mesh.instanceMatrix, mesh.instanceColor, mesh.geometry.getAttribute("boneRow") as THREE.InstancedBufferAttribute]) {
+      for (const a of [
+        mesh.instanceMatrix,
+        mesh.instanceColor,
+        mesh.geometry.getAttribute("boneRow") as THREE.InstancedBufferAttribute,
+        mesh.geometry.getAttribute("bodyOpacity") as THREE.InstancedBufferAttribute,
+      ]) {
         if (!a) continue;
         a.clearUpdateRanges();
         a.addUpdateRange(0, n * a.itemSize);

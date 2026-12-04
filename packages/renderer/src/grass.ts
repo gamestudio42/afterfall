@@ -1,3 +1,4 @@
+import { biomeVisuals } from "./biomes";
 import * as THREE from "three";
 import { heightAt, type CityMap } from "@afterfall/world";
 import { deriveSeed } from "@afterfall/shared";
@@ -36,6 +37,7 @@ const smooth = (a: number, b: number, x: number) => {
  */
 export function placeGrass(city: CityMap, field: ReclamationField, density = 1): Tuft[] {
   const out: Tuft[] = [];
+  const profile = biomeVisuals(city);
   const seed = deriveSeed(city.seed >>> 0, "grass");
   const doors = city.buildings.map((b) => b.entrance);
   const nearDoor = (x: number, z: number) => doors.some((d) => Math.abs(d.x - x) < DOOR_CLEAR && Math.abs(d.y - z) < DOOR_CLEAR);
@@ -59,7 +61,9 @@ export function placeGrass(city: CityMap, field: ReclamationField, density = 1):
         z,
         height: (0.3 + 0.7 * h) * (0.55 + 0.5 * g) * (road ? 0.7 : 1),
         yaw: hash2(c, r, seed + 4) * Math.PI,
-        dry: city.climate === "arid" ? 1 : 0.75 * smooth(0.3, 0.8, hash2(Math.floor(c / 6), Math.floor(r / 6), seed + 5) * 0.7 + h * 0.3),
+        dry:
+          profile.grassDry +
+          (1 - profile.grassDry) * 0.65 * smooth(0.3, 0.8, hash2(Math.floor(c / 6), Math.floor(r / 6), seed + 5) * 0.7 + h * 0.3),
         shade: 0.78 + hash2(c, r, seed + 6) * 0.3,
       });
     }

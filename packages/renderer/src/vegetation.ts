@@ -1,6 +1,7 @@
+import { biomeVisuals } from "./biomes";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { heightAt, type CityMap } from "@afterfall/world";
+import { cityBiome, heightAt, type CityMap } from "@afterfall/world";
 import { deriveSeed, distToPolyline, pointInPolygon } from "@afterfall/shared";
 import { buildReclamation, growthAt, hash2, inWater, type ReclamationField } from "./reclamation";
 import { assignLods, CULLED, decimateQuads, LEAF_KEEP, type LodPlant } from "./vegetationLod";
@@ -29,6 +30,7 @@ const URBAN_TREE_CAP = 220;
  */
 export function placeVegetation(city: CityMap, field: ReclamationField = buildReclamation(city)): Plant[] {
   const out: Plant[] = [];
+  const profile = biomeVisuals(city);
   const seed = deriveSeed(city.seed >>> 0, "flora");
   let index = 0;
   const nearRoad = (x: number, z: number, m: number) =>
@@ -46,11 +48,11 @@ export function placeVegetation(city: CityMap, field: ReclamationField = buildRe
       ? pointInPolygon(x, z, park.polygon)
       : x > park.rect.x && x < park.rect.x + park.rect.w && z > park.rect.y && z < park.rect.y + park.rect.h;
   const tree = (n: number, x: number, z: number, big: number): Plant => ({
-    species: n % 7 === 0 ? "dead" : n % 3 === 0 ? "pequi" : "manaca",
+    species: n % profile.deadEvery === 0 ? "dead" : n % profile.spreadingEvery === 0 ? "pequi" : "manaca",
     x,
     z,
     // Untended for years: most crowns well past the nursery size, a few giants.
-    scale: (0.95 + ((n * 37) % 13) / 22) * big,
+    scale: (0.95 + ((n * 37) % 13) / 22) * big * profile.treeScale,
     yaw: n * 2.399,
     shade: 0.72 + (n % 5) * 0.06,
   });
@@ -70,7 +72,7 @@ export function placeVegetation(city: CityMap, field: ReclamationField = buildRe
 
   // Parks closing in: a jittered grid of saplings grown up, and brush between them.
   city.parks.forEach((park, pi) => {
-    const step = 6.5;
+    const step = profile.parkSpacing;
     for (let gz = park.rect.y; gz < park.rect.y + park.rect.h; gz += step)
       for (let gx = park.rect.x; gx < park.rect.x + park.rect.w; gx += step) {
         if (out.length >= VEGETATION_CAP) return;
@@ -111,7 +113,7 @@ export function placeVegetation(city: CityMap, field: ReclamationField = buildRe
         urban++;
         const t = tree(++index, x, z, 1.25);
         // In a desert, what took root outside a garden mostly died back to a snag.
-        out.push(city.climate === "arid" && index % 4 !== 0 ? { ...t, species: "dead" } : t);
+        out.push(cityBiome(city) === "arid" && index % 4 !== 0 ? { ...t, species: "dead" } : t);
       }
 
   // Brush against the walls, where the field is thickest.

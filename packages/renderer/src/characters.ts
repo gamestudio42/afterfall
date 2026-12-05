@@ -48,6 +48,21 @@ const CLOTHES = [0x5d6b52, 0x7a6a4f, 0x4f6274, 0x8a5a48, 0x6b6f76, 0x8c8468, 0x5
 const PANTS = [0x39424f, 0x4a4438, 0x2f3338, 0x55503f, 0x3d4a57];
 const HAIR = [0x2a1c12, 0x15110e, 0x5b3d22, 0x8a6a3c, 0x6e6a64, 0x3a2418];
 const SKIN = [0xd6a47d, 0x9a694a, 0xe2b997, 0xb7805b, 0x704c38];
+/** One source of identity colours for world instances and inspection portraits. */
+export function survivorPalette(id: number): { skin: number; cloth: number; pants: number; hair: number } {
+  return {
+    skin: SKIN[id % SKIN.length],
+    cloth: CLOTHES[id % CLOTHES.length],
+    pants: PANTS[(id * 3 + 1) % PANTS.length],
+    hair: HAIR[(id * 5 + 2) % HAIR.length],
+  };
+}
+
+/** Depth complements the existing width/height distinction without extra material batches. */
+export function infectedDepth(kind: string): number {
+  return kind === "brute" ? 1.18 : kind === "runner" ? 0.86 : 1;
+}
+
 const skinTint = new THREE.Color();
 const clothTint = new THREE.Color();
 const pantsTint = new THREE.Color();
@@ -457,15 +472,16 @@ export class CharacterBatch {
     if (mirror) mirroredMatrix.multiplyMatrices(MIRROR, matrix).multiply(MIRROR);
     const s = e.survivor;
     const weapon: WeaponId = s && (s.ammo > 0 || motion.firing) ? s.weapon : "crowbar";
-    skinTint.setHex(s ? SKIN[e.id % SKIN.length] : INFECTED[e.infected!.kind].color);
+    const palette = survivorPalette(e.id);
+    skinTint.setHex(s ? palette.skin : INFECTED[e.infected!.kind].color);
     // The kind's colour is game information, but straight from the table it is a neon
     // green walker and an orange runner. Most of the way to a corpse's pallor, the
     // kinds still differ and the horde reads as dead flesh.
     if (!s) skinTint.lerp(pallorTint, 0.62);
-    clothTint.setHex(CLOTHES[e.id % CLOTHES.length]);
+    clothTint.setHex(palette.cloth);
     // Different strides through each list, so jacket, trousers and hair do not repeat together.
-    pantsTint.setHex(PANTS[(e.id * 3 + 1) % PANTS.length]);
-    hairTint.setHex(HAIR[(e.id * 5 + 2) % HAIR.length]);
+    pantsTint.setHex(palette.pants);
+    hairTint.setHex(palette.hair);
     if (s?.infected) skinTint.lerp(woundTint, 0.45);
     if (selected) clothTint.lerp(selectedTint, 0.42);
     else if (s?.manual) clothTint.multiplyScalar(1.12);

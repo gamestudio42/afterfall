@@ -318,7 +318,7 @@ canvas.world.hidden {
   height: 9px;
   border-radius: 2px;
 }
-/* Portrait rendered by the renderer, once per session. */
+/* Portrait rendered and cached per survivor identity. */
 .portrait {
   display: block;
   float: right;
@@ -1450,6 +1450,16 @@ button.primary:hover:not(:disabled) {
     z-index: 1;
     min-height: 44px;
     margin-bottom: 8px;
+    display: block;
+    width: 100%;
+    border-radius: 6px;
+    background: #1d242d;
+    box-shadow:
+      0 -16px #1d242d,
+      0 0 0 6px #1d242d;
+  }
+  .panel-close:hover:not(:disabled) {
+    background: #2b3541;
   }
   .alerts {
     left: 8px;
@@ -1592,5 +1602,156 @@ button.primary:hover:not(:disabled) {
   }
   .dawn-flows {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Inspection surfaces: warm headings, cool recessed data, consistent with the command bar. */
+.side-panel,
+.modal {
+  background: linear-gradient(150deg, rgba(35, 41, 48, 0.98), rgba(17, 22, 29, 0.98) 62%);
+  border-color: rgba(196, 178, 147, 0.23);
+  box-shadow:
+    0 16px 44px rgba(0, 0, 0, 0.48),
+    inset 0 1px rgba(255, 241, 214, 0.06);
+}
+.side-panel {
+  scrollbar-gutter: stable;
+}
+.panel-head {
+  padding: 2px 0 12px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid rgba(232, 145, 58, 0.28);
+}
+.panel-head > div {
+  min-width: 0;
+}
+.panel-head h3 {
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.panel-head small {
+  display: block;
+  margin-top: 4px;
+  line-height: 1.4;
+}
+.panel-section {
+  border-color: rgba(255, 255, 255, 0.07);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+.panel-section h4 {
+  color: #b9b2a4;
+  letter-spacing: 0.1em;
+}
+.side-panel .kv {
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+.side-panel .kv > :last-child {
+  text-align: right;
+}
+.side-panel .meter {
+  height: 6px;
+  margin-bottom: 10px;
+  box-shadow: inset 0 1px 3px #0008;
+}
+.side-panel .meter > div {
+  background-image: linear-gradient(180deg, #ffffff25, transparent);
+}
+.survivor-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  margin-bottom: 14px;
+  border: 1px solid #ffffff0f;
+  border-radius: 8px;
+  background: #090e1666;
+}
+.survivor-identity .portrait {
+  float: none;
+  flex: 0 0 88px;
+  margin: 0;
+  border-color: #c8b38f4d;
+  box-shadow: 0 4px 14px #0005;
+}
+.survivor-duty {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.survivor-duty .activity {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.identity-mode {
+  display: block;
+  color: #acb6c3;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.skills {
+  gap: 6px;
+}
+.skills > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px;
+  background: #080d144d;
+  border-radius: 4px;
+}
+.skills strong {
+  font-variant-numeric: tabular-nums;
+}
+.unit-row,
+.convert,
+.choices button {
+  padding: 10px;
+  border-color: #ffffff17;
+  background: linear-gradient(110deg, #ffffff08, #ffffff03);
+}
+.unit-row:hover,
+.convert:hover:not(:disabled),
+.choices button:hover:not(:disabled) {
+  background: #e8913a12;
+  border-color: #e8913a66;
+}
+.unit-row {
+  border-left: 2px solid #7795aa66;
+  gap: 5px 8px;
+}
+.unit-row strong {
+  overflow-wrap: anywhere;
+}
+.unit-row .meter {
+  margin-bottom: 2px;
+}
+.convert strong {
+  color: #ecd9bb;
+}
+.convert small,
+.choices small {
+  line-height: 1.5;
+}
+.modal h2 {
+  color: #f0dfc3;
+  letter-spacing: -0.02em;
+}
+.modal-actions {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  background: #141a22;
+}
+.side-panel summary:focus-visible,
+.modal summary:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .meter > div {
+    transition: none;
   }
 }

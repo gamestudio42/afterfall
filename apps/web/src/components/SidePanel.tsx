@@ -241,7 +241,6 @@ function UnitsPanel({ sim, ids }: { sim: Simulation; ids: number[] }) {
       <div className="panel-head">
         <div>
           <h3 data-testid="panel-title">{units.length === 1 ? units[0].survivor!.name : t("panel.selected", { n: units.length })}</h3>
-          {units.length === 1 && <small className="muted">{units[0].survivor!.manual ? t("panel.manual") : t("panel.automatic")}</small>}
         </div>
       </div>
       {units.length > 1 && (
@@ -314,9 +313,8 @@ function SurvivorDetail({ sim, e }: { sim: Simulation; e: Entity }) {
   const game = useGame();
   const s = e.survivor!;
   const h = e.health!;
-  // The portrait is rendered once by the renderer; before it exists the panel
-  // simply has no image, which is the same shape as a machine without WebGL.
-  const portrait = game.renderer.survivorPortrait();
+  // Identity colours match this survivor on the map; cached by the renderer.
+  const portrait = game.renderer.survivorPortrait(e.id);
   return (
     <div className="panel-section">
       <div className="button-grid survivor-navigation">
@@ -327,13 +325,18 @@ function SurvivorDetail({ sim, e }: { sim: Simulation; e: Entity }) {
           {t("community.all")}
         </button>
       </div>
-      {portrait && <img className="portrait" src={portrait} alt={s.name} data-testid="portrait" width={72} height={72} />}
-      <p className="activity">{activityLabel(t, sim, e)}</p>
-      {(s.inside >= 0 || s.mounted >= 0) && (
-        <p className="muted small" data-testid="survivor-location">
-          {s.mounted >= 0 ? t("community.onTower") : t("community.inside", { type: sim.city.buildings[s.inside].type })}
-        </p>
-      )}
+      <div className="survivor-identity">
+        {portrait && <img className="portrait" src={portrait} alt={s.name} data-testid="portrait" width={88} height={88} />}
+        <div className="survivor-duty">
+          <p className="activity">{activityLabel(t, sim, e)}</p>
+          <span className="identity-mode">{t(s.manual ? "panel.manual" : "panel.automatic")}</span>
+          {(s.inside >= 0 || s.mounted >= 0) && (
+            <p className="muted small" data-testid="survivor-location">
+              {s.mounted >= 0 ? t("community.onTower") : t("community.inside", { type: sim.city.buildings[s.inside].type })}
+            </p>
+          )}
+        </div>
+      </div>
       <Row label={t("panel.health")}>{t("panel.hp", { hp: Math.round(h.hp), max: h.max })}</Row>
       <Meter value={h.hp} max={h.max} color={h.hp > 60 ? "#5fd36b" : h.hp > 30 ? "#f0c040" : "#e0503c"} />
       <Row label={t("panel.morale")}>{Math.round(s.morale)}</Row>

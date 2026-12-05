@@ -241,3 +241,16 @@ it("gives walkers heavier turns than survivors without changing their positions"
   expect(infected.heading).toBe(heading);
   expect(z.transform!.x).toBe(10);
 });
+
+it("varies survivor identity colours within the RGB range and keeps infected depth distinct", async () => {
+  const { survivorPalette, infectedDepth } = await import("../src/characters");
+  expect(survivorPalette(1)).not.toEqual(survivorPalette(2));
+  for (let id = 0; id < 100; id++) {
+    for (const value of Object.values(survivorPalette(id))) {
+      expect(value).toBeGreaterThanOrEqual(0);
+      expect(value).toBeLessThanOrEqual(0xffffff);
+    }
+  }
+  expect(infectedDepth("runner")).toBeLessThan(infectedDepth("walker"));
+  expect(infectedDepth("brute")).toBeGreaterThan(infectedDepth("walker"));
+});

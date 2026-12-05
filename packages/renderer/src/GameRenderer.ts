@@ -34,7 +34,7 @@ import { buildContactShadows } from "./contact";
 import { Fauna, type FaunaEvent } from "./fauna";
 import { SkyDome, buildOutskirts, disposeOutskirts, placeOutskirts, setOutskirtsArt, skyColors, skyInView } from "./sky";
 import { Rain, WEATHER, easeWeather, weatherFor, type WeatherKind, type WeatherState } from "./weather";
-import { CharacterBatch, CharacterMotion } from "./characters";
+import { CharacterBatch, CharacterMotion, survivorPalette, infectedDepth } from "./characters";
 import { UnitContact } from "./unitContact";
 import { CombatAftermath } from "./aftermath";
 import { structureMaterial } from "./structureMaterial";
@@ -200,72 +200,68 @@ export class GameRenderer {
   hoverBuilding = -1;
   private time = 0;
 
-  /**
-   * Renders the survivor model once into a small image for the side panel. One
-   * portrait serves every survivor: they share geometry and only differ by the
-   * shirt tint, and a placeholder face would be worse than none.
-   */
-  survivorPortrait(): string | null {
-    if (this.portraitTried) return this.portrait;
-    this.portraitTried = true;
-    // Use the neutral body; equipped weapons would obstruct the portrait.
+  /** Cached identity portraits use exactly the world's palette, without selection tint or weapons. */
+  survivorPortrait(id = 0): string | null {
+    const infected = !!this.sim?.state.entities.get(id)?.survivor?.infected;
+    const key = `${id}:${infected}`;
+    if (this.portraits.has(key)) return this.portraits.get(key)!;
     const parts = this.unitParts.filter((part) => !["crowbar", "pistol", "rifle"].includes((part.material as THREE.Material).name));
     if (parts.length === 0) return null;
+    const size = 192;
+    const target = new THREE.WebGLRenderTarget(size, size, { colorSpace: THREE.SRGBColorSpace });
+    const scene = new THREE.Scene();
+    const previous = this.renderer.getRenderTarget();
+    let portrait: string | null = null;
     try {
-      const size = 128;
-      const target = new THREE.WebGLRenderTarget(size, size, { colorSpace: THREE.SRGBColorSpace });
-      const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x1b2028);
+      scene.background = new THREE.Color(0x171e27);
+      const palette = survivorPalette(id);
       for (const part of parts) {
+        // A plain material draws the neutral authored mesh, independent of the live bone rows.
         const mat = (part.material as THREE.MeshStandardMaterial).clone();
-        // The shirt is white in the model and takes its colour from the squad
-        // tint, which a plain mesh does not have: give it the survivor blue so
-        // the portrait is not a white torso.
-        if (mat.name === "cloth") mat.color.setHex(0x608ca0);
-        if (mat.name === "skin") mat.color.setHex(0xd6a47d);
+        const tint = palette[mat.name as keyof typeof palette];
+        if (tint !== undefined) mat.color.setHex(tint);
+        if (mat.name === "skin" && infected) mat.color.lerp(new THREE.Color(0xb3b683), 0.45);
         scene.add(new THREE.Mesh(part.geometry, mat));
       }
-      // Three-quarter view from the shoulders up.
-      // Framed for the head, one shoulder and the shirt: tighter than this and
-      // the pose's raised arms take over the frame.
-      const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 20);
-      camera.position.set(0.45, 1.8, 0.95);
-      camera.lookAt(0, 1.6, 0);
-      const key = new THREE.DirectionalLight(0xffffff, 2.6);
-      key.position.set(1.2, 3, 2);
-      const fill = new THREE.HemisphereLight(0xbcd2ea, 0x30302c, 1.4);
-      scene.add(key, fill);
-
-      const prevTarget = this.renderer.getRenderTarget();
+      const framing = portraitFraming();
+      const camera = new THREE.PerspectiveCamera(framing.fov, 1, 0.1, 20);
+      camera.position.set(framing.eye.x, framing.eye.y, framing.eye.z);
+      camera.lookAt(framing.target.x, framing.target.y, framing.target.z);
+      const keyLight = new THREE.DirectionalLight(0xffe1b7, 2.6);
+      keyLight.position.set(1.2, 3, 2);
+      const rim = new THREE.DirectionalLight(0x91b6dc, 1.8);
+      rim.position.set(-1.4, 2, -1);
+      scene.add(keyLight, rim, new THREE.HemisphereLight(0xbcd2ea, 0x30302c, 1.1));
       this.renderer.setRenderTarget(target);
       this.renderer.clear();
       this.renderer.render(scene, camera);
       const pixels = new Uint8Array(size * size * 4);
       this.renderer.readRenderTargetPixels(target, 0, 0, size, size, pixels);
-      this.renderer.setRenderTarget(prevTarget);
-
-      // readRenderTargetPixels returns bottom-up rows: flip into an ImageData.
       const canvas = document.createElement("canvas");
       canvas.width = canvas.height = size;
       const ctx = canvas.getContext("2d");
-      if (!ctx) return null;
-      const image = ctx.createImageData(size, size);
-      for (let y = 0; y < size; y++) {
-        const src = (size - 1 - y) * size * 4;
-        image.data.set(pixels.subarray(src, src + size * 4), y * size * 4);
+      if (ctx) {
+        const image = ctx.createImageData(size, size);
+        for (let y = 0; y < size; y++) {
+          const src = (size - 1 - y) * size * 4;
+          image.data.set(pixels.subarray(src, src + size * 4), y * size * 4);
+        }
+        ctx.putImageData(image, 0, 0);
+        portrait = canvas.toDataURL("image/png");
       }
-      ctx.putImageData(image, 0, 0);
-      this.portrait = canvas.toDataURL("image/png");
-
+    } catch {
+      portrait = null;
+    } finally {
+      this.renderer.setRenderTarget(previous);
       target.dispose();
       scene.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (m.isMesh) (m.material as THREE.Material).dispose();
+        if (o instanceof THREE.Mesh) (o.material as THREE.Material).dispose();
       });
-      return this.portrait;
-    } catch {
-      return null;
     }
+    // Bounded across selections and infections; a map change drops all identities.
+    if (this.portraits.size >= MAX_UNITS * 2) this.portraits.delete(this.portraits.keys().next().value!);
+    this.portraits.set(key, portrait);
+    return portrait;
   }
 
   private async loadUnitModel(): Promise<void> {
@@ -277,7 +273,7 @@ export class GameRenderer {
     }
     this.unitBatch = batch;
     this.unitParts = batch.meshes;
-    this.portraitTried = false;
+    this.portraits.clear();
     for (const mesh of this.unitFallback) mesh.visible = false;
   }
 
@@ -656,8 +652,7 @@ export class GameRenderer {
   private readonly aftermath = new CombatAftermath();
   private motions = new Map<EntityId, CharacterMotion>();
   private disposed = false;
-  private portrait: string | null = null;
-  private portraitTried = false;
+  private readonly portraits = new Map<string, string | null>();
   private unitFallback: THREE.InstancedMesh[] = [];
   private artBase: string;
   private propToken = 0;
@@ -869,6 +864,7 @@ export class GameRenderer {
     this.sim = sim;
     this.motions.clear();
     this.aftermath.clear();
+    this.portraits.clear();
     if (this.cityGroup) {
       this.scene.remove(this.cityGroup);
     }
@@ -1533,7 +1529,7 @@ export class GameRenderer {
         const width = e.infected.kind === "brute" ? 1.25 : e.infected.kind === "runner" ? 0.78 : 1;
         const scale = def.scale * build.height;
         this.unitContact.place(x, this.ground(x, z), z, scale * width, sim.city.terrain);
-        tmpM.compose(tmpV.set(x, this.ground(x, z), z), tmpQ, tmpS.set(scale * width, scale, scale));
+        tmpM.compose(tmpV.set(x, this.ground(x, z), z), tmpQ, tmpS.set(scale * width, scale, scale * infectedDepth(e.infected.kind)));
         this.aftermath.remember(e, tmpM, motion);
         if (this.infectedBatch) {
           this.infectedBatch.place(e, tmpM, motion, false, this.overlay === "danger");
@@ -1920,6 +1916,7 @@ export class GameRenderer {
     this.infectedBatch?.dispose();
     this.motions.clear();
     this.aftermath.clear();
+    this.portraits.clear();
     this.postFx?.dispose();
     this.skyDome.dispose();
     this.rain?.dispose();

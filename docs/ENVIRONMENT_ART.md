@@ -243,3 +243,28 @@ subtle darkening. These are surface cracks, not destructible mesh fragments.
 `structure-joints.spec.ts` renders real structure instances in L and T layouts,
 checks unit-scale piers, excludes an adjacent well from wall connections, and
 checks the damage attribute. `STRUCTURE_SHOT=1` saves its inspection image.
+
+## Inspection detail and identity
+
+Survivor portraits use the same deterministic skin, jacket, trousers and hair palette
+as the world batches. The renderer caches 192 px portraits by person and infection
+state, caps the cache at 128 entries and clears it when loading a map. Offscreen
+rendering restores the previous render target even on failure. Portraits show the
+neutral authored body without weapons or selection tint, with a warm key and cool rim.
+
+The character generator separates brow, cheek and eye-socket planes, brings eyes
+in front of the skin, and raises the front hairline to leave the forehead visible.
+Survivors have restrained eye highlights and pupils; infected retain the existing
+emissive eyes. Runner depth is 0.86 and brute depth 1.18 relative to their existing
+size, preserving the shared rig and material batches.
+
+Residential and office windows have shallow upper-floor jambs and lintels. The
+whole-bay layout follows each real wall, with richer reveals limited to three upper
+floors and the entrance floor kept flush. Glass roughness differs from masonry and
+becomes duller with decay. These details reuse the existing building material groups
+and textures; no facade-resolution or texture-payload increase is part of this pass.
+
+Inspection panels use a matching identity card, recessed skills, stronger section
+hierarchy, warm headings and clearer action rows. Existing labels, commands and
+portrait-layout collapse/scroll behavior remain in place. Reduced-motion settings
+suppress meter transitions, and expandable summaries have keyboard focus indicators.

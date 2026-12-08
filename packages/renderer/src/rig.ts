@@ -27,6 +27,7 @@ export class CharacterRig {
   /** Rotations of every pose, in `order`, then the standing pose: 4 floats per bone. */
   private readonly rotations: Float32Array[];
   private readonly roots: Float32Array[];
+  private readonly hemispheres: Int8Array[];
   private readonly q: Float32Array;
   private readonly origin: Float32Array;
   private readonly matrix: Float32Array;
@@ -47,6 +48,22 @@ export class CharacterRig {
       this.rotations.push(Float32Array.from(pose.q));
       this.roots.push(Float32Array.from(pose.root));
     }
+    // Pose/reference relationships never change. Resolve them once instead of
+    // repeating four multiplies and a hemisphere test per bone/person/frame.
+    const reference = this.rotations[this.rotations.length - 1];
+    this.hemispheres = this.rotations.map((rotation) => {
+      const signs = new Int8Array(this.bones);
+      for (let b = 0; b < this.bones; b++) {
+        const k = b * 4;
+        const dot =
+          rotation[k] * reference[k] +
+          rotation[k + 1] * reference[k + 1] +
+          rotation[k + 2] * reference[k + 2] +
+          rotation[k + 3] * reference[k + 3];
+        signs[b] = dot < 0 ? -1 : 1;
+      }
+      return signs;
+    });
     this.q = new Float32Array(this.bones * 4);
     this.origin = new Float32Array(this.bones * 3);
     this.matrix = new Float32Array(this.bones * 9);
@@ -70,12 +87,11 @@ export class CharacterRig {
     let rz = 0;
     const add = (pose: number, w: number) => {
       const rot = this.rotations[pose];
-      const ref = this.rotations[stand];
+      const signs = this.hemispheres[pose];
       for (let b = 0; b < n; b++) {
         const k = b * 4;
         // q and -q are the same rotation: sum them on one side, or they cancel.
-        const dot = rot[k] * ref[k] + rot[k + 1] * ref[k + 1] + rot[k + 2] * ref[k + 2] + rot[k + 3] * ref[k + 3];
-        const s = dot < 0 ? -w : w;
+        const s = signs[b] < 0 ? -w : w;
         q[k] += rot[k] * s;
         q[k + 1] += rot[k + 1] * s;
         q[k + 2] += rot[k + 2] * s;

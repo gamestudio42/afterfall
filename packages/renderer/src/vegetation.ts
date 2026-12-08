@@ -1,3 +1,4 @@
+import { snowSurface } from "./snow";
 import { biomeVisuals } from "./biomes";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -306,6 +307,7 @@ export class Vegetation {
                 material.customProgramCacheKey = () => "refloreste-wind-v1";
               }
             }
+            if (cityBiome(city) === "snow") snowSurface(mat, "foliage");
             // Level 0 as authored; each further level from the kit when it has one, else
             // (the crowns of the manacá and the pequi) a thinned copy of level 0.
             const geos: THREE.BufferGeometry[] = [prepare(child)];

@@ -1004,3 +1004,38 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   across the four rigs. See art/crowd-animation/timings.json for all paired samples.
   This is a modest component improvement, not a whole-game FPS claim. Sustained
   crowded gameplay and GPU bottlenecks still require separate measurement.
+
+## Snow-covered winter cities
+
+- Intent: pillar 1, choose and reclaim a city whose environment reads as a place.
+  Hypothesis: irregular accumulation on ground, roof tops, canopies and vegetation
+  conveys winter while exposed facades and mostly clear roads preserve navigation.
+- Scope: cosmetic snowy-winter biome, separately selectable from cold. Coarse
+  automatic polar winter presentation begins at absolute latitude 66; this is
+  an art default, not current weather, permanent snow or an elevation model.
+  Generated maps can choose winter from a subset of the existing cold seeds;
+  other seed biomes and explicit saved biomes retain their previous meaning.
+- Constraints: no navigation, resources, damage, survival or balance changes.
+  Snow is blended into existing material draws; no particles, new draw passes,
+  snow meshes or textures. Actual seasonal simulation remains outside this slice.
+- Revert criteria: buried/obscured entrances, snow on vertical windows or water,
+  shader failures, material leaks after switching biome, or unreadable roads.
+- Visual iteration: reduced the flat white appearance with multi-scale surface
+  variation, and used the existing road mask to keep the carriageway clear while
+  accumulating along shoulders. Resource/threat tints remain visible on snowy
+  playable roofs; returning to normal removes that tint.
+- Targeted validation: generated/imported maps, snow-to-cold switching, roof and
+  facade material scope, resource/threat overlays and narrow-menu selection passed.
+  Four browser cases (including audio) also passed with the hardware launch path;
+  the matching driver probe reported ANGLE / Mesa Intel Graphics (RPL-P).
+  Reviewed normal and threat-overlay captures. Imported scenery uses synthetic OSM
+  geometry; no live weather or live polar map fetch was used.
+- Final pnpm check passed: 545 unit tests / 66 files, types, lint and formatting.
+  Production build passed. Full browser-suite result is recorded below.
+- An earlier concurrent software run hit the audio-effect polling timeout and was
+  interrupted to fix roof-overlay readability; it is not counted as a passing run.
+  The final full run uses two workers after the other checks finish.
+- Final full Chromium run: `pnpm test:e2e --workers=2` passed 48 cases with 36
+  opt-in cases skipped (18.9 minutes), including the previously timed-out audio
+  case. No test threshold or timeout was relaxed. No FPS benchmark, long campaign,
+  Firefox or WebKit run was performed for this slice.

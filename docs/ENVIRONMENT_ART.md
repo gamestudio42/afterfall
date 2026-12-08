@@ -338,3 +338,31 @@ A 40-survivor/256-infected hardware probe held 60 Hz on the RTX 4050, but took
 about 52–54 ms per frame on Intel RPL-P at forced high quality and full 1080p.
 The default cast therefore remains current. Details and measurement limits are
 in [PERF.md](PERF.md); the next rollout gate is integrated GPU horde cost.
+
+## Snowy winter presentation
+
+The `snow` biome is a selectable winter look for generated and imported cities.
+Automatic import uses it at absolute latitude 66 and above as a coarse art default;
+`cold` remains snow-free. There is no live weather, altitude-based snow line or
+season calendar. Existing explicit biome metadata in saves takes precedence.
+For new generated maps, a separate hash turns some cold seeds into winter without
+changing the other existing palettes or consuming simulation randomness.
+
+`snow.ts` composes with existing material shaders. World-space patch noise breaks
+up accumulation, upward normals keep facades and windows exposed, and road-mask
+samples concentrate snow along shoulders rather than in isolated carriageway blobs.
+The layer covers ground, parks, sidewalks, roofs, parapets, canopies, props and tree
+crowns; water keeps its existing material. Frosted surfaces become matte instead of
+metallic. No geometry is displaced, so doors and character feet retain their height.
+
+There are no extra draw calls, particle systems, meshes or texture assets. Snow does
+add fragment work on winter surfaces (especially road-edge samples); this is not a
+claim of zero GPU cost. Non-winter materials do not install the snow shader.
+Seasonal changes, snowfall, deep drifts, footprints and frozen-water gameplay are
+not part of this presentation slice.
+
+Resources and threats overlays tint snow-covered playable roofs with the same
+per-building colour as the facade; normal view restores neutral snow. Decorative
+outskirts retain their normal presentation. Captures in `art/snow-city` show the
+Intel hardware path, including the threat overlay. The imported capture uses a
+synthetic OSM test fixture, not a claim about current snow in the labelled city.

@@ -363,7 +363,7 @@ export class GameController {
     });
     const sc = this.renderer.soundscape(listener.x, listener.y);
     const plan = this.ambient.update(dt, {
-      wildlife: { "tropical-humid": 1.2, "tropical-seasonal": 1, temperate: 1, cold: 0.25, arid: 0.35 }[cityBiome(sim.city)],
+      wildlife: { "tropical-humid": 1.2, "tropical-seasonal": 1, temperate: 1, cold: 0.25, snow: 0.2, arid: 0.35 }[cityBiome(sim.city)],
       hour: sim.clock.hourFloat,
       daylight: sc.daylight,
       rain: sc.rain,

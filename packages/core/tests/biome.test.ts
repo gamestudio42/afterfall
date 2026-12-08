@@ -34,9 +34,11 @@ it("persists visual overrides in real and varied maps", () => {
     generateVariedCity(4242, { size: "small" }),
   ];
   for (const map of maps) {
-    const sim = createSimulation({ seed: map.seed, map: { ...map, biome: "cold" } });
-    const restored = deserialize(JSON.stringify(serialize(sim, "biome")));
-    expect(restored.city).toEqual(sim.city);
-    expect(stateHash(restored)).toBe(stateHash(sim));
+    for (const biome of ["cold", "snow"] as const) {
+      const sim = createSimulation({ seed: map.seed, map: { ...map, biome } });
+      const restored = deserialize(JSON.stringify(serialize(sim, "biome")));
+      expect(restored.city).toEqual(sim.city);
+      expect(stateHash(restored)).toBe(stateHash(sim));
+    }
   }
 });

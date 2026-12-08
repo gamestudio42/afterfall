@@ -1,3 +1,4 @@
+import { snowObject, snowSurface } from "./snow";
 import { biomeVisuals, BIOME_VISUALS } from "./biomes";
 import { cityBiome } from "@afterfall/world";
 import * as THREE from "three";
@@ -600,7 +601,10 @@ export class GameRenderer {
         for (const m of kit.meshes) m.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
         return;
       }
-      for (const m of kit.meshes) this.scene.add(m);
+      for (const m of kit.meshes) {
+        if (cityBiome(sim.city) === "snow") snowObject(m);
+        this.scene.add(m);
+      }
       this.propScene = kit;
     });
   }
@@ -655,6 +659,7 @@ export class GameRenderer {
   private groundMats: GroundMaterials | null = null;
   private groundImported = false;
   private groundArid = false;
+  private readonly snowOverlayTint = { value: 0 };
   private biomeProfile = BIOME_VISUALS.temperate;
   private vegetation: Vegetation | null = null;
   private reclamationTex: THREE.DataTexture | null = null;
@@ -930,6 +935,10 @@ export class GameRenderer {
     this.vfx?.setGround(city.terrain);
     // Textures may already have arrived before the city existed: apply the
     // building maps now, and let applyArt handle anything that lands later.
+    if (cityBiome(city) === "snow") {
+      snowSurface(this.buildings.materials.roof, "roof", this.snowOverlayTint);
+      snowSurface(this.buildings.materials.trim, "roof", this.snowOverlayTint);
+    }
     this.buildings.setArt(this.art);
     this.scene.add(this.buildings.mesh);
     // Birds, strays and rats: scenery that lives in the city (fauna.ts).
@@ -956,6 +965,10 @@ export class GameRenderer {
         decor.setColors(i, tmpC, tmpC, 0);
       });
       decor.commitColors();
+      if (cityBiome(city) === "snow") {
+        snowSurface(decor.materials.roof, "roof");
+        snowSurface(decor.materials.trim, "roof");
+      }
       decor.setArt(this.art);
       this.decorBuildings = decor;
       this.scene.add(decor.mesh);
@@ -965,6 +978,7 @@ export class GameRenderer {
       this.doors.dispose();
     }
     this.doors = new Doors(city.buildings, city.terrain);
+    if (cityBiome(city) === "snow") snowObject(this.doors.group);
     this.doors.setMap(this.art.door);
     this.scene.add(this.doors.group);
     if (this.contact) {
@@ -982,6 +996,7 @@ export class GameRenderer {
     this.outskirts = buildOutskirts(
       placeOutskirts(city, city.seed ?? 1).map((b) => (city.terrain ? { ...b, y: heightAt(city.terrain, b.x, b.z) } : b)),
     );
+    if (cityBiome(city) === "snow") snowObject(this.outskirts);
     setOutskirtsArt(this.outskirts, this.art);
     this.scene.add(this.outskirts);
     this.refreshBuildingColors();
@@ -1037,6 +1052,7 @@ export class GameRenderer {
   refreshBuildingColors(): void {
     const sim = this.sim;
     if (!sim || !this.buildings) return;
+    this.snowOverlayTint.value = this.overlay === "none" ? 0 : 1;
     sim.city.buildings.forEach((def, i) => {
       const st = sim.state.buildings[i];
       // A lattice tower is painted iron whatever the shops under it sell.

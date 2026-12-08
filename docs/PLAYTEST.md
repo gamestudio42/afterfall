@@ -639,3 +639,201 @@ run as the target.
   navigation and save data are unchanged. Shared face/body topology remains visible;
   this does not yet provide authored body or hairstyle variants. No human playtest,
   listening review, WebKit/Firefox run or hardware-GPU timing was performed.
+
+## Character variety — hypothesis (2026-12-07)
+
+- **Fantasy / pillar:** keep a recognizable group alive while reclaiming the city;
+  the community is the resource (4).
+- **Loop beat:** identify people when selecting scavengers, assigning work and
+  reviewing the community after a night.
+- **Hypothesis:** independently varied body volume, face shape and three authored
+  survivor hairstyles make people distinguishable beyond clothing colour. Their
+  portraits must show the same appearance as their world models.
+- **Slice:** compare a small group standing, walking, aiming and fallen at close
+  and ordinary RTS zoom; inspect their portraits and restore a saved game.
+- **Revert criteria:** hair hides faces, clothing separates from the body, hands
+  lose weapon contact, fallen bodies enter the floor, or animation/shadow cost
+  grows disproportionately. Keep skeleton lengths, game rules and save data intact.
+- **Verification scope:** shipped-asset deformation tests, browser captures,
+  asset budgets and draw-call comparison; human recognition and hardware timing
+  remain separate from scripted checks.
+- **Implemented:** three independent body and facial profiles for both models,
+  plus close-cropped, side-swept and tied survivor hair. Stable entity IDs select
+  appearance; portraits use the same geometry offsets and palette as world meshes.
+  Skinning and shadow passes share the deformation, retaining the 49 poses and
+  existing skeleton lengths. Hands, feet and weapons remain fixed. Backpack and
+  bedroll keep their size after a regression exposed a floating thin-body fall.
+- **Observed:** reviewed scripted Chromium captures of nine survivors, all three
+  hairstyles and their portraits, plus stride, attack and grounded survivor / walker /
+  runner / brute poses. Hair leaves the forehead visible and equipment follows the
+  existing poses. At distance, clothing colour and overall silhouette remain the
+  stronger cues; facial changes are primarily visible in portraits and close views.
+  Saving and loading the nine-person group produces identical portrait images.
+  Additional captures use the normal tactical pitch at 40 m and the initial 120 m
+  distance; individual facial detail is not readable at the initial zoom.
+- **Asset / batch budget:** 62 assets total 5,191 KB; the two GLBs add 40,936 bytes.
+  Survivor material parts increase from eight to ten, at most two extra populated
+  batches per render pass. Infected keep the same parts and mirrored batches. No
+  textures, gameplay changes or save fields were added.
+- **Validation:** `pnpm check` passed (523 tests, 64 files), production build and
+  all 62 asset hashes/headers passed. Final lint, formatting and type checks passed.
+  Full Chromium: 40 passed in 8.1 minutes, 23 optional captures skipped. The three
+  focused character/aftermath scenarios also passed; the final expanded tactical
+  capture and save/load scenario passed again (49.2 s including startup), showing
+  nine populated survivor batches for nine people and three instances per hairstyle.
+  Direct comparison against the previous GLBs confirmed identical bones, rest
+  positions and all 49 poses in both models.
+- **Decision / limits:** keep for human review. This is the first variation pass
+  on a shared outfit and topology, not a complete cast of unique character models.
+  No human recognition playtest, listening review, WebKit/Firefox run or hardware
+  GPU timing was performed. The changes affect Blender authoring, generated models,
+  world/portrait rendering and their regression coverage.
+
+## Character art direction reference — hypothesis (2026-12-08)
+
+Earlier untextured iteration; superseded by the survivor reference board pass below.
+
+- **Fantasy / pillars:** a vulnerable, recognizable community (4) facing a readable
+  night threat (2), during inspection, scavenging and defense.
+- **Hypothesis:** continuous facial planes, restrained eyes, softer anatomical
+  surfaces and worn cloth will read as grounded people instead of wooden figures.
+- **Slice:** one survivor and one walker, using the real animation renderer in a
+  controlled day/night scene, close view, tactical view and a matching portrait.
+  Keep the reference assets separate until the direction has been reviewed.
+- **Revert criteria:** waxy skin, detached features, indistinct night silhouettes,
+  weapon/foot drift or broken shadows. Scripted views do not establish human
+  recognition, final art quality or hardware performance.
+- **Implemented:** a separately exported survivor/walker pair, continuous head
+  geometry with integrated nose, smaller eyes, lids and lips, rounded ears and
+  a fitted short haircut. Local vertex paint adds restrained facial shading and
+  cloth wear. The renderer retains authored normals and rotates them with bones;
+  existing assets without normals remain flat-shaded. Equipment stays hard-surfaced.
+- **Observed:** matched Chromium day/night captures and portraits show reduced
+  faceting and facial protrusions. The first smoothing attempt lost expression;
+  eyelids and lip volumes were revised before the final capture. At tactical zoom
+  the posture and clothing remain stronger cues than facial detail. The remaining
+  shared outfit, simple hair and smooth skin still need further art work.
+- **Scope:** the GLBs and editable neutral `pair.blend` are in
+  `docs/art/character-reference`, with reproduction instructions and comparison
+  images. The comparison test routes those files only in its own browser context;
+  this study has not replaced the default cast. Both rigs and all 49 poses compare
+  identically with the existing models. No simulation, save or balance changes.
+- **Validation:** `pnpm check` passed (533 tests, 64 files), production build and
+  all 62 shipped asset checks passed. The 20 shipped/reference rig tests passed
+  again after the final lip adjustment. Full Chromium: 42 passed in 7.5 minutes,
+  23 optional captures skipped. The final current/reference comparison reported
+  no page or shader errors, and movement/pause assertions passed for both models.
+- **Decision:** retain as a concrete direction study for user review, before cast
+  expansion. A human playtest, listening review, cross-browser run and hardware
+  GPU timing were not performed. This is not a finished texture/outfit pass.
+
+## Survivor reference board — hypothesis (2026-12-08)
+
+- **Fantasy / pillars:** recognize the people being kept alive (4) and distinguish
+  them from the night threat (2), in inspection, scavenging and defense.
+- **Reference intent:** the user supplied a board of grounded apocalypse survivors:
+  human anatomy, layered practical clothes, equipment and localized wear. Use its
+  visual principles without reproducing an individual character from the board.
+- **Hypothesis:** a stronger anatomical base, layered field clothing and distinct
+  fabric/leather/skin surfaces will move the reference pair beyond mannequin-like
+  shapes while keeping the existing animation and tactical readability.
+- **Slice / checks:** rebuild the reference pair; compare portraits, close and
+  tactical views, day/night and locomotion. Recheck weapon attachment, floor
+  clearance, asset budgets and the untextured compatibility path before rollout.
+- **Implemented:** a reduced CC0 MakeHuman anatomical head and skin detail map,
+  fitted hair/eyes, an open field vest, shirt, neck wrap, cargo pockets and compact
+  backpack. The infected retains a torn outfit with a gaunt face and asymmetry.
+  Fabric albedo/normal maps are embedded; the renderer retains UVs and authored
+  surface response, with explicit texture/bitmap disposal. Provenance is in
+  `tools/blender/vendor/makehuman`; reference-board images are not used as assets.
+- **Corrections found in review:** legacy Blender MixRGB export dropped textured
+  vertex colours, making clothing white. A modern colour Mix node preserves them;
+  a regression now checks this. Connected scalp geometry fixes inverted hair
+  triangles. A degenerate shoulder strap and a shoulder fold that compressed
+  between gait keys were corrected without relaxing the rig test thresholds.
+- **Observed:** current/reference portraits show a more continuous, anatomical
+  face. Day/night close views retain the survivor's upright outfitted silhouette
+  and infected's hunched asymmetry; tactical views still rely on silhouette and
+  posture more than facial detail. Neutral front/back captures expose the pack
+  and layers without claiming that studio lighting is the game's normal lighting.
+- **Validation:** Blender exports completed; both reference GLBs remain below
+  512 KiB (445,564 / 385,736 bytes). All 22 asset/rig tests passed, including all nine
+  shape profiles, fall clearance, gait interpolation, weapon offsets, normals,
+  embedded PNG bounds and vertex colours. Both Chromium comparison cases passed
+  with actual 512/128 px texture decoding, motion/pause assertions and no shader
+  or page errors. Captures were inspected at portrait, close and tactical scales.
+  `pnpm check` passed (535 tests in 64 files), production build and all 62 shipped
+  asset checks passed. Full Chromium completed with 42 passed and 23 optional
+  scenarios skipped in 6.9 minutes. The new Python generator also passed Ruff
+  lint/format checks. These are local checks; no PR or remote CI was run in this pass.
+- **Limits:** hands, body topology and clothing volumes still read as stylized;
+  this is not AAA production art. One haircut and one outfit do not form a complete
+  cast. The study remains separate from shipped art. Human playtesting, listening,
+  cross-browser and hardware/horde performance were not measured.
+
+
+## Playable character pair — hypothesis (2026-12-08)
+
+- **Fantasy / pillars:** care about the people reclaiming a street (4) and read
+  the infected threatening it (2), during scavenging and defense.
+- **Hypothesis:** shaped shoulders/forearms, articulated hand silhouettes and
+  cloth with thickness and folds will reduce the mannequin impression. A carried
+  weapon should stay inside the grip while the free arm follows the gait.
+- **Slice:** refine the existing reference pair and offer an opt-in playable art
+  preview on normal generated/imported maps. Review movement, combat and portraits
+  in a furnished street, in day/night light and at tactical distance.
+- **Observe:** hand/weapon attachment, cloth clipping, planted soles, pauses,
+  silhouette against buildings/vegetation, and additional rendering cost.
+- **Revert criteria:** grasp or floor drift, lost threat readability, excessive
+  payload, broken saved identity or a preview that changes simulation rules.
+- **Scope:** visual authoring and model selection only; keep navigation, combat
+  timing, speed, resources, audio and saved data unchanged. No cast expansion.
+- **Implemented:** rebuilt clothed anatomy with tapered shoulders, forearms and
+  trousers; individual finger volumes, a closed weapon grip and an uneven infected
+  grasp; continuous vest rims, fabric wear, wrist cuffs and fitted backpack straps.
+  The carried arm stays closer to the body; infected wrists are asymmetric. The
+  existing foot paths, 17 bones and 49 poses remain the animation contract.
+- **Playable preview:** `?characters=reference` selects the public reference GLBs
+  on the normal game URL and permits an 8 m inspection zoom. It works with new or
+  saved games and uses the existing renderer for generated/imported maps. The
+  option is not serialized into saves. Normal URLs retain the current models.
+- **Corrections during review:** the first trouser attachment compressed at a
+  running hip transition. Changing the upper-leg weights fixed it without lowering
+  the rig regression threshold. Neutral captures then exposed floating pack straps
+  and a component-like shoulder seam; the straps now follow the shoulder and the
+  sleeve roots overlap the shoulder volume through a chest-weighted transition.
+- **Observed:** neutral front/back captures show separated fingers, continuous
+  vest edges and the fitted pack. Furnished street captures retain the city's
+  buildings, vegetation, street props, overlays and day/night light. Walk, manual
+  run and attack commands move through actual systems; damage occurs and keyboard
+  pause freezes the bones and simulation. Save/reload preserves the portrait.
+  At 40 m the body and posture still carry recognition; facial detail is subtle.
+  The side facing away from the streetlight stays dark in the night capture.
+- **Motion evidence:** current/reference frames from seed 4242 were compared
+  through 4.2 s walking, 3.2 s running and 6 s combat. The comparison encodes
+  deterministic 0.1 s simulation steps at 10 fps, rather than measuring rendering
+  speed. The test resets the fixture for its static day/night views. The native
+  Blender scene, latest captures and reproduction commands are in
+  `docs/art/character-reference`; GLBs now live in `apps/web/public/art/reference`.
+- **Validation:** `pnpm check` passed (535 tests, 64 files), including all
+  22 asset/rig regressions after the shoulder correction. Production build and
+  all 64 asset checks passed (6,036 KB, verified hashes/headers). Both GLBs stay
+  below 512 KiB: 469,996 and 394,836 bytes. New Python modules passed Ruff lint and
+  format checks. The reference motion/save test and both matched art views passed
+  after the last export, with actual texture decoding and no shader/page errors.
+  Full Chromium then passed: 44 tests in 9.1 minutes, with 23 optional capture
+  scenarios skipped. These are local results; no PR or remote CI ran in this pass.
+  The compiled preview also loaded both model selections from their public URLs.
+  Its reference session established an HQ and paused through the normal UI, with
+  no page/console errors and no development-only controller. An earlier extra
+  screenshot was interrupted by a browser closure during concurrent testing;
+  repeating the reference smoke check alone completed successfully.
+- **Limits / decision:** keep this opt-in pair for visual review. Fingers have
+  separate geometry but no articulated animation; the outfit and haircut remain
+  shared. Human recognition/play feel, listening, cross-browser coverage and
+  representative hardware/horde timing were not evaluated in this slice.
+- **Rendering scope:** in the street fixture, one crowbar survivor and one walker
+  use 9 + 9 active material batches and 7,197 + 5,594 triangles per colour pass.
+  The current pair uses 6 + 6 batches and 2,222 + 1,976 triangles. The reference
+  roughly triples character geometry and adds six batches for this pair; those
+  counts do not include extra shadow passes or establish a hardware frame budget.

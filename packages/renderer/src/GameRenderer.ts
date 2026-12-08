@@ -35,6 +35,7 @@ import { Fauna, type FaunaEvent } from "./fauna";
 import { SkyDome, buildOutskirts, disposeOutskirts, placeOutskirts, setOutskirtsArt, skyColors, skyInView } from "./sky";
 import { Rain, WEATHER, easeWeather, weatherFor, type WeatherKind, type WeatherState } from "./weather";
 import { CharacterBatch, CharacterMotion, survivorPalette, infectedDepth } from "./characters";
+import { appearanceGeometry, appearancePartVisible, characterAppearance, characterMaterialFamily } from "./appearance";
 import { UnitContact } from "./unitContact";
 import { CombatAftermath } from "./aftermath";
 import { structureMaterial } from "./structureMaterial";
@@ -205,7 +206,11 @@ export class GameRenderer {
     const infected = !!this.sim?.state.entities.get(id)?.survivor?.infected;
     const key = `${id}:${infected}`;
     if (this.portraits.has(key)) return this.portraits.get(key)!;
-    const parts = this.unitParts.filter((part) => !["crowbar", "pistol", "rifle"].includes((part.material as THREE.Material).name));
+    const appearance = characterAppearance(id);
+    const parts = this.unitParts.filter((part) => {
+      const name = (part.material as THREE.Material).name;
+      return !["crowbar", "pistol", "rifle"].includes(name) && appearancePartVisible(name, appearance);
+    });
     if (parts.length === 0) return null;
     const size = 192;
     const target = new THREE.WebGLRenderTarget(size, size, { colorSpace: THREE.SRGBColorSpace });
@@ -218,10 +223,10 @@ export class GameRenderer {
       for (const part of parts) {
         // A plain material draws the neutral authored mesh, independent of the live bone rows.
         const mat = (part.material as THREE.MeshStandardMaterial).clone();
-        const tint = palette[mat.name as keyof typeof palette];
+        const tint = palette[characterMaterialFamily(mat.name) as keyof typeof palette];
         if (tint !== undefined) mat.color.setHex(tint);
         if (mat.name === "skin" && infected) mat.color.lerp(new THREE.Color(0xb3b683), 0.45);
-        scene.add(new THREE.Mesh(part.geometry, mat));
+        scene.add(new THREE.Mesh(appearanceGeometry(part.geometry, appearance), mat));
       }
       const framing = portraitFraming();
       const camera = new THREE.PerspectiveCamera(framing.fov, 1, 0.1, 20);
@@ -255,7 +260,10 @@ export class GameRenderer {
       this.renderer.setRenderTarget(previous);
       target.dispose();
       scene.traverse((o) => {
-        if (o instanceof THREE.Mesh) (o.material as THREE.Material).dispose();
+        if (o instanceof THREE.Mesh) {
+          o.geometry.dispose();
+          (o.material as THREE.Material).dispose();
+        }
       });
     }
     // Bounded across selections and infections; a map change drops all identities.
@@ -265,7 +273,12 @@ export class GameRenderer {
   }
 
   private async loadUnitModel(): Promise<void> {
-    const batch = await CharacterBatch.load(this.scene, `${this.artBase}art/survivors/walker.glb`, MAX_UNITS, false);
+    const batch = await CharacterBatch.load(
+      this.scene,
+      `${this.artBase}art/${this.referenceCharacters ? "reference/walker.glb" : "survivors/walker.glb"}`,
+      MAX_UNITS,
+      false,
+    );
     if (!batch) return;
     if (this.disposed) {
       batch.dispose();
@@ -278,7 +291,12 @@ export class GameRenderer {
   }
 
   private async loadInfectedModel(): Promise<void> {
-    const batch = await CharacterBatch.load(this.scene, `${this.artBase}art/infected/infected.glb`, MAX_INFECTED, true);
+    const batch = await CharacterBatch.load(
+      this.scene,
+      `${this.artBase}art/${this.referenceCharacters ? "reference/infected.glb" : "infected/infected.glb"}`,
+      MAX_INFECTED,
+      true,
+    );
     if (!batch) return;
     if (this.disposed) {
       batch.dispose();
@@ -655,13 +673,15 @@ export class GameRenderer {
   private readonly portraits = new Map<string, string | null>();
   private unitFallback: THREE.InstancedMesh[] = [];
   private artBase: string;
+  private readonly referenceCharacters: boolean;
   private propToken = 0;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
-    opts: { baseUrl?: string; post?: PostMode; quality?: QualityMode; slowGpu?: string } = {},
+    opts: { baseUrl?: string; post?: PostMode; quality?: QualityMode; slowGpu?: string; characterStyle?: "current" | "reference" } = {},
   ) {
     this.artBase = opts.baseUrl ?? "./";
+    this.referenceCharacters = opts.characterStyle === "reference";
     this.art = loadArtTextures(this.artBase, (art) => this.applyArt(art));
     // The post chain draws the scene into its own 4x MSAA target and only a full-screen
     // quad reaches the canvas, so a multisampled canvas would be memory and a resolve per
@@ -687,6 +707,7 @@ export class GameRenderer {
     this.tier = resolveQuality(this.qualityMode, this.gpuName, opts.slowGpu);
     this.renderer.shadowMap.type = TIERS[this.tier].softShadows ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     this.rts = new RtsCamera(canvas.clientWidth / Math.max(1, canvas.clientHeight));
+    if (this.referenceCharacters) this.rts.minDistance = 8;
     this.setPost(mode);
     this.scene.add(this.skyDome.mesh);
     // A software rasteriser gets a lighter shower: the streaks are lines, and lines are its slow path.

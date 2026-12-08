@@ -178,6 +178,7 @@ class Body:
         self.faces = []
         self.materials = []
         self.colors = []
+        self.rigid_details = set()
 
     def add(self, points, binds, polygons, material, color):
         start = len(self.verts)
@@ -375,8 +376,7 @@ def build_body(infected):
     else:
         b.box((0, -0.112, 1.633), (0.045, 0.008, 0.006), head, "detail", (0.3, 0.13, 0.11))
 
-    # --- hair: a cap over the skull, longer at the back, with a fringe
-    hair_start = len(b.verts)
+    # --- hair: separate authored silhouettes, selected per person in the renderer
     if infected:
         b.loft(
             [
@@ -390,6 +390,7 @@ def build_body(infected):
             caps=(False, True),
         )
     else:
+        hair_start = len(b.verts)
         b.loft(
             [
                 (V((0, 0.012, 1.70)), 0.096, 0.108, head),
@@ -397,7 +398,7 @@ def build_body(infected):
                 (V((0, 0.004, 1.797)), 0.076, 0.090, head),
                 (V((0, 0.002, 1.828)), 0.036, 0.046, head),
             ],
-            "hair",
+            "hair_swept",
             white,
             sides=12,
             caps=(False, True),
@@ -405,8 +406,30 @@ def build_body(infected):
         for vertex in b.verts[hair_start:hair_start + 12]:
             if vertex.y < -0.025:
                 vertex.z += 0.047 * min(1, (-vertex.y - 0.025) / 0.06)
-        b.box((0, 0.084, 1.655), (0.16, 0.05, 0.12), head, "hair", shade)
-        b.strip((-0.062, -0.085, 1.784), (0.045, -0.092, 1.756), 0.025, 0.024, head, head, "hair", shade)
+        b.loft([(V((0, 0.075, 1.61)), 0.066, 0.026, head),
+                (V((0, 0.077, 1.69)), 0.082, 0.038, head),
+                (V((0, 0.068, 1.75)), 0.08, 0.04, head)], "hair_swept", shade, sides=10)
+        b.strip((-0.062, -0.085, 1.784), (0.045, -0.092, 1.756), 0.025, 0.024, head, head, "hair_swept", shade)
+
+        # Close crop: a tight scalp cap and a clear, high forehead.
+        crop_start = len(b.verts)
+        b.loft([(V((0, 0.0, 1.736)), 0.094, 0.108, head),
+                (V((0, 0.0, 1.78)), 0.080, 0.094, head),
+                (V((0, 0.0, 1.812)), 0.043, 0.052, head),
+                (V((0, 0.0, 1.819)), 0.018, 0.023, head)], "hair_crop", white, sides=12, caps=(False, True))
+        for vertex in b.verts[crop_start:crop_start + 12]:
+            if vertex.y > 0:
+                vertex.z -= 0.035 * min(1, vertex.y / 0.08)
+
+        # Tied hair: swept away from the eyes, with a compact bun behind the crown.
+        b.loft([(V((0, 0.012, 1.74)), 0.097, 0.108, head),
+                (V((0, 0.012, 1.782)), 0.084, 0.098, head),
+                (V((0, 0.008, 1.817)), 0.047, 0.060, head),
+                (V((0, 0.008, 1.828)), 0.018, 0.025, head)], "hair_tied", white, sides=12, caps=(False, True))
+        b.loft([(V((0, 0.075, 1.76)), 0.038, 0.040, head),
+                (V((0, 0.126, 1.775)), 0.058, 0.060, head),
+                (V((0, 0.177, 1.775)), 0.046, 0.048, head),
+                (V((0, 0.198, 1.77)), 0.020, 0.023, head)], "hair_tied", shade, sides=10, axis="y")
 
     # --- arms: one skin from shoulder to cuff, bending at the elbow
     for side, n in ((-1, "L"), (1, "R")):
@@ -517,6 +540,7 @@ def build_body(infected):
         )
         b.box((-0.168, 0.0, 0.915), (0.05, 0.1, 0.11), one("pelvis"), "detail", (0.25, 0.2, 0.12))
         # Backpack with a bedroll strapped on top, and its two shoulder straps.
+        pack_from = len(b.verts)
         b.loft(
             [
                 (V((0, 0.178, 1.0)), 0.118, 0.062, spine),
@@ -539,6 +563,8 @@ def build_body(infected):
         )
         for xx in (-0.1, 0.1):
             b.box((xx, 0.185, 1.468), (0.022, 0.135, 0.135), chest, "detail", leather)
+        # Equipment retains its size and its ground support when the wearer changes build.
+        b.rigid_details.update(range(pack_from, len(b.verts)))
         for side in (-1, 1):
             b.strip((side * 0.115, -0.108, 1.45), (side * 0.128, -0.128, 1.3), 0.036, 0.016, chest, chest, "detail", leather)
             b.strip((side * 0.128, -0.128, 1.3), (side * 0.15, -0.105, 1.1), 0.036, 0.016, chest, spine, "detail", leather)
@@ -849,8 +875,8 @@ def pose_for(infected, name):
     raise ValueError(name)
 
 
-def pose_bones(infected, name, body):
-    bones = solve(pose_for(infected, name))
+def pose_bones(infected, name, body, pose_builder=pose_for):
+    bones = solve(pose_builder(infected, name))
     if name == "fallen":
         # Fall back and slightly to one side, then seat the actual skinned mesh on the floor.
         # Keeping this in the authoring pipeline gives preview and runtime the same pose.
@@ -930,12 +956,49 @@ def rig_pose(bones):
     return {"root": [round(v, 6) for v in root], "q": [round(v, 6) for v in quats]}
 
 
-def generate(infected, out_dir):
+def appearance_offsets(body):
+    """Authored body volume and jaw/cheek variation without moving joints or grips.
+
+    Signed offsets produce compact/neutral/broad profiles. Clothes and seams follow
+    the body's field; rigid equipment keeps its size and head details follow the face.
+    """
+    volume, face = [], []
+    for index, (v, bind) in enumerate(zip(body.verts, body.binds)):
+        names = [name for name, _ in bind]
+        d = Vector((0, 0, 0))
+        f = Vector((0, 0, 0))
+        if all(name in ("pelvis", "spine", "chest") for name in names):
+            neck = 1 - smooth((v.z - 1.40) / 0.09)
+            waist = 1 - smooth(abs(v.z - 1.08) / 0.35)
+            d = Vector((v.x * (0.08 + 0.16 * waist) * neck, v.y * 0.12 * neck, 0))
+        elif any(name.startswith(("upper", "fore")) for name in names):
+            side = -1 if any(name.endswith("L") for name in names) else 1
+            amount = 0.18 * smooth((v.z - 0.96) / 0.15)
+            d = Vector(((v.x - side * SHOULDER_W) * amount, v.y * amount, 0))
+        elif any(name.startswith("thigh") for name in names):
+            side = -1 if any(name.endswith("L") for name in names) else 1
+            amount = 0.18 * smooth((v.z - 0.5) / 0.2)
+            d = Vector(((v.x - side * HIP_W) * amount, v.y * amount, 0))
+        if names == ["head"]:
+            z = REST["head"].z + (v.z - REST["head"].z) / HEAD
+            jaw = 1 - smooth((z - 1.60) / 0.16)
+            f = Vector((v.x * (0.035 + 0.22 * jaw), (v.y + 0.012) * 0.08, 0))
+        if index in body.rigid_details:
+            d = Vector((0, 0, 0))
+        volume.append(d)
+        face.append(f)
+    return {"body": volume, "face": face}
+
+
+def generate(infected, out_dir, body_builder=build_body, smooth_normals=False, finish_object=None, textured=False,
+             pose_builder=pose_for, generator=None):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(out_dir, exist_ok=True)
-    body = build_body(infected)
+    body = body_builder(infected)
     vertices, faces, names, colors = body.verts, body.faces, body.materials, body.colors
     ob = make_object("infected" if infected else "survivor", vertices, faces, names, colors)
+    if finish_object:
+        finish_object(ob, infected, body)
     bpy.context.view_layer.objects.active = ob
     ob.select_set(True)
     ob.shape_key_add(name="Basis")
@@ -948,9 +1011,13 @@ def generate(infected, out_dir):
         (a, wa), (b, _) = (bind[0], bind[1]) if len(bind) > 1 else (bind[0], bind[0])
         assert len(bind) <= 2 and abs(sum(w for _, w in bind) - 1) < 1e-6, bind
         vertex.co = v + Vector((index[a], -wa, index[b]))
-    poses = {name: rig_pose(pose_bones(infected, name, body)) for name in ["stand", *POSE_NAMES]}
+    for name, offsets in appearance_offsets(body).items():
+        key = ob.shape_key_add(name=name)
+        for vertex, v, delta in zip(key.data, vertices, offsets):
+            vertex.co = v + delta
+    poses = {name: rig_pose(pose_bones(infected, name, body, pose_builder)) for name in ["stand", *POSE_NAMES]}
     # The rig must reproduce the generator's own skinning: one pose checked end to end.
-    check = solve(pose_for(infected, "walk3"))
+    check = solve(pose_builder(infected, "walk3"))
     for v, bind, posed in zip(vertices, body.binds, body.posed(check)):
         p = Vector((0, 0, 0))
         for name, w in bind:
@@ -974,8 +1041,8 @@ def generate(infected, out_dir):
         export_format="GLB",
         use_selection=True,
         export_yup=True,
-        export_normals=False,
-        export_texcoords=False,
+        export_normals=smooth_normals,
+        export_texcoords=textured,
         export_animations=False,
         export_morph=True,
         export_extras=True,
@@ -998,7 +1065,7 @@ def generate(infected, out_dir):
             with open(path, "rb") as f:
                 asset["sha256"] = hashlib.sha256(f.read()).hexdigest()
             asset["bytes"] = size
-            asset["generator"] = "tools/blender/infected.py" if infected else "tools/blender/survivors.py"
+            asset["generator"] = generator or ("tools/blender/infected.py" if infected else "tools/blender/survivors.py")
             matched = True
     if matched:
         with open(manifest_path, "w", encoding="utf8") as f:

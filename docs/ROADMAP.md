@@ -85,7 +85,7 @@ Two constraints learned the hard way still apply to every new asset:
 - [x] **One continuous body, posed by a skeleton, baked to morphs.** `tools/blender/characters.py` authors the body once as lofted rings bound to eleven bones, two bones per ring across a joint, so a knee or an elbow bends as skin; the old figure was rigid segments, six sides to a limb. Legs are solved by two-bone inverse kinematics from a foot path on the ground, so a planted foot stays planted; spine, arms and head are posed from angles. Survivors wear an open jacket, a pack with a bedroll, straps, a belt and a pouch; the infected are hunched, with a torn sleeve, a bare foot, a slack jaw and dried stains. 1,194 and 988 vertices, 486 KB and 401 KB, both under the 512 KB ceiling.
 - [x] **Gaits that cover their ground.** Eight walk keys and twelve run keys (eight flattened the knee, where the shin swings a right angle in an eighth of a cycle), with heel strike, toe-off, pelvis bob, sway and counter-rotation, and arms swinging against their legs. Each gait's stance sweeps exactly the distance the renderer advances per cycle (asserted in the generator), and the survivor's cycle went from 1.65 m to 2.5 m: at 3.1 m/s that is 2.5 steps a second, a jog, where it used to be 3.8, a scurry. The infected walker drags its right leg; the runner claws forward.
 - [x] **Standing is not freezing.** Idle blends breathing with an occasional shift of weight and a look over the shoulder; being hit has its own pose; starting, stopping and turning ease in. Trousers and hair take a colour per person as jackets and skin already did, and the infected's kind colour is pulled most of the way to a corpse's pallor, so the horde is no longer neon. Captures in `docs/art/characters.png` and `characters_attack.png` (`CHARACTER_SHOT=1`); pose sheets from `tools/blender/characters_preview.py`.
-- Facial planes and matching identity portraits received a close-inspection pass (below). More authored body shapes remain open. Infected vary in height, depth, mirrored gait, lean and sway. Deaths have an articulated collapse and temporary remains.
+- Facial planes and matching identity portraits received a close-inspection pass (below), followed by body/face profiles and three survivor hairstyles. Infected vary in height, depth, mirrored gait, lean and sway. Deaths have an articulated collapse and temporary remains.
 
 ## Done — combat presentation and aftermath
 
@@ -100,8 +100,9 @@ Two constraints learned the hard way still apply to every new asset:
 - Distant world sounds lose high frequencies gradually; nearby effects and interface
   alerts stay clear. Combat rules, perception, navigation and saves are unchanged.
 - Still open: human review of movement and sound, representative GPU timing and
-  more authored character shapes. Close-up facades and inspection surfaces received
-  the pass below. Scripted captures do not establish AAA quality or a 60 fps hardware result.
+  broader character designs beyond the shared topology. Close-up facades and
+  inspection surfaces received the pass below. Scripted captures do not establish
+  AAA quality or a 60 fps hardware result.
 
 ## Done — visual identity and inspection detail
 
@@ -115,10 +116,32 @@ Two constraints learned the hard way still apply to every new asset:
 - Survivor, building and event panels share warmer headings, clearer sections and
   action rows. Individual inspection has an identity card and recessed skill values;
   the portrait-layout close control stays opaque above scrolling content.
-- Next: human readability review in motion, authored body/hair variants if needed,
+- Next: human readability review in motion, further character designs if needed,
   and hardware GPU timing before higher-resolution facade maps or more render passes.
 
+## Done — first character variety pass
+
+- Three independently selected body and facial profiles vary survivors and infected
+  without changing skeleton lengths, weapons, locomotion or gameplay.
+- Survivors have close-cropped, side-swept or tied hair, with the same shape and
+  colours in world rendering and portraits. Saved IDs keep these choices stable.
+- Authored shape offsets preserve equipment size and fallen ground contact. The
+  survivor adds at most two populated material batches per render pass; infected
+  retain their existing batches. Both GLBs together add 40,936 bytes, without textures.
+- Shared clothing/topology is still apparent. More distinct outfits, facial features,
+  recognition in motion and representative GPU timing remain future review topics.
+
 ## Next — art
+
+The 2026-12-08 character direction review found the current faces too wooden.
+A grounded survivor/walker study is available in `docs/art/character-reference`,
+with matched browser captures and an editable Blender scene. It is now playable
+through `?characters=reference`, with an 8 m inspection zoom, shaped shoulders and
+limbs, separate fingers, continuous vest edges, fitted pack straps and revised
+carried-arm posture. Real city captures cover walking, running, combat and
+day/night inspection. Review this pair before replacing the cast. Articulated
+fingers, wardrobe variation, cast rollout and measurements with a full horde on
+real hardware remain open; this pair is a direction study, not final production art.
 
 The goal before the first human playtest is a coherent, finished-looking city.
 Done so far: facades, roofs, parapets, sidewalks, curbs, doors and the rooftop kit. Still open:

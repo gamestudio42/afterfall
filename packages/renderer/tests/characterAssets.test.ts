@@ -7,24 +7,43 @@ import { fallLift } from "../src/aftermath";
 import { BONE_FLOATS, CharacterRig, type RigData } from "../src/rig";
 
 interface Part {
+  name: string;
   position: THREE.BufferAttribute;
   bind: THREE.BufferAttribute;
+  body: THREE.BufferAttribute;
+  face: THREE.BufferAttribute;
+  normal?: THREE.BufferAttribute;
+  uv?: THREE.BufferAttribute;
+  color: THREE.BufferAttribute;
   index: THREE.BufferAttribute;
 }
 
 async function load(asset: string): Promise<{ rig: CharacterRig; parts: Part[] }> {
-  const bytes = await readFile(new URL(`../../../apps/web/public/art/${asset}.glb`, import.meta.url));
-  const gltf = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), "");
+  const path = `../../../apps/web/public/art/${asset}.glb`;
+  const bytes = await readFile(new URL(path, import.meta.url));
+  // These tests inspect geometry and the rig in Node. Actual PNG decoding and
+  // texture upload are exercised by character-reference.spec.ts in Chromium.
+  const loader = new GLTFLoader().register(() => ({
+    name: "GeometryOnlyTextures",
+    loadTexture: async () => new THREE.Texture(),
+  }));
+  const gltf = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), "");
   let data: RigData | null = null;
   const parts: Part[] = [];
   gltf.scene.traverse((object) => {
     if (typeof object.userData.afterfall_rig === "string") data = JSON.parse(object.userData.afterfall_rig);
     if (!(object instanceof THREE.Mesh)) return;
-    expect(Object.keys(object.morphTargetDictionary ?? {})).toEqual(["bind"]);
+    expect(Object.keys(object.morphTargetDictionary ?? {})).toEqual(["bind", "body", "face"]);
     const geo = object.geometry as THREE.BufferGeometry;
     parts.push({
+      name: (object.material as THREE.Material).name,
       position: geo.getAttribute("position") as THREE.BufferAttribute,
       bind: geo.morphAttributes.position[0] as THREE.BufferAttribute,
+      body: geo.morphAttributes.position[1] as THREE.BufferAttribute,
+      face: geo.morphAttributes.position[2] as THREE.BufferAttribute,
+      normal: geo.getAttribute("normal") as THREE.BufferAttribute | undefined,
+      uv: geo.getAttribute("uv") as THREE.BufferAttribute | undefined,
+      color: geo.getAttribute("color") as THREE.BufferAttribute,
       index: geo.getIndex()!,
     });
   });
@@ -33,14 +52,14 @@ async function load(asset: string): Promise<{ rig: CharacterRig; parts: Part[] }
 }
 
 /** The mesh as the shader poses it: each vertex by its two bones and the first one's weight. */
-function pose(rig: CharacterRig, part: Part, weights: number[]): Float32Array {
+function pose(rig: CharacterRig, part: Part, weights: number[], body = 0, face = 0): Float32Array {
   const bones = new Float32Array(rig.bones * BONE_FLOATS);
   rig.skin(weights, bones, 0);
   const out = new Float32Array(part.position.count * 3);
   for (let i = 0; i < part.position.count; i++) {
-    const x = part.position.getX(i);
-    const y = part.position.getY(i);
-    const z = part.position.getZ(i);
+    const x = part.position.getX(i) + part.body.getX(i) * body + part.face.getX(i) * face;
+    const y = part.position.getY(i) + part.body.getY(i) * body + part.face.getY(i) * face;
+    const z = part.position.getZ(i) + part.body.getZ(i) * body + part.face.getZ(i) * face;
     const w = part.bind.getZ(i);
     for (const [bone, share] of [
       [Math.round(part.bind.getX(i)), w],
@@ -62,8 +81,55 @@ function key(index: number, mix = 0, next = index): number[] {
   return weights;
 }
 
-describe("shipped character rigs", () => {
-  for (const asset of ["survivors/walker", "infected/infected"]) {
+describe("shipped and reference character rigs", () => {
+  for (const asset of ["survivors/walker", "infected/infected", "reference/walker", "reference/infected"]) {
+    it(`${asset} keeps every body and face profile clear of the floor throughout a fall`, async () => {
+      const { rig, parts } = await load(asset);
+      const from = CHARACTER_POSES.indexOf("buckle"),
+        to = CHARACTER_POSES.indexOf("fallen");
+      for (const body of [-1, 0, 1])
+        for (const face of [-1, 0, 1]) {
+          for (let frame = 0; frame <= 20; frame++) {
+            let low = Infinity;
+            for (const part of parts) {
+              const p = pose(rig, part, key(from, frame / 20, to), body, face);
+              for (let i = 1; i < p.length; i += 3) low = Math.min(low, p[i]);
+            }
+            expect(low + fallLift(frame / 20), `${asset}, body ${body}, face ${face}, frame ${frame}`).toBeGreaterThan(-0.03);
+            if (frame === 20) expect(low).toBeLessThan(0.05);
+          }
+        }
+    });
+
+    it(`${asset} changes torso and jaw geometry while leaving weapon grips unchanged`, async () => {
+      const { parts } = await load(asset);
+      if (asset.startsWith("reference/")) {
+        for (const part of parts) {
+          expect(part.normal?.count).toBe(part.position.count);
+          const normal = part.normal!;
+          for (let i = 0; i < normal.count; i++) {
+            expect(Math.hypot(normal.getX(i), normal.getY(i), normal.getZ(i))).toBeCloseTo(1, 4);
+          }
+        }
+      }
+      const cloth = parts.find((p) => p.name === "cloth")!;
+      const skin = parts.find((p) => p.name === "skin")!;
+      expect(Math.max(...Array.from(cloth.body.array).map(Math.abs))).toBeGreaterThan(0.03);
+      expect(Math.max(...Array.from(skin.face.array).map(Math.abs))).toBeGreaterThan(0.01);
+      for (const part of parts.filter((p) => ["crowbar", "pistol", "rifle"].includes(p.name))) {
+        expect(Array.from(part.body.array).every((v) => v === 0)).toBe(true);
+        expect(Array.from(part.face.array).every((v) => v === 0)).toBe(true);
+      }
+      if (asset.startsWith("survivors")) {
+        expect(
+          parts
+            .filter((p) => p.name.startsWith("hair_"))
+            .map((p) => p.name)
+            .sort(),
+        ).toEqual(["hair_crop", "hair_swept", "hair_tied"]);
+      }
+    });
+
     it(`${asset} keeps its limbs half way between locomotion keys`, async () => {
       const { rig, parts } = await load(asset);
       const a = new THREE.Vector3();
@@ -77,6 +143,7 @@ describe("shipped character rigs", () => {
       };
       let triangles = 0;
       let worst = 1;
+      let worstTriangle = "";
       let worstTotal = 1;
       for (const [offset, count] of [
         [0, WALK_KEYS],
@@ -97,7 +164,17 @@ describe("shipped character rigs", () => {
               before += reference;
               between += mid;
               if (reference < 1e-8) continue;
-              worst = Math.min(worst, mid / reference);
+              if (mid / reference < worst) {
+                worst = mid / reference;
+                const vertices = [0, 1, 2].map((j) => part.index.getX(t + j));
+                worstTriangle = JSON.stringify({
+                  part: part.name,
+                  from,
+                  to,
+                  vertices: vertices.map((v) => [part.position.getX(v), part.position.getY(v), part.position.getZ(v)]),
+                  binds: vertices.map((v) => [part.bind.getX(v), part.bind.getY(v), part.bind.getZ(v)]),
+                });
+              }
               triangles++;
             }
           }
@@ -109,7 +186,7 @@ describe("shipped character rigs", () => {
       // triangle near 0.12. Rotating bones keeps the skin: a body loses no area overall,
       // and the worst triangle is one at a joint that folds between the two keys anyway.
       expect(worstTotal).toBeGreaterThan(0.99);
-      expect(worst).toBeGreaterThan(0.3);
+      expect(worst, worstTriangle).toBeGreaterThan(0.3);
     });
 
     it(`${asset} falls without tunnelling through the floor`, async () => {
@@ -145,6 +222,41 @@ describe("shipped character rigs", () => {
         // The planted sole is at the ground; in a run's flight both feet may be up.
         expect(low).toBeGreaterThan(-0.03);
         expect(low).toBeLessThan(k < WALK_KEYS ? 0.03 : 0.2);
+      }
+    });
+  }
+});
+
+describe("textured reference assets", () => {
+  for (const name of ["walker", "infected"]) {
+    it(`${name} embeds bounded PNG maps and preserves authored vertex colours`, async () => {
+      const bytes = await readFile(new URL(`../../../apps/web/public/art/reference/${name}.glb`, import.meta.url));
+      expect(bytes.byteLength).toBeLessThanOrEqual(512 * 1024);
+      const jsonLength = bytes.readUInt32LE(12);
+      const json = JSON.parse(bytes.subarray(20, 20 + jsonLength).toString());
+      const binStart = 28 + jsonLength;
+      expect(json.images).toHaveLength(3);
+      for (const image of json.images) {
+        expect(image.uri).toBeUndefined();
+        expect(image.mimeType).toBe("image/png");
+        const view = json.bufferViews[image.bufferView];
+        const png = bytes.subarray(binStart + (view.byteOffset ?? 0), binStart + (view.byteOffset ?? 0) + view.byteLength);
+        expect(png.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+        expect(png.readUInt32BE(16)).toBeLessThanOrEqual(512);
+        expect(png.readUInt32BE(20)).toBeLessThanOrEqual(512);
+      }
+      const { parts } = await load(`reference/${name}`);
+      for (const part of parts) {
+        expect(part.uv?.count).toBe(part.position.count);
+        expect(Array.from(part.uv!.array).every(Number.isFinite)).toBe(true);
+      }
+      // A legacy Blender MixRGB node exported white COLOR_0 for textured parts,
+      // turning boots and shirts white despite correct colours in the source.
+      for (const material of ["lining", "detail", "pants", "hair"]) {
+        const part = parts.find((p) => p.name === material)!;
+        expect(part.color.count).toBe(part.position.count);
+        const values = Array.from({ length: part.color.count }, (_, i) => part.color.getX(i));
+        expect(Math.min(...values), material).toBeLessThan(0.8);
       }
     });
   }

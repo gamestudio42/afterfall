@@ -1,3 +1,4 @@
+import { snowSurface } from "./snow";
 import { biomeVisuals } from "./biomes";
 import { cityBiome } from "@afterfall/world";
 import * as THREE from "three";
@@ -294,6 +295,7 @@ export function buildCityGround(map: CityMap): {
   });
   layeredSurface(groundMat);
   reclaimSurface(groundMat, "ground", reclaim);
+  if (cityBiome(city) === "snow") snowSurface(groundMat, "ground");
   const materials: GroundMaterials = { ground: groundMat, blocks: null, curbs: null, roads: null, parks: null };
   // On a hillside the base is a grid that follows the relief; on a flat map, one quad.
   const groundGeo = groundGrid(-margin, -margin, city.width + margin * 2, city.height + margin * 2, -0.05, city.terrain);
@@ -326,6 +328,7 @@ export function buildCityGround(map: CityMap): {
     worldUv(blockGeo, SIDEWALK_TILE);
     materials.blocks = new THREE.MeshStandardMaterial({ color: 0x8d897e, roughness: 0.95 });
     reclaimSurface(materials.blocks, "sidewalk", reclaim);
+    if (cityBiome(city) === "snow") snowSurface(materials.blocks, "sidewalk");
     const blockMesh = new THREE.Mesh(blockGeo, materials.blocks);
     blockMesh.receiveShadow = true;
     group.add(blockMesh);
@@ -341,6 +344,7 @@ export function buildCityGround(map: CityMap): {
     worldUv(curbGeo, 3);
     materials.curbs = new THREE.MeshStandardMaterial({ color: 0xb3afa5, roughness: 0.9 });
     reclaimSurface(materials.curbs, "curb", reclaim);
+    if (cityBiome(city) === "snow") snowSurface(materials.curbs, "sidewalk");
     const curbMesh = new THREE.Mesh(curbGeo, materials.curbs);
     curbMesh.receiveShadow = true;
     group.add(curbMesh);
@@ -386,6 +390,7 @@ export function buildCityGround(map: CityMap): {
     const roadMesh = new THREE.Mesh(roadGeo, materials.roads);
     layeredSurface(materials.roads);
     reclaimSurface(materials.roads, "road", reclaim);
+    if (cityBiome(city) === "snow") snowSurface(materials.roads, "road");
     roadMesh.receiveShadow = true;
     group.add(roadMesh);
   }
@@ -467,6 +472,7 @@ export function buildCityGround(map: CityMap): {
     });
     layeredSurface(materials.parks);
     reclaimSurface(materials.parks, "park", reclaim);
+    if (cityBiome(city) === "snow") snowSurface(materials.parks, "ground");
     const parkMesh = new THREE.Mesh(parkGeo, materials.parks);
     parkMesh.receiveShadow = true;
     group.add(parkMesh);

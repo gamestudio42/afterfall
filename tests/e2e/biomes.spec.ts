@@ -41,7 +41,7 @@ for (const kind of ["generated", "real"] as const) {
     );
     const layout = await page.evaluate(() => JSON.stringify((window as unknown as Win).__afterfall.sim.city.buildings));
     await page.evaluate(() => cancelAnimationFrame((window as unknown as Win).__afterfall.raf));
-    for (const biome of BIOMES) {
+    for (const biome of [...BIOMES, "cold"] as const) {
       await page.evaluate((biome) => {
         const g = (window as unknown as Win).__afterfall;
         g.newGame(g.sim.city.seed, g.sim.city, "varied", "small", biome);
@@ -65,13 +65,36 @@ for (const kind of ["generated", "real"] as const) {
           biome: g.sim.city.biome,
           imported: g.renderer.groundImported,
           tint: g.renderer.groundMats.ground.color.getHex(),
+          snowGround: g.renderer.groundMats.ground.userData.snowSurface ?? null,
+          snowRoof: g.renderer.buildings.materials.roof.userData.snowSurface ?? null,
+          snowFacade: g.renderer.buildings.materials.residential.userData.snowSurface ?? null,
           layout: JSON.stringify(g.sim.city.buildings),
         };
       });
       expect(result.biome).toBe(biome);
+      expect(result.snowGround).toBe(biome === "snow" ? "ground" : null);
+      expect(result.snowRoof).toBe(biome === "snow" ? "roof" : null);
+      expect(result.snowFacade).toBeNull();
       expect(result.layout).toBe(layout);
       expect(result.tint).toBe(result.imported ? BIOME_VISUALS[biome].urbanGround : BIOME_VISUALS[biome].ground);
       await page.screenshot({ path: testInfo.outputPath(`${kind}-${biome}.png`) });
+      if (biome === "snow") {
+        for (const [mode, label] of [
+          ["resources", /Recursos|Resources/],
+          ["danger", /Ameaças|Threats/],
+          ["none", /Normal/],
+        ] as const) {
+          await page.getByRole("button", { name: label, exact: true }).click();
+          const tint = await page.evaluate(() => {
+            const r = (window as unknown as Win).__afterfall.renderer;
+            r.refreshBuildingColors();
+            r.render(0.016);
+            return r.buildings.materials.roof.userData.snowTint.value;
+          });
+          expect(tint).toBe(mode === "none" ? 0 : 1);
+          await page.screenshot({ path: testInfo.outputPath(`${kind}-snow-${mode}.png`) });
+        }
+      }
     }
     expect(errors).toEqual([]);
   });
@@ -81,10 +104,10 @@ test("biome override is usable on a narrow menu and applies to the classic grid"
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.getByTestId("new-game").click();
-  await page.getByTestId("biome").selectOption("cold");
+  await page.getByTestId("biome").selectOption("snow");
   await page.getByTestId("seed").fill("4242");
   await page.screenshot({ path: testInfo.outputPath("biome-menu-mobile.png") });
   await page.getByTestId("start").click();
   await expect(page.getByTestId("help")).toBeVisible();
-  expect(await page.evaluate(() => (window as unknown as Win).__afterfall.sim.city.biome)).toBe("cold");
+  expect(await page.evaluate(() => (window as unknown as Win).__afterfall.sim.city.biome)).toBe("snow");
 });

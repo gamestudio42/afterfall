@@ -982,3 +982,25 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
 - The frozen output comparison remains valid: no camera-input updates occur
   between its paired draws. No source rendering changes were made after full-suite
   validation; the followup correction affects only the optional diagnostic spec.
+
+## Crowd animation invariant preparation
+
+- Intent: pillars 2 and 4, hold the night and preserve readable individual survivors.
+  Hypothesis: resolving immutable pose hemisphere relationships at asset load
+  reduces per-character CPU animation work without changing motion or appearance.
+- Change: cache quaternion hemisphere signs in CharacterRig. Keep frame frequency,
+  pose blending, geometry, textures, lighting, shadows and simulation unchanged.
+- Regression: compare complete Float32 skinning matrices with the frozen prior
+  implementation for all four shipped rigs, every pose, partial/full/overweight
+  blends, adjacent-pose transitions, opposite quaternion signs and output offsets.
+- Performance scope: the optional RIG_PROFILE test measures 296 skinning updates
+  per frame for 120 frames, with warmup and eight alternating paired rounds.
+  This isolates animation CPU cost; it does not establish whole-frame FPS or GPU
+  improvement. Full gameplay bottleneck attribution remains open.
+- Validation: pnpm check passed (544 tests / 66 files), production build
+  passed, full Chromium passed 48 cases with 36 opt-in cases skipped. Reviewed
+  city day/night roster captures. Matrix comparisons are exact, not toleranced.
+- Isolated CPU probe after the browser suite: median skinning time fell 3.9–6.9%
+  across the four rigs. See art/crowd-animation/timings.json for all paired samples.
+  This is a modest component improvement, not a whole-game FPS claim. Sustained
+  crowded gameplay and GPU bottlenecks still require separate measurement.

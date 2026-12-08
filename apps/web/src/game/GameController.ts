@@ -82,6 +82,7 @@ export class GameController {
   constructor(readonly canvas: HTMLCanvasElement) {
     this.renderer = new GameRenderer(canvas, {
       baseUrl: import.meta.env.BASE_URL,
+      characterStyle: new URLSearchParams(window.location.search).get("characters") === "reference" ? "reference" : "current",
       post: initialPost(),
       quality: initialQuality(),
       slowGpu: stored(SLOW_GPU_KEY) ?? "",

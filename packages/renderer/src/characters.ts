@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { INFECTED, WEAPONS, type WeaponId } from "@afterfall/content";
 import type { Entity } from "@afterfall/core";
 import { BONE_FLOATS, CharacterRig, type RigData } from "./rig";
+import { appearancePartVisible, characterAppearance, characterMaterialFamily } from "./appearance";
 
 export const WALK_KEYS = 16;
 export const RUN_KEYS = 24;
@@ -286,6 +287,9 @@ function skinned<T extends THREE.Material>(material: T, bones: THREE.DataTexture
         `#include <common>
 uniform highp sampler2D boneTex;
 attribute vec3 skinBind;
+attribute vec3 bodyOffset;
+attribute vec3 faceOffset;
+attribute vec2 bodyShape;
 attribute float boneRow;
 attribute float bodyOpacity;
 varying float vBodyOpacity;
@@ -300,9 +304,15 @@ mat4 boneAt(float bone) {
 }`,
       )
       .replace(
+        "#include <beginnormal_vertex>",
+        `#include <beginnormal_vertex>
+objectNormal = skinBind.z * (mat3(boneAt(skinBind.x)) * objectNormal)
+  + (1.0 - skinBind.z) * (mat3(boneAt(skinBind.y)) * objectNormal);`,
+      )
+      .replace(
         "#include <begin_vertex>",
         `vBodyOpacity = bodyOpacity;
-vec4 restPosition = vec4(position, 1.0);
+vec4 restPosition = vec4(position + bodyOffset * bodyShape.x + faceOffset * bodyShape.y, 1.0);
 vec3 transformed = skinBind.z * (boneAt(skinBind.x) * restPosition).xyz
   + (1.0 - skinBind.z) * (boneAt(skinBind.y) * restPosition).xyz;`,
       );
@@ -331,6 +341,7 @@ export class CharacterBatch {
   private boneData!: Float32Array;
   rig!: CharacterRig;
   private rows = 0;
+  private readonly textures = new Set<THREE.Texture>();
   private constructor(
     private readonly scene: THREE.Scene,
     readonly infected: boolean,
@@ -371,25 +382,42 @@ export class CharacterBatch {
           skin[i * 3 + 2] = bind.getZ(i);
         }
         const skinBind = new THREE.BufferAttribute(skin, 3);
-        const name = (child.material as THREE.MeshStandardMaterial).name;
+        const authored = child.material as THREE.MeshStandardMaterial;
+        const name = authored.name;
+        for (const texture of [authored.map, authored.normalMap, authored.roughnessMap, authored.metalnessMap]) {
+          if (texture) batch.textures.add(texture);
+        }
+        const family = characterMaterialFamily(name);
+        const offset = (target: string) => {
+          const index = child.morphTargetDictionary?.[target];
+          return index === undefined ? new THREE.BufferAttribute(new Float32Array(bind.count * 3), 3) : src.morphAttributes.position[index];
+        };
+        const bodyOffset = offset("body");
+        const faceOffset = offset("face");
         const mat = skinned(
           new THREE.MeshStandardMaterial({
             name,
             color: 0xffffff,
             vertexColors: true,
+            map: authored.map,
+            normalMap: authored.normalMap,
+            normalScale: authored.normalScale.clone(),
+            roughnessMap: authored.roughnessMap,
+            metalnessMap: authored.metalnessMap,
             // Keep cloth matte while skin and worn metal catch broad highlights.
-            roughness:
-              name === "skin"
+            roughness: authored.map
+              ? authored.roughness
+              : name === "skin"
                 ? 0.68
-                : name === "eyes"
+                : ["eyes", "eye_surface"].includes(name)
                   ? 0.38
                   : ["pistol", "rifle", "crowbar"].includes(name)
                     ? 0.48
                     : name === "detail"
                       ? 0.8
                       : 0.94,
-            metalness: ["pistol", "rifle", "crowbar"].includes(name) ? 0.35 : 0,
-            flatShading: true,
+            metalness: authored.map ? authored.metalness : ["pistol", "rifle", "crowbar"].includes(name) ? 0.35 : 0,
+            flatShading: !src.hasAttribute("normal") || ["detail", "crowbar", "pistol", "rifle"].includes(name),
             side: infected && name === "cloth" ? THREE.DoubleSide : THREE.FrontSide,
             emissive: name === "eyes" ? 0x9bba52 : 0,
             emissiveIntensity: name === "eyes" ? 0.65 : 0,
@@ -401,8 +429,12 @@ export class CharacterBatch {
           // Each mesh has its own geometry for its own row indices; the vertex data is shared.
           const geo = new THREE.BufferGeometry();
           geo.setAttribute("position", src.getAttribute("position"));
+          if (src.hasAttribute("normal")) geo.setAttribute("normal", src.getAttribute("normal"));
+          if (src.hasAttribute("uv")) geo.setAttribute("uv", src.getAttribute("uv"));
           if (src.getAttribute("color")) geo.setAttribute("color", src.getAttribute("color"));
           geo.setAttribute("skinBind", skinBind);
+          geo.setAttribute("bodyOffset", bodyOffset);
+          geo.setAttribute("faceOffset", faceOffset);
           if (src.index) geo.setIndex(src.index);
           const rows = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1);
           rows.setUsage(THREE.DynamicDrawUsage);
@@ -410,13 +442,16 @@ export class CharacterBatch {
           const opacity = new THREE.InstancedBufferAttribute(new Float32Array(capacity).fill(1), 1);
           opacity.setUsage(THREE.DynamicDrawUsage);
           geo.setAttribute("bodyOpacity", opacity);
+          const shape = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 2), 2);
+          shape.setUsage(THREE.DynamicDrawUsage);
+          geo.setAttribute("bodyShape", shape);
           const mesh = new THREE.InstancedMesh(geo, mat, capacity);
           mesh.name = name;
           mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
           mesh.castShadow = mesh.receiveShadow = true;
           mesh.customDepthMaterial = depth;
           mesh.frustumCulled = false;
-          if (TINTED.has(name)) mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
+          if (TINTED.has(family)) mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
           mesh.count = 0;
           batch.meshes.push(mesh);
           return mesh;
@@ -473,6 +508,7 @@ export class CharacterBatch {
     const s = e.survivor;
     const weapon: WeaponId = s && (s.ammo > 0 || motion.firing) ? s.weapon : "crowbar";
     const palette = survivorPalette(e.id);
+    const appearance = characterAppearance(e.id);
     skinTint.setHex(s ? palette.skin : INFECTED[e.infected!.kind].color);
     // The kind's colour is game information, but straight from the table it is a neon
     // green walker and an orange runner. Most of the way to a corpse's pallor, the
@@ -488,6 +524,8 @@ export class CharacterBatch {
     if (danger && this.infected) skinTint.lerp(dangerTint, 0.5);
     for (const part of this.parts) {
       const { name } = part;
+      if (!appearancePartVisible(name, appearance)) continue;
+      const family = characterMaterialFamily(name);
       if (name === "eyes" && motion.weights[CHARACTER_POSES.indexOf("fallen")] > 0.1) continue;
       if ((name === "crowbar" || name === "pistol" || name === "rifle") && name !== weapon) continue;
       const mesh = mirror ? part.mirrored! : part.mesh;
@@ -495,9 +533,10 @@ export class CharacterBatch {
       if (at >= mesh.instanceMatrix.count) continue;
       mesh.setMatrixAt(at, mirror ? mirroredMatrix : matrix);
       if (mesh.instanceColor)
-        mesh.setColorAt(at, name === "skin" ? skinTint : name === "pants" ? pantsTint : name === "hair" ? hairTint : clothTint);
+        mesh.setColorAt(at, family === "skin" ? skinTint : family === "pants" ? pantsTint : family === "hair" ? hairTint : clothTint);
       (mesh.geometry.getAttribute("boneRow") as THREE.InstancedBufferAttribute).setX(at, row);
       (mesh.geometry.getAttribute("bodyOpacity") as THREE.InstancedBufferAttribute).setX(at, opacity);
+      (mesh.geometry.getAttribute("bodyShape") as THREE.InstancedBufferAttribute).setXY(at, appearance.body, appearance.face);
       mesh.count++;
     }
   }
@@ -513,6 +552,7 @@ export class CharacterBatch {
         mesh.instanceColor,
         mesh.geometry.getAttribute("boneRow") as THREE.InstancedBufferAttribute,
         mesh.geometry.getAttribute("bodyOpacity") as THREE.InstancedBufferAttribute,
+        mesh.geometry.getAttribute("bodyShape") as THREE.InstancedBufferAttribute,
       ]) {
         if (!a) continue;
         a.clearUpdateRanges();
@@ -532,5 +572,12 @@ export class CharacterBatch {
       mesh.dispose();
     }
     this.bones?.dispose();
+    const images = new Set<ImageBitmap>();
+    for (const texture of this.textures) {
+      if (typeof ImageBitmap !== "undefined" && texture.image instanceof ImageBitmap) images.add(texture.image);
+      texture.dispose();
+    }
+    for (const image of images) image.close();
+    this.textures.clear();
   }
 }

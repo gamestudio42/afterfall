@@ -272,16 +272,16 @@
       "name": "survivors_walker",
       "file": "survivors/walker.glb",
       "kind": "glb",
-      "bytes": 102616,
-      "sha256": "6d31f72e6ee2756ae01f9e9ec7f3db79cf98252d15f2f966594555b112d5234e",
+      "bytes": 130184,
+      "sha256": "8fbaf95371a8853165dd95fa5e60f692c5faa73e30d8809c1e0f6261489bdf06",
       "generator": "tools/blender/survivors.py"
     },
     {
       "name": "infected_infected",
       "file": "infected/infected.glb",
       "kind": "glb",
-      "bytes": 91268,
-      "sha256": "d9cc60c7830600a88359a1672a1ffa8fedc7db8ba7515ac58ed714a7a90061bc",
+      "bytes": 104636,
+      "sha256": "09879f9fc6e69b64b5acb3ef8a7f58379a7f798044485768ab892d5b95e12cc0",
       "generator": "tools/blender/infected.py"
     },
     {
@@ -593,6 +593,22 @@
       "bytes": 19872,
       "sha256": "919d19c137ed1c710a2dd08733ce7eb9110a4ae15b0a928a8726f06ec85b4bc5",
       "generator": "tools/blender/props.py"
+    },
+    {
+      "name": "reference_walker",
+      "file": "reference/walker.glb",
+      "kind": "glb",
+      "bytes": 469996,
+      "sha256": "052ed96f54b069acec0437cfb592b6c094facbb96846f0197ee355e992a5f609",
+      "generator": "tools/blender/character_reference.py"
+    },
+    {
+      "name": "reference_infected",
+      "file": "reference/infected.glb",
+      "kind": "glb",
+      "bytes": 394836,
+      "sha256": "8b7e29a5fd8ca04d4f57e2b706b0e1c52c034c59b6c6ce0098861e5e8fb2a527",
+      "generator": "tools/blender/character_reference.py"
     }
   ]
 }

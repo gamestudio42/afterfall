@@ -268,3 +268,63 @@ Inspection panels use a matching identity card, recessed skills, stronger sectio
 hierarchy, warm headings and clearer action rows. Existing labels, commands and
 portrait-layout collapse/scroll behavior remain in place. Reduced-motion settings
 suppress meter transitions, and expandable summaries have keyboard focus indicators.
+
+## Character shape and hairstyle variety
+
+`appearance.ts` derives independent compact/neutral/broad body and facial profiles
+from the saved entity ID. Survivors also select one of three authored hairstyles:
+a close crop, a side-swept fringe or tied hair. World batches and portraits use the
+same choices and palette; loading, selection and death do not reroll appearance.
+These are visual profiles, with no new save fields or simulation random draws.
+
+`tools/blender/characters.py` exports signed `body` and `face` shape offsets after
+the bone-binding target. The world shader applies them before skinning, including
+the shadow pass. The portrait applies the same offsets to a temporary geometry
+clone, disposed with the offscreen scene. Older models without these targets get
+zero offsets and can retain their single `hair` part.
+
+The volume field changes torso and limb thickness while keeping joints, hands,
+feet and weapon geometry fixed. Facial offsets carry the eyes, brows and hair with
+the jaw and cheeks. Backpack and bedroll keep their size: shrinking them caused
+the thinner fallen profile to float above its intended ground support. All nine
+body/face combinations are checked against the shipped meshes through 21 fall
+positions. The 49-pose bank and locomotion distances remain unchanged.
+
+The survivor model is 130,184 bytes and the infected model 104,636 bytes, a combined
+increase of 40,936 bytes. Survivor material parts increase from eight to ten; only
+the selected hair part draws each person, adding at most two populated batches
+per render pass. Infected retain their existing six material parts and mirrored
+twins. No texture files or per-person world meshes are added. This is a batch/payload
+budget check, not a hardware frame-time measurement.
+
+`character-variety.spec.ts` checks compacted instance attributes, one hairstyle per
+person, and exact portrait restoration after saving/loading nine survivors. It
+also captures the group and portraits for visual review. Recognition during a
+human playtest and performance on a representative GPU remain to be evaluated.
+
+## Grounded character direction study
+
+The 2026-12-08 direction review rejected the wooden, component-like facial style.
+A separate survivor/walker pair, documented in `docs/art/character-reference`, tests continuous
+anatomical head geometry adapted from CC0 MakeHuman data, restrained features,
+layered field clothing, fitted equipment, local vertex wear and smooth surfaces. It includes an editable neutral Blender scene and generated GLBs; see
+that directory's README for reproduction and the current limitations.
+
+The character loader retains authored normals when present and rotates them with
+the skinning bones. Skin, cloth, trousers, hair and leather use smooth shading;
+metal fittings and weapons keep flat faces. Existing models without normals retain their
+flat shading. This support is shared by the live batches and portrait materials.
+The loader also keeps embedded albedo/normal maps and UVs, and disposes their GPU
+textures and decoded bitmaps with the batch. The reference uses a 512 px neutral
+skin map and two 128 px fabric maps; no runtime downloads or new dependencies.
+Source provenance and CC0 license are recorded under `tools/blender/vendor/makehuman`.
+
+The study is playable through `?characters=reference` on the normal game URL,
+loading the bounded GLBs under `apps/web/public/art/reference`. These files are
+included in builds and the asset manifest; normal sessions only fetch the current
+cast. The preview also permits an 8 m closest zoom. The URL option is not saved
+and does not change simulation rules. The latest pass refines shoulders, hands,
+clothing thickness, backpack fit and carried-arm posture. A furnished street
+fixture verifies real walking/running/combat, day/night views and save/reload.
+The default cast remains current until this playable pair is reviewed. Broader
+rollout and real GPU/horde performance remain open.

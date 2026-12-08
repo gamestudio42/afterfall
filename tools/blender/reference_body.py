@@ -215,7 +215,7 @@ def add_anatomy(body, infected):
         )
 
 
-def vest(body):
+def vest(body, utility=False):
     """Open cloth shell with continuous lapels, a sewn hem and actual edge thickness."""
     rings = [
         (0.94, 0.188, 0.145, base.one("pelvis"), 0.19),
@@ -226,7 +226,14 @@ def vest(body):
         (1.43, 0.178, 0.117, base.one("chest"), 0.54),
         (1.477, 0.083, 0.080, base.one("chest"), 0.64),
     ]
-    sides = 24
+    if utility:
+        # A short, squared work vest, without the field pack's collar and lapels.
+        rings = [
+            (z, rx * 1.025, ry * 1.035, bind, gap * 0.55)
+            for z, rx, ry, bind, gap in rings
+            if z > 1.0
+        ]
+    sides = 20
     verts = []
     binds = []
     faces = []

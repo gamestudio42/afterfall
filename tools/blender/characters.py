@@ -878,10 +878,10 @@ def pose_for(infected, name):
 def pose_bones(infected, name, body, pose_builder=pose_for):
     bones = solve(pose_builder(infected, name))
     if name == "fallen":
-        # Fall back and slightly to one side, then seat the actual skinned mesh on the floor.
+        # Fall in the authored direction, then seat the actual skinned mesh on the floor.
         # Keeping this in the authoring pipeline gives preview and runtime the same pose.
         pivot = bones["pelvis"][0]
-        rotation = ry(rad(12 if infected else -10)) @ rx(rad(-88))
+        rotation = ry(rad(12 if infected else -10)) @ rx(rad(getattr(body, "fall_pitch", -88)))
         bones = {n: (pivot + rotation @ (o - pivot), rotation @ r) for n, (o, r) in bones.items()}
     if name in ("buckle", "fallen"):
         floor = min(v.z for v in body.posed(bones))
@@ -991,7 +991,7 @@ def appearance_offsets(body):
 
 
 def generate(infected, out_dir, body_builder=build_body, smooth_normals=False, finish_object=None, textured=False,
-             pose_builder=pose_for, generator=None):
+             pose_builder=pose_for, generator=None, shape_builder=appearance_offsets, finalize_asset=None):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(out_dir, exist_ok=True)
     body = body_builder(infected)
@@ -1011,7 +1011,7 @@ def generate(infected, out_dir, body_builder=build_body, smooth_normals=False, f
         (a, wa), (b, _) = (bind[0], bind[1]) if len(bind) > 1 else (bind[0], bind[0])
         assert len(bind) <= 2 and abs(sum(w for _, w in bind) - 1) < 1e-6, bind
         vertex.co = v + Vector((index[a], -wa, index[b]))
-    for name, offsets in appearance_offsets(body).items():
+    for name, offsets in shape_builder(body).items():
         key = ob.shape_key_add(name=name)
         for vertex, v, delta in zip(key.data, vertices, offsets):
             vertex.co = v + delta
@@ -1051,6 +1051,8 @@ def generate(infected, out_dir, body_builder=build_body, smooth_normals=False, f
         export_cameras=False,
         export_lights=False,
     )
+    if finalize_asset:
+        finalize_asset(path)
     size = os.path.getsize(path)
     assert size <= 512 * 1024, f"Character exceeds asset budget: {size}"
     tris = sum(len(f) - 2 for f in faces)

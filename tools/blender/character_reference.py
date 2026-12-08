@@ -7,6 +7,7 @@ Clothing, gear, wear, retargeting and export are authored here for this game.
 import math
 import json
 import hashlib
+import struct
 from pathlib import Path
 
 import bpy
@@ -116,28 +117,45 @@ def add_head(body, infected):
         front = base.smooth((-v.y - 0.015) / 0.08)
         return 1.66 + 0.092 * front + 0.004 * math.sin(v.x * 45)
 
-    hair_faces = [
-        tuple(poly.vertices)
-        for poly in mesh.polygons
-        if all(verts[i].z > hairline(verts[i]) for i in poly.vertices)
-    ]
-    hair_used = sorted({i for face in hair_faces for i in face})
-    hair_index = {v: i for i, v in enumerate(hair_used)}
-    hair = []
-    for i in hair_used:
-        v = verts[i].copy()
-        v += mesh.vertices[i].normal * 0.006
-        crown = base.smooth((v.z - 1.75) / 0.065)
-        v.z += 0.013 * crown
-        v.x += 0.009 * crown
-        hair.append(v)
-    body.add(
-        hair,
-        [base.one("head")] * len(hair),
-        [tuple(hair_index[i] for i in f) for f in hair_faces],
-        "hair",
-        (0.68, 0.65, 0.6),
-    )
+    for style in ("hair",) if infected else ("hair_crop", "hair_swept", "hair_tied"):
+        hair_faces = [
+            tuple(poly.vertices)
+            for poly in mesh.polygons
+            if all(verts[i].z > hairline(verts[i]) for i in poly.vertices)
+        ]
+        hair_used = sorted({i for face in hair_faces for i in face})
+        hair_index = {v: i for i, v in enumerate(hair_used)}
+        hair = []
+        for i in hair_used:
+            v = verts[i].copy()
+            v += mesh.vertices[i].normal * (0.003 if style == "hair_crop" else 0.006)
+            crown = base.smooth((v.z - 1.75) / 0.065)
+            if style in ("hair", "hair_swept"):
+                v.z += 0.020 * crown
+                v.x += 0.015 * crown
+            elif style == "hair_tied":
+                v.y += 0.012 * crown
+            hair.append(v)
+        body.add(
+            hair,
+            [base.one("head")] * len(hair),
+            [tuple(hair_index[i] for i in f) for f in hair_faces],
+            style,
+            (0.68, 0.65, 0.6),
+        )
+        if style == "hair_tied":
+            body.loft(
+                [
+                    (Vector((0, 0.060, 1.72)), 0.030, 0.035, base.one("head")),
+                    (Vector((0, 0.095, 1.72)), 0.042, 0.041, base.one("head")),
+                    (Vector((0, 0.120, 1.72)), 0.032, 0.031, base.one("head")),
+                    (Vector((0, 0.132, 1.72)), 0.012, 0.014, base.one("head")),
+                ],
+                style,
+                (0.59, 0.56, 0.51),
+                sides=10,
+                axis="y",
+            )
     for side in (-1, 1):
         body.loft(
             [
@@ -212,6 +230,7 @@ def pouch(
     bind,
     material="detail",
     color=(0.32, 0.27, 0.19),
+    sides=8,
 ):
     body.loft(
         [
@@ -222,15 +241,151 @@ def pouch(
         ],
         material,
         color,
-        sides=12,
+        sides=sides,
         square=2.7,
     )
+
+
+def material_family(name):
+    if name.startswith("outfit_"):
+        return name.split("_")[2]
+    return "hair" if name.startswith("hair_") else name
+
+
+def label_outfit(body, start, outfit):
+    for i in range(start, len(body.materials)):
+        body.materials[i] = f"outfit_{outfit}_{body.materials[i]}"
+
+
+def add_light_outfit(body):
+    """A soft shoulder bag and rolled hood keep the torso visibly unarmoured."""
+    start = len(body.faces)
+    chest = base.one("chest")
+    # Follow the chest contour in short sections; a straight diagonal floats above it.
+    front = [
+        (0.12, -0.062, 1.46),
+        (0.08, -0.146, 1.36),
+        (-0.01, -0.155, 1.24),
+        (-0.10, -0.142, 1.12),
+        (-0.18, -0.075, 1.02),
+    ]
+    for a, b in zip(front, front[1:]):
+        body.strip(a, b, 0.035, 0.008, chest, chest, "leather", (0.28, 0.22, 0.15))
+    shoulder_strap(body, 1)
+    bag_start = len(body.verts)
+    pouch(
+        body, -0.195, 0.080, 1.02, 0.17, 0.14, 0.24, chest, "cloth", (0.67, 0.62, 0.48)
+    )
+    pouch(
+        body,
+        -0.202,
+        -0.002,
+        1.035,
+        0.12,
+        0.025,
+        0.14,
+        chest,
+        "cloth",
+        (0.52, 0.48, 0.35),
+    )
+    body.rigid_details.update(range(bag_start, len(body.verts)))
+    body.loft(
+        [
+            (Vector((0, 0.025, 1.45)), 0.113, 0.09, chest),
+            (Vector((0, 0.026, 1.48)), 0.104, 0.086, chest),
+            (Vector((0, 0.020, 1.51)), 0.071, 0.065, base.two("chest", "neck")),
+        ],
+        "cloth",
+        (0.50, 0.55, 0.53),
+        sides=16,
+        caps=(False, False),
+    )
+    label_outfit(body, start, "scout")
+
+
+def add_utility_outfit(body):
+    """Short work vest, broad patch pockets and a belt roll; no field backpack."""
+    start = len(body.faces)
+    chest, pelvis = base.one("chest"), base.one("pelvis")
+    vest(body, utility=True)
+    for side in (-1, 1):
+        pouch(
+            body,
+            side * 0.12,
+            -0.15,
+            1.18,
+            0.14,
+            0.034,
+            0.18,
+            base.two("spine", "chest"),
+            "cloth",
+            (0.52, 0.57, 0.58),
+        )
+        body.strip(
+            (side * 0.06, -0.168, 1.265),
+            (side * 0.18, -0.108, 1.265),
+            0.013,
+            0.006,
+            chest,
+            chest,
+            "leather",
+            (0.26, 0.23, 0.19),
+        )
+    gear_start = len(body.verts)
+    pouch(
+        body, 0.18, 0.06, 0.98, 0.12, 0.13, 0.20, pelvis, "leather", (0.33, 0.24, 0.15)
+    )
+    pouch(
+        body, -0.16, 0.13, 0.98, 0.16, 0.10, 0.19, pelvis, "cloth", (0.45, 0.44, 0.32)
+    )
+    body.loft(
+        [
+            (Vector((-0.125, 0.19, 1.00)), 0.046, 0.046, pelvis),
+            (Vector((0.125, 0.19, 1.00)), 0.046, 0.046, pelvis),
+        ],
+        "leather",
+        (0.28, 0.21, 0.14),
+        sides=10,
+        axis="x",
+    )
+    body.rigid_details.update(range(gear_start, len(body.verts)))
+    label_outfit(body, start, "utility")
+
+
+def infected_shapes(body):
+    """Signed runner/walker/brute anatomy, centred on the existing joints."""
+    shapes = base.appearance_offsets(body)
+    offsets = []
+    for v, bind in zip(body.verts, body.binds):
+        names = [name for name, _ in bind]
+        d = Vector((0, 0, 0))
+        if all(n in ("pelvis", "spine", "chest", "neck") for n in names):
+            upper = base.smooth((v.z - 1.05) / 0.30)
+            d = Vector((v.x * (0.08 + 0.24 * upper), v.y * (0.08 + 0.27 * upper), 0))
+        elif any(n.startswith(("upper", "fore", "hand")) for n in names):
+            side = -1 if any(n.endswith("L") for n in names) else 1
+            # Heavy forearms and knuckles versus the runner's sinewy grasp.
+            d = Vector(((v.x - side * base.SHOULDER_W) * 0.40, v.y * 0.36, 0))
+            # Carry the sleeve root with the chest's width. Shrinking only its
+            # radius leaves the runner's shoulder detached from the torso.
+            d.x += side * 0.058 * base.smooth((v.z - 1.19) / 0.21)
+        elif any(n.startswith("thigh") for n in names):
+            side = -1 if any(n.endswith("L") for n in names) else 1
+            amount = 0.12 * base.smooth((v.z - 0.55) / 0.25)
+            d = Vector(((v.x - side * base.HIP_W) * amount, v.y * amount, 0))
+        elif names == ["head"]:
+            jaw = 1 - base.smooth((v.z - 1.60) / 0.12)
+            d = Vector((v.x * 0.16 * jaw, v.y * 0.09 * jaw, 0))
+        offsets.append(d)
+    shapes["kind"] = offsets
+    return shapes
 
 
 def add_outfit(body, infected):
     V = Vector
     chest, pelvis = base.one("chest"), base.one("pelvis")
     if not infected:
+        field_start = len(body.faces)
         vest(body)
         for side in (-1, 1):
             pouch(
@@ -320,6 +475,9 @@ def add_outfit(body, infected):
             "lining",
             (0.13, 0.15, 0.10),
         )
+        label_outfit(body, field_start, "field")
+        add_light_outfit(body)
+        add_utility_outfit(body)
     # Cargo pockets, reinforced knees, rolled sleeves, boot lacing and a belt.
     for side, n in ((-1, "L"), (1, "R")):
         th, sh, fo = base.one("thigh" + n), base.one("shin" + n), base.one("fore" + n)
@@ -389,6 +547,10 @@ def add_outfit(body, infected):
 
 def build_reference(infected):
     b = base.build_body(infected)
+    if not infected:
+        # Land on the front, where every wardrobe shares the same contact surface.
+        # Fitting a back-first pose to the field pack left the packless scout afloat.
+        b.fall_pitch = 88
     # Keep the proven soles and weapon grips; rebuild all clothed anatomy above.
     keep = [
         i
@@ -462,7 +624,9 @@ def finish_reference(ob, infected, body):
     mesh = ob.data
     uv = mesh.uv_layers.new(name="UVMap")
     for poly in mesh.polygons:
-        material = mesh.materials[poly.material_index].name.split(".")[0]
+        material = material_family(
+            mesh.materials[poly.material_index].name.split(".")[0]
+        )
         authored = body.uvs.get(poly.index)
         for loop in poly.loop_indices:
             v = mesh.vertices[mesh.loops[loop].vertex_index].co
@@ -479,7 +643,7 @@ def finish_reference(ob, infected, body):
             uv.data[loop].uv = coord
     skin, fabric, normal = textures()
     for mat in mesh.materials:
-        name = mat.name.split(".")[0]
+        name = material_family(mat.name.split(".")[0])
         nodes, links = mat.node_tree.nodes, mat.node_tree.links
         bsdf = nodes.get("Principled BSDF")
         bsdf.inputs["Roughness"].default_value = (
@@ -513,7 +677,7 @@ def finish_reference(ob, infected, body):
     # Local material wear is smooth vertex paint, never random triangle colours.
     colors = mesh.color_attributes["Color"]
     for poly in mesh.polygons:
-        m = mesh.materials[poly.material_index].name.split(".")[0]
+        m = material_family(mesh.materials[poly.material_index].name.split(".")[0])
         for loop in poly.loop_indices:
             v = mesh.vertices[mesh.loops[loop].vertex_index].co
             c = colors.data[loop].color
@@ -546,6 +710,68 @@ def reference_pose(infected, name):
     return pose
 
 
+def externalize_textures(filename):
+    """Share the three maps between GLBs; keep their geometry in a single binary buffer."""
+    path = Path(filename)
+    raw = path.read_bytes()
+    json_length = struct.unpack_from("<I", raw, 12)[0]
+    data = json.loads(raw[20 : 20 + json_length])
+    binary = raw[28 + json_length :]
+    assert len(data["buffers"]) == 1
+    names = {
+        "skin": "skin.png",
+        "Neutral skin detail": "skin.png",
+        "Worn fabric": "fabric.png",
+        "Fabric weave normal": "fabric-normal.png",
+    }
+    image_views = set()
+    for image in data["images"]:
+        index = image.pop("bufferView")
+        view = data["bufferViews"][index]
+        offset = view.get("byteOffset", 0)
+        png = binary[offset : offset + view["byteLength"]]
+        assert png[:8] == b"\x89PNG\r\n\x1a\n"
+        image["uri"] = names[image["name"]]
+        (path.parent / image["uri"]).write_bytes(png)
+        image_views.add(index)
+    packed, views, remap = bytearray(), [], {}
+    for i, view in enumerate(data["bufferViews"]):
+        if i in image_views:
+            continue
+        while len(packed) % 4:
+            packed.append(0)
+        start = view.get("byteOffset", 0)
+        remap[i] = len(views)
+        views.append({**view, "byteOffset": len(packed)})
+        packed.extend(binary[start : start + view["byteLength"]])
+
+    def reindex(value):
+        if isinstance(value, dict):
+            for k, v in value.items():
+                if k == "bufferView":
+                    value[k] = remap[v]
+                else:
+                    reindex(v)
+        elif isinstance(value, list):
+            for v in value:
+                reindex(v)
+
+    reindex(data)
+    data["bufferViews"] = views
+    data["buffers"][0]["byteLength"] = len(packed)
+    while len(packed) % 4:
+        packed.append(0)
+    encoded = json.dumps(data, separators=(",", ":")).encode()
+    encoded += b" " * (-len(encoded) % 4)
+    path.write_bytes(
+        struct.pack("<4sII", b"glTF", 2, 28 + len(encoded) + len(packed))
+        + struct.pack("<I4s", len(encoded), b"JSON")
+        + encoded
+        + struct.pack("<I4s", len(packed), b"BIN\0")
+        + packed
+    )
+
+
 def generate_reference():
     OUT.mkdir(parents=True, exist_ok=True)
     for infected in (False, True):
@@ -558,16 +784,33 @@ def generate_reference():
             textured=True,
             pose_builder=reference_pose,
             generator="tools/blender/character_reference.py",
+            shape_builder=infected_shapes if infected else base.appearance_offsets,
+            finalize_asset=externalize_textures,
         )
     manifest_path = ROOT / "apps/web/public/art/manifest.json"
     manifest = json.loads(manifest_path.read_text())
-    for name in ("walker", "infected"):
-        path = OUT / (name + ".glb")
+    for filename in (
+        "walker.glb",
+        "infected.glb",
+        "skin.png",
+        "fabric.png",
+        "fabric-normal.png",
+    ):
+        path = OUT / filename
         relative = "reference/" + path.name
         entry = next((a for a in manifest["assets"] if a["file"] == relative), None)
         if entry is None:
-            entry = {"name": "reference_" + name, "file": relative, "kind": "glb"}
+            entry = {
+                "name": "reference_" + path.stem,
+                "file": relative,
+                "kind": path.suffix[1:],
+            }
             manifest["assets"].append(entry)
+        if path.suffix == ".png":
+            entry.update(
+                width=struct.unpack_from(">I", path.read_bytes(), 16)[0],
+                height=struct.unpack_from(">I", path.read_bytes(), 20)[0],
+            )
         entry.update(
             bytes=path.stat().st_size,
             sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
@@ -575,16 +818,34 @@ def generate_reference():
         )
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for infected, x in ((False, -0.65), (True, 0.65)):
-        body = build_reference(infected)
-        ob = base.make_object(
-            "Infected study" if infected else "Survivor study",
-            body.verts,
-            body.faces,
-            body.materials,
-            body.colors,
-        )
-        finish_reference(ob, infected, body)
-        ob.location.x = x
-        ob["authoring_source"] = "tools/blender/character_reference.py"
+    for infected in (False, True):
+        for i, outfit in enumerate(("field", "scout", "utility")):
+            body = build_reference(infected)
+            hair = ("hair_crop", "hair_swept", "hair_tied")[i]
+            keep = [
+                j
+                for j, m in enumerate(body.materials)
+                if (not m.startswith("outfit_") or m.startswith(f"outfit_{outfit}_"))
+                and (not m.startswith("hair_") or m == hair)
+            ]
+            body.faces = [body.faces[j] for j in keep]
+            body.materials = [body.materials[j] for j in keep]
+            body.colors = [body.colors[j] for j in keep]
+            body.uvs = {
+                j: body.uvs[old] for j, old in enumerate(keep) if old in body.uvs
+            }
+            if infected:
+                offsets = infected_shapes(body)["kind"]
+                body.verts = [v + d * (i - 1) for v, d in zip(body.verts, offsets)]
+            ob = base.make_object(
+                ("Runner", "Walker", "Brute")[i] if infected else outfit.title(),
+                body.verts,
+                body.faces,
+                body.materials,
+                body.colors,
+            )
+            finish_reference(ob, infected, body)
+            ob.location.x = (i - 1) * 1.3
+            ob.location.y = 2.0 if infected else 0
+            ob["authoring_source"] = "tools/blender/character_reference.py"
     bpy.ops.wm.save_as_mainfile(filepath=str(STUDY / "pair.blend"))

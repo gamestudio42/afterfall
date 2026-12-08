@@ -1,11 +1,13 @@
 import type * as THREE from "three";
 
 export const HAIR_STYLES = ["hair_crop", "hair_swept", "hair_tied"] as const;
+export const OUTFITS = ["field", "scout", "utility"] as const;
 export interface CharacterAppearance {
   /** Authored volume and facial offsets; skeleton lengths stay unchanged. */
   body: number;
   face: number;
   hair: (typeof HAIR_STYLES)[number];
+  outfit: (typeof OUTFITS)[number];
 }
 
 function variant(id: number, salt: number): number {
@@ -16,15 +18,21 @@ function variant(id: number, salt: number): number {
 
 /** Saved entity IDs keep a person's appearance through selection, loading and death. */
 export function characterAppearance(id: number): CharacterAppearance {
-  return { body: variant(id, 17), face: variant(id, 53), hair: HAIR_STYLES[id % HAIR_STYLES.length] };
+  return { body: variant(id, 17), face: variant(id, 53), hair: HAIR_STYLES[id % HAIR_STYLES.length], outfit: OUTFITS[variant(id, 97) + 1] };
 }
 
 export function appearancePartVisible(name: string, appearance: CharacterAppearance): boolean {
-  return !name.startsWith("hair_") || name === appearance.hair;
+  if (name.startsWith("hair_")) return name === appearance.hair;
+  return !name.startsWith("outfit_") || name.startsWith(`outfit_${appearance.outfit}_`);
 }
 
 export function characterMaterialFamily(name: string): string {
-  return name.startsWith("hair_") ? "hair" : name;
+  return name.startsWith("hair_") ? "hair" : name.startsWith("outfit_") ? name.split("_")[2] : name;
+}
+
+/** Authored anatomy varies by threat; joint locations and gameplay sizes stay fixed. */
+export function infectedShape(kind: string | undefined): number {
+  return kind === "brute" ? 1 : kind === "runner" ? -1 : 0;
 }
 
 /** The portrait uses the same authored offsets that the world shader applies before skinning. */

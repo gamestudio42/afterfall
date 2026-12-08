@@ -20,7 +20,7 @@ for (const reference of [false, true]) {
     page.on("console", (m) => {
       if (m.type() === "error" && /THREE|WebGL|shader/i.test(m.text())) errors.push(m.text());
     });
-    await page.goto(reference ? "/?characters=reference" : "/");
+    await page.goto(reference ? "/?characters=reference" : "/?characters=current");
     await page.getByTestId("new-game").click();
     await page.getByTestId("seed").fill("4242");
     await page.getByTestId("start").click();

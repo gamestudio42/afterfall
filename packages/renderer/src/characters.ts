@@ -3,7 +3,9 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { INFECTED, WEAPONS, type WeaponId } from "@afterfall/content";
 import type { Entity } from "@afterfall/core";
 import { BONE_FLOATS, CharacterRig, type RigData } from "./rig";
-import { appearancePartVisible, characterAppearance, characterMaterialFamily } from "./appearance";
+import { appearancePartVisible, characterAppearance, characterMaterialFamily, infectedShape } from "./appearance";
+
+import { distantCharacterIndex } from "./characterLod";
 
 export const WALK_KEYS = 16;
 export const RUN_KEYS = 24;
@@ -289,7 +291,8 @@ uniform highp sampler2D boneTex;
 attribute vec3 skinBind;
 attribute vec3 bodyOffset;
 attribute vec3 faceOffset;
-attribute vec2 bodyShape;
+attribute vec3 kindOffset;
+attribute vec3 bodyShape;
 attribute float boneRow;
 attribute float bodyOpacity;
 varying float vBodyOpacity;
@@ -312,7 +315,7 @@ objectNormal = skinBind.z * (mat3(boneAt(skinBind.x)) * objectNormal)
       .replace(
         "#include <begin_vertex>",
         `vBodyOpacity = bodyOpacity;
-vec4 restPosition = vec4(position + bodyOffset * bodyShape.x + faceOffset * bodyShape.y, 1.0);
+vec4 restPosition = vec4(position + bodyOffset * bodyShape.x + faceOffset * bodyShape.y + kindOffset * bodyShape.z, 1.0);
 vec3 transformed = skinBind.z * (boneAt(skinBind.x) * restPosition).xyz
   + (1.0 - skinBind.z) * (boneAt(skinBind.y) * restPosition).xyz;`,
       );
@@ -341,6 +344,8 @@ export class CharacterBatch {
   private boneData!: Float32Array;
   rig!: CharacterRig;
   private rows = 0;
+  private distant = false;
+  private readonly detailIndices = new Map<THREE.InstancedMesh, { near: THREE.BufferGeometry; far: THREE.BufferGeometry }>();
   private readonly textures = new Set<THREE.Texture>();
   private constructor(
     private readonly scene: THREE.Scene,
@@ -394,6 +399,7 @@ export class CharacterBatch {
         };
         const bodyOffset = offset("body");
         const faceOffset = offset("face");
+        const kindOffset = offset("kind");
         const mat = skinned(
           new THREE.MeshStandardMaterial({
             name,
@@ -435,6 +441,7 @@ export class CharacterBatch {
           geo.setAttribute("skinBind", skinBind);
           geo.setAttribute("bodyOffset", bodyOffset);
           geo.setAttribute("faceOffset", faceOffset);
+          geo.setAttribute("kindOffset", kindOffset);
           if (src.index) geo.setIndex(src.index);
           const rows = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1);
           rows.setUsage(THREE.DynamicDrawUsage);
@@ -442,10 +449,16 @@ export class CharacterBatch {
           const opacity = new THREE.InstancedBufferAttribute(new Float32Array(capacity).fill(1), 1);
           opacity.setUsage(THREE.DynamicDrawUsage);
           geo.setAttribute("bodyOpacity", opacity);
-          const shape = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 2), 2);
+          // Packing all three shape weights keeps a textured, tinted instance at
+          // WebGL2's minimum 16 vertex attributes, including its four matrix columns.
+          const shape = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
           shape.setUsage(THREE.DynamicDrawUsage);
           geo.setAttribute("bodyShape", shape);
           const mesh = new THREE.InstancedMesh(geo, mat, capacity);
+          const far = new THREE.BufferGeometry();
+          for (const [key, attribute] of Object.entries(geo.attributes)) far.setAttribute(key, attribute);
+          far.setIndex(distantCharacterIndex(geo));
+          batch.detailIndices.set(mesh, { near: geo, far });
           mesh.name = name;
           mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
           mesh.castShadow = mesh.receiveShadow = true;
@@ -474,7 +487,7 @@ export class CharacterBatch {
           for (const mat of Array.isArray(child.material) ? child.material : [child.material]) mat.dispose();
         }
       });
-      if (!batch.parts.some((part) => part.name === "skin") || !batch.parts.some((part) => part.name === "cloth"))
+      if (!batch.parts.some((part) => part.name === "skin") || !batch.parts.some((part) => characterMaterialFamily(part.name) === "cloth"))
         throw new Error("Incomplete character");
       for (const mesh of batch.meshes) scene.add(mesh);
       return batch;
@@ -485,7 +498,18 @@ export class CharacterBatch {
     }
   }
 
-  begin(): void {
+  /** Portraits must not inherit the tactical camera's reduced topology. */
+  fullGeometry(mesh: THREE.InstancedMesh): THREE.BufferGeometry {
+    return this.detailIndices.get(mesh)?.near ?? mesh.geometry;
+  }
+
+  begin(distance = 0): void {
+    // Hysteresis avoids alternating topology while the camera settles.
+    const distant = this.distant ? distance > 55 : distance > 65;
+    if (distant !== this.distant) {
+      this.distant = distant;
+      for (const [mesh, geometry] of this.detailIndices) mesh.geometry = distant ? geometry.far : geometry.near;
+    }
     this.rows = 0;
     for (const mesh of this.meshes) mesh.count = 0;
   }
@@ -536,7 +560,12 @@ export class CharacterBatch {
         mesh.setColorAt(at, family === "skin" ? skinTint : family === "pants" ? pantsTint : family === "hair" ? hairTint : clothTint);
       (mesh.geometry.getAttribute("boneRow") as THREE.InstancedBufferAttribute).setX(at, row);
       (mesh.geometry.getAttribute("bodyOpacity") as THREE.InstancedBufferAttribute).setX(at, opacity);
-      (mesh.geometry.getAttribute("bodyShape") as THREE.InstancedBufferAttribute).setXY(at, appearance.body, appearance.face);
+      (mesh.geometry.getAttribute("bodyShape") as THREE.InstancedBufferAttribute).setXYZ(
+        at,
+        appearance.body,
+        appearance.face,
+        infectedShape(e.infected?.kind),
+      );
       mesh.count++;
     }
   }
@@ -546,6 +575,7 @@ export class CharacterBatch {
     // which is sized for a horde of six hundred.
     for (const mesh of this.meshes) {
       const n = mesh.count;
+      mesh.visible = n > 0;
       if (n === 0) continue;
       for (const a of [
         mesh.instanceMatrix,
@@ -571,6 +601,11 @@ export class CharacterBatch {
       mesh.customDepthMaterial?.dispose();
       mesh.dispose();
     }
+    for (const geometry of this.detailIndices.values()) {
+      geometry.near.dispose();
+      geometry.far.dispose();
+    }
+    this.detailIndices.clear();
     this.bones?.dispose();
     const images = new Set<ImageBitmap>();
     for (const texture of this.textures) {

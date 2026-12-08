@@ -1,5 +1,10 @@
 # Frame cost
 
+For the current character rollout decision, see **Characters v1: paired GPU and
+frame timing (2026-12-08)** below. Earlier sections retain their historical setup
+and results; CPU submission, software rasterisation and GPU timer queries are
+different measurements.
+
 Measured with `PERF_PROBE=1 pnpm test:e2e tests/e2e/perf.spec.ts`: the spec starts a
 game on seed 4242, warms up, then runs the loop with a fixed 1/60 s delta and
 reports the time split between simulation and render.
@@ -286,3 +291,220 @@ about a third less than high.
 Checked end to end in `auto`: the session fell to low by itself, the driver name was stored,
 and a second session started on low. Not measured: the discrete GPU, and how the low tier
 looks next to high (no side-by-side captures were taken).
+
+## Characters v1: paired GPU and frame timing (2026-12-08)
+
+`tests/e2e/character-horde.spec.ts` supplies a reproducible comparison between the
+current cast and the grounded roster. Seed 4242, classic city, the same HQ,
+camera, 40 survivors and 256 infected cycling walker/runner/brute, by day and at
+night. All scenery remains present. Full 1920 × 1080 drawing buffer and scene render target, pixel ratio
+one, forced high quality and post-processing on; no adaptive resolution during
+the fixed-step samples. A high-health fixture holds population constant while
+normal AI, movement, combat and presentation execute. This is a render workload,
+not a difficulty or campaign outcome experiment.
+
+After sixty warm-up frames, 180 requestAnimationFrame-paced samples measure:
+CPU wall time around the whole loop step, `EXT_disjoint_timer_query_webgl2` GPU
+time and the actual RAF interval. Results are p50/p95 milliseconds. Timer results
+are polled asynchronously; software adapters, disjoint queries and incomplete
+samples fail the probe. Thirty simulation ticks must run in the three seconds
+of fixed simulation time, ruling out a paused fixture. At lower display rates the
+fixed-step simulation runs slower than wall time; this does not measure normal
+real-time gameplay CPU demand. Vsync caps the RTX frame intervals.
+
+The measured laptop exposes both **NVIDIA GeForce RTX 4050 Laptop GPU** through
+ANGLE/OpenGL 4.5 and **Mesa Intel Graphics RPL-P** through ANGLE/OpenGL 4.6.
+Per-scene raw results, adapter strings, batch/triangle counts and drawing-buffer/scene-target
+sizes are in [horde-timings.json](art/character-reference/horde-timings.json).
+
+- **RTX 4050:** both casts hold a median 16.7 ms display interval. The new roster
+  costs about 5.5 ms GPU time; the old cast costs about 4.8 ms by day and 5.4 ms at
+  night. These short samples support 60 Hz on this adapter in this fixture.
+- **Intel RPL-P:** the current cast's median displayed interval is about 48 ms;
+  the new roster takes about 52–54 ms, or about 19 fps. Its p95 intervals are
+  82.5/91.6 ms by day/night, so this adapter also has substantial frame-time
+  variation. Neither cast meets 60 Hz at forced high quality and full resolution on this adapter.
+- **Population geometry:** the new roster submits 251,552 survivor triangles
+  in 19 populated batches and 1,391,104 infected triangles in 18 populated batches
+  per colour pass. The old cast submits 90,752/505,856 triangles in 8/12 batches.
+  These character counts include mirrored instances but exclude extra shadow passes;
+  the whole-scene draw count is separately recorded.
+
+Earlier exploratory samples reset only the canvas pixel ratio: the scene target
+could retain a startup reduction. They are superseded by these final samples,
+which explicitly resize and assert both targets at 1920 × 1080.
+
+**Decision: retain `?characters=reference` as opt-in.** The discrete GPU result
+supports the direction, but the integrated GPU's measured extra cost prevents a
+blanket default rollout. Next, measure the normal adaptive-quality path and compare reduced distant detail
+against this exact fixture. The current cast also misses the target, so character
+geometry alone cannot explain the integrated GPU cost. No billboard or new LOD
+system is introduced merely from the triangle count. Long sessions, imported
+terrain, other adapters and human readability at tactical zoom remain unmeasured.
+
+Reproduce on a desktop with a hardware driver and X11 display:
+
+```sh
+PW_GPU=hardware CHARACTER_HORDE=1 pnpm test:e2e tests/e2e/character-horde.spec.ts --workers=1
+```
+
+On this PRIME laptop, prefix with `__NV_PRIME_RENDER_OFFLOAD=1
+__GLX_VENDOR_LIBRARY_NAME=nvidia` for the RTX 4050. Without it the probe selects
+Intel. The hardware option uses a headed Chromium; normal automated tests retain
+SwiftShader and skip this optional probe. All timings include bloom, grading and
+the normal scene lighting; they are not isolated character-only GPU timings.
+
+## Tactical character detail (2026-12-08)
+
+The camera selects a clustered index beyond 65 m orbit distance, restoring full
+geometry below 55 m. Portraits always use full geometry. Colour and shadow passes
+share the chosen topology; no simulation rule changes. Empty batches skip drawing.
+
+The same 40-survivor/256-infected reference fixture now submits 476,740 character
+triangles per colour pass instead of 1,642,656 (71% fewer). Attributes are shared;
+only the additional index buffers and geometry wrappers are allocated.
+
+Final sequential comparison, 1080p/high/post enabled, after the complete test suite:
+
+- Intel full detail: frame p50 57.8/60.8 ms and GPU p50 55.30/57.84 ms (day/night).
+- Intel tactical detail: frame p50 52.7/52.3 ms and GPU p50 50.18/49.65 ms.
+  Frame p95 is 74.9/75.3 ms, versus 87.1/91.3 ms with full detail.
+- RTX 4050 tactical detail: frame p50 16.7 ms for both scenes; GPU p50 4.50/4.58 ms.
+
+The Intel displayed interval improved about 9% by day and 14% at night in this
+comparison; it still yields only about 19 fps at these forced settings. This is
+not a 71% frame-time improvement or universal performance guarantee. Short samples,
+thermal variation and the earlier probe's fixed-step limitations apply. Both Intel
+variants include empty-batch hiding, so this comparison isolates topology selection.
+The roster remains opt-in. Normal adaptive quality and world/post-processing cost
+remain the next measurements before any default rollout.
+
+[Raw samples and source hashes](art/character-reference/lod-timings.json),
+[full geometry capture](art/character-reference/horde-full.png),
+[tactical geometry capture](art/character-reference/horde-far.png).
+
+Force full detail in the existing hardware probe for reproduction:
+
+```sh
+CHARACTER_DETAIL=full PW_GPU=hardware CHARACTER_HORDE=1 pnpm test:e2e tests/e2e/character-horde.spec.ts --grep reference --workers=1
+```
+
+Omit `CHARACTER_DETAIL` for normal tactical detail. The capture now renders in the
+same JavaScript task as canvas readback; reading after asynchronous timer polling
+could otherwise save a cleared framebuffer. Timing samples precede this extra render.
+
+## Automatic quality and scene diagnosis (2026-12-08)
+
+**Measurement correction:** these initial samples did not neutralize edge-scroll
+or assert the camera target. They remain historical raw observations, but their
+framing and causal percentage/FPS claims are superseded by the corrected followup
+below. The functional resolution-floor regression and its fix remain valid.
+
+The previous ~19 fps result forced high quality and full 1080p resolution. It
+must not be presented as the normal automatic-quality experience. The optional
+`adaptive-profile.spec.ts` now exercises the actual controller frame method,
+including its resolution observer and real-time simulation, for normal startup
+and the mixed horde. It warms up for 20 seconds and samples 180 frames. Recorded
+quality/scale describe the end of the window; adaptation can continue during it.
+
+Before the fix, automatic quality reached median 16.7/16.8 ms RAF intervals
+(normal/horde), with the low tier and effects disabled at 1440x810. The governor
+reported scale 0.6, but an independent renderer clamp enforced 0.75. The clamp's
+comment incorrectly assumed the HTML HUD text was rasterized in the WebGL canvas.
+The renderer now applies the requested scale consistently to the canvas and the
+post-processing target; HTML controls remain at native size. Governor thresholds,
+quality choices and gameplay rules are unchanged.
+
+The later automatic samples reported 25.0/24.9 ms, low tier, effects off and
+1152x648. CPU timings also rose, and these runs advanced different amounts of
+real simulation time. They do not establish a causal before/after FPS gain or
+regression. Short-run host/thermal/scene variation remains a limitation.
+
+A separate fixed-quality comparison keeps the same high-health horde, camera,
+low tier and disabled effects, with fixed simulation steps:
+
+- At 75% resolution: GPU p50 21.44 ms, RAF p50 22.6 ms (p95 35.4 ms).
+- At 60% resolution: GPU p50 17.95 ms, RAF p50 16.9 ms (p95 33.4 ms).
+- GPU median is about 16% lower in that comparison. The lower resolution is less
+  sharp; this trades scene pixels for headroom and does not promise constant 60 fps.
+
+Independent full-resolution/high-tier diagnostic samples measured GPU medians
+48.67 ms complete, 27.65 ms with effects AND sky environment disabled, 43.84 ms
+with shadow-map updates disabled and 33.16 ms with cityGroup hidden (ground and vegetation).
+A later paired shadow control recompiles lit materials as well as disabling map
+updates: GPU p50 was 63.12 ms complete versus 56.47 ms without shadow sampling.
+Its higher complete-scene baseline also demonstrates variation across runs; do
+not compare those absolute values directly with the earlier 48.67 ms sample.
+These interventions overlap and their differences must not be added. Effects
+and environment deserve the next targeted investigation; disabling them globally
+would change the approved appearance and is not part of this fix.
+
+[Raw samples](art/adaptive-quality/timings.json),
+[normal automatic frame](art/adaptive-quality/normal-auto.png),
+[75% control](art/adaptive-quality/floor75.png),
+[60% control](art/adaptive-quality/floor60.png).
+
+```sh
+PW_GPU=hardware ADAPTIVE_PROFILE=1 pnpm test:e2e tests/e2e/adaptive-profile.spec.ts --workers=1
+```
+
+The eight optional cases include automatic mode, diagnostic switches and forced
+resolution controls. The regression `adaptive-resolution.spec.ts` also runs in
+software CI: it deterministically feeds slow intervals and checks actual canvas
+and scene-target sizes, preserved forced quality and unchanged HTML control bounds.
+
+## Fused output and grading (2026-12-08)
+
+`PostFx` now applies the existing grade inside Three's OutputPass, after its tone
+mapping and display transfer. Bloom, sky environment, exposure, MSAA and all mood
+values remain unchanged. This removes one full-screen draw and its intermediate
+write/resolve. The output material is now explicitly disposed when the pipeline
+is replaced; EffectComposer does not dispose added passes.
+
+A frozen city comparison alternates legacy/new/new/legacy on the same renderer,
+scene, camera and lighting. Both use high quality at full 1920x1080. Each pipeline
+gets 30 warmup draws and 180 asynchronous GPU timer samples; every draw updates
+shadows. It measures rendering alone, not normal frame rate or a running horde.
+
+- Intel RPL-P GPU p50: 41.48 to 35.42 ms (about 15% lower); p95 57.31 to 49.90 ms.
+- RTX 4050 GPU p50: 5.15 to 4.71 ms (about 9% lower); p95 5.37 to 4.86 ms.
+- Both pipelines draw the same city; calls decrease from 175 to 174.
+
+The frozen pre-change implementation lives only in the test fixtures. The browser
+regression compares exact frozen frames at day, night and an overcast grade, and
+exercises effects off/on afterwards. Both adapters differ by at most one byte
+level per colour channel; no channel differed by more than two. This is expected
+from removing the half-float intermediate, not an art-direction change.
+
+[Raw timings, image differences and source hashes](art/post-output/comparison.json),
+[day before](art/post-output/day-before.png), [day after](art/post-output/day-after.png),
+[night before](art/post-output/night-before.png), [night after](art/post-output/night-after.png).
+
+```sh
+PW_GPU=hardware POST_PROFILE=1 pnpm test:e2e tests/e2e/post-output.spec.ts tests/e2e/post-profile.spec.ts --workers=1
+```
+
+Use the documented PRIME NVIDIA environment variables for the discrete adapter.
+The visual regression runs in software CI too; only hardware timings are optional.
+These short render-only samples do not establish sustained gameplay FPS. The sky
+lighting remains unchanged; reducing its sampling cost would need a separate
+appearance/performance comparison.
+
+The first automatic followup was rejected after its capture showed camera drift:
+edge-scroll had moved the view away from the horde. Its ~46 fps observation is
+retained only under `supersededAutomaticFollowup` in the raw report and is not
+valid horde performance evidence. The frozen ABBA comparison does not execute
+camera-input updates and is unaffected.
+
+The corrected probe ignores pointer input, clears keys and asserts the camera
+remains at its expected target and 92 m orbit distance. Non-adaptive comparisons
+also warm up for 60 fixed steps, keeping simulation advancement equal. The valid
+Intel automatic snapshots ended at 1152x648, low tier/effects off: normal frame
+p50 32.3 ms (about 31 fps), horde 35.1 ms (about 28 fps), with p95 44.6/68.1 ms.
+These are short current-load observations, not guaranteed gameplay performance.
+
+The corrected resolution controls also showed substantial CPU variation (14.1
+versus 5.3 ms medians), so their raw GPU/RAF differences are not a defensible causal
+percentage gain. No further speedup is claimed from them. The reliable result of
+this round is the removed draw and the paired frozen-scene output comparison;
+long-session performance on integrated GPUs remains open.

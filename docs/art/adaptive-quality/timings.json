@@ -1,0 +1,551 @@
+{
+  "date": "2026-12-08",
+  "adapter": "Intel RPL-P, same laptop as earlier probes",
+  "fixture": "1920x1080 CSS, DPR 1, seed 4242, reference characters, fixed camera. Normal-auto preserves the initial population (4 survivors, 21 infected in these samples). Horde modes use 40 survivors and 256 high-health infected.",
+  "method": "Auto calls the normal controller frame method at RAF intervals, including resolution observation and real-time simulation; 20 seconds warmup, 180 sampled frames. Diagnostic modes use fixed 1/60 simulation steps and 3 seconds warmup, same GPU timer/RAF measurement.",
+  "limitations": [
+    "Short samples, one generated city and one integrated adapter; no human or long-session playtest.",
+    "The automatic runs vary in CPU/GPU timings between executions; before/after automatic FPS is not a controlled causal comparison.",
+    "floor75/floor60 force the same low tier without effects at different drawing sizes and do not exercise automatic transitions.",
+    "no-post also disables the sky environment; no-scenery hides cityGroup (ground/vegetation), not the whole world. These costs are not additive.",
+    "The control switches are test-only. Production choices, quality thresholds and gameplay are unchanged.",
+    "Quality and scale are end-of-window observations; adaptation may continue during the automatic sample window.",
+    "The before/no-shadows sample only disabled map updates; shadow-control/no-shadows also recompiles lit materials to remove shadow sampling. Compare it only with the paired shadow-control/full sample.",
+    "Edge-scroll was not neutralized and camera position was not asserted. These samples cannot establish fixed-camera causal speedups or a guaranteed automatic-mode FPS."
+  ],
+  "sources": {
+    "packages/renderer/src/GameRenderer.ts": "5704ee6fcd9a1305eaf6ccdaf1b3847bdecce9ebd070c3f3adfcaa903a22f708",
+    "tests/e2e/adaptive-profile.spec.ts": "18a35ce0c0057e2e7791081683290f169a129b9c7953f5fda0600f462a5c2b41"
+  },
+  "samples": [
+    {
+      "phase": "before",
+      "mode": "full",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 4.5,
+        "p95": 7.2
+      },
+      "gpuMs": {
+        "p50": 48.67,
+        "p95": 76.13
+      },
+      "frameMs": {
+        "p50": 50.2,
+        "p95": 82.8
+      },
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "sceneTarget": {
+        "width": 1920,
+        "height": 1080
+      },
+      "scale": 1,
+      "pixelRatio": 1,
+      "quality": "high",
+      "post": true,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 75076
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 401664
+        }
+      },
+      "drawCalls": 263
+    },
+    {
+      "phase": "before",
+      "mode": "horde-auto",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 34,
+      "cpuMs": {
+        "p50": 4,
+        "p95": 6.3
+      },
+      "gpuMs": {
+        "p50": 17.95,
+        "p95": 28.35
+      },
+      "frameMs": {
+        "p50": 16.8,
+        "p95": 33.3
+      },
+      "canvas": {
+        "width": 1440,
+        "height": 810
+      },
+      "sceneTarget": {
+        "width": 1440,
+        "height": 810
+      },
+      "scale": 0.6,
+      "pixelRatio": 0.75,
+      "quality": "low",
+      "post": false,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 63418
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 401664
+        }
+      },
+      "drawCalls": 178
+    },
+    {
+      "phase": "before",
+      "mode": "no-post",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 4.5,
+        "p95": 6.9
+      },
+      "gpuMs": {
+        "p50": 27.65,
+        "p95": 40.84
+      },
+      "frameMs": {
+        "p50": 32.5,
+        "p95": 49.3
+      },
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "sceneTarget": {
+        "width": 1920,
+        "height": 1080
+      },
+      "scale": 1,
+      "pixelRatio": 1,
+      "quality": "high",
+      "post": false,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 75076
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 401664
+        }
+      },
+      "drawCalls": 267
+    },
+    {
+      "phase": "before",
+      "mode": "no-scenery",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 4.1,
+        "p95": 5.6
+      },
+      "gpuMs": {
+        "p50": 33.16,
+        "p95": 49.78
+      },
+      "frameMs": {
+        "p50": 34.7,
+        "p95": 50.7
+      },
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "sceneTarget": {
+        "width": 1920,
+        "height": 1080
+      },
+      "scale": 1,
+      "pixelRatio": 1,
+      "quality": "high",
+      "post": true,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 75076
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 401664
+        }
+      },
+      "drawCalls": 239
+    },
+    {
+      "phase": "before",
+      "mode": "no-shadows",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 4.3,
+        "p95": 7.4
+      },
+      "gpuMs": {
+        "p50": 43.84,
+        "p95": 66.31
+      },
+      "frameMs": {
+        "p50": 47.6,
+        "p95": 74.3
+      },
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "sceneTarget": {
+        "width": 1920,
+        "height": 1080
+      },
+      "scale": 1,
+      "pixelRatio": 1,
+      "quality": "high",
+      "post": true,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 75076
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 401664
+        }
+      },
+      "drawCalls": 205
+    },
+    {
+      "phase": "before",
+      "mode": "normal-auto",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 32,
+      "cpuMs": {
+        "p50": 2.1,
+        "p95": 3.2
+      },
+      "gpuMs": {
+        "p50": 17.7,
+        "p95": 23.18
+      },
+      "frameMs": {
+        "p50": 16.7,
+        "p95": 25.2
+      },
+      "canvas": {
+        "width": 1440,
+        "height": 810
+      },
+      "sceneTarget": {
+        "width": 1440,
+        "height": 810
+      },
+      "scale": 0.6,
+      "pixelRatio": 0.75,
+      "quality": "low",
+      "post": false,
+      "survivors": 4,
+      "infected": 21,
+      "characters": {
+        "survivors": {
+          "batches": 20,
+          "triangles": 7351
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 32949
+        }
+      },
+      "drawCalls": 140
+    },
+    {
+      "phase": "after",
+      "mode": "horde-auto",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 45,
+      "cpuMs": {
+        "p50": 8.2,
+        "p95": 11.4
+      },
+      "gpuMs": {
+        "p50": 22.97,
+        "p95": 39.77
+      },
+      "frameMs": {
+        "p50": 24.9,
+        "p95": 42.2
+      },
+      "canvas": {
+        "width": 1152,
+        "height": 648
+      },
+      "sceneTarget": {
+        "width": 1152,
+        "height": 648
+      },
+      "scale": 0.6,
+      "pixelRatio": 0.6,
+      "quality": "low",
+      "post": false,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 63418
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 401664
+        }
+      },
+      "drawCalls": 244
+    },
+    {
+      "phase": "after",
+      "mode": "normal-auto",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 45,
+      "cpuMs": {
+        "p50": 4.7,
+        "p95": 8.1
+      },
+      "gpuMs": {
+        "p50": 22.57,
+        "p95": 35.98
+      },
+      "frameMs": {
+        "p50": 25,
+        "p95": 44.7
+      },
+      "canvas": {
+        "width": 1152,
+        "height": 648
+      },
+      "sceneTarget": {
+        "width": 1152,
+        "height": 648
+      },
+      "scale": 0.6,
+      "pixelRatio": 0.6,
+      "quality": "low",
+      "post": false,
+      "survivors": 4,
+      "infected": 21,
+      "characters": {
+        "survivors": {
+          "batches": 20,
+          "triangles": 7351
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 32949
+        }
+      },
+      "drawCalls": 219
+    },
+    {
+      "phase": "controlled",
+      "mode": "floor60",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 6.1,
+        "p95": 10.8
+      },
+      "gpuMs": {
+        "p50": 17.95,
+        "p95": 30.66
+      },
+      "frameMs": {
+        "p50": 16.9,
+        "p95": 33.4
+      },
+      "canvas": {
+        "width": 1152,
+        "height": 648
+      },
+      "sceneTarget": {
+        "width": 1152,
+        "height": 648
+      },
+      "scale": 1,
+      "pixelRatio": 0.6,
+      "quality": "low",
+      "post": false,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 75076
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 401664
+        }
+      },
+      "drawCalls": 191
+    },
+    {
+      "phase": "controlled",
+      "mode": "floor75",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 4.7,
+        "p95": 7
+      },
+      "gpuMs": {
+        "p50": 21.44,
+        "p95": 30.76
+      },
+      "frameMs": {
+        "p50": 22.6,
+        "p95": 35.4
+      },
+      "canvas": {
+        "width": 1440,
+        "height": 810
+      },
+      "sceneTarget": {
+        "width": 1440,
+        "height": 810
+      },
+      "scale": 1,
+      "pixelRatio": 0.75,
+      "quality": "low",
+      "post": false,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 75076
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 401664
+        }
+      },
+      "drawCalls": 191
+    },
+    {
+      "phase": "shadow-control",
+      "mode": "full",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 7.1,
+        "p95": 15
+      },
+      "gpuMs": {
+        "p50": 63.12,
+        "p95": 88.23
+      },
+      "frameMs": {
+        "p50": 65.3,
+        "p95": 93.6
+      },
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "sceneTarget": {
+        "width": 1920,
+        "height": 1080
+      },
+      "scale": 1,
+      "pixelRatio": 1,
+      "quality": "high",
+      "post": true,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 75076
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 401664
+        }
+      },
+      "drawCalls": 205
+    },
+    {
+      "phase": "shadow-control",
+      "mode": "no-shadows",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 9.1,
+        "p95": 17.9
+      },
+      "gpuMs": {
+        "p50": 56.47,
+        "p95": 78.54
+      },
+      "frameMs": {
+        "p50": 59.7,
+        "p95": 84.8
+      },
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "sceneTarget": {
+        "width": 1920,
+        "height": 1080
+      },
+      "scale": 1,
+      "pixelRatio": 1,
+      "quality": "high",
+      "post": true,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 75076
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 401664
+        }
+      },
+      "drawCalls": 205
+    }
+  ],
+  "status": "Historical observations with unverified camera framing; superseded as fixed-view performance evidence by the corrected followup in ../post-output/comparison.json."
+}

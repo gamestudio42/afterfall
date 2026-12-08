@@ -1,0 +1,387 @@
+{
+  "date": "2026-12-08",
+  "baseRevision": "082a8f3b419aa80d9a8fa8a27697186d7a8d769b",
+  "branch": "codex/character-roster-v1",
+  "fixture": {
+    "seed": 4242,
+    "cityStyle": "classic",
+    "survivors": 40,
+    "infected": 256,
+    "warmupFrames": 60,
+    "sampleFrames": 180,
+    "fixedStepSeconds": 0.016666666666666666,
+    "simulationTicks": 30,
+    "quality": "high",
+    "post": "on",
+    "pixelRatio": 1,
+    "healthOverride": 1000000000,
+    "driver": "headed Chromium, ANGLE OpenGL, X11",
+    "clock": "RAF intervals plus EXT_disjoint_timer_query_webgl2; samples reject disjoint results",
+    "limitations": [
+      "Two adapters in one laptop; one generated city and short controlled samples.",
+      "Fixed simulation steps; lower display rates advance simulation slower than wall time.",
+      "Both canvas and post-processing scene target are pinned and asserted at full 1920x1080.",
+      "Not a human playtest, adaptive-quality run or campaign benchmark."
+    ]
+  },
+  "assets": {
+    "fabric-normal.png": {
+      "bytes": 905,
+      "sha256": "e2cc9258dc9e05b9c7e521077c72c215df0c8c607d7d89e296f458788c89ed16"
+    },
+    "fabric.png": {
+      "bytes": 19543,
+      "sha256": "6186429cff56af25e400ad47608fa472c8e5505e0bafe8b5322c988b77261fe6"
+    },
+    "infected.glb": {
+      "bytes": 312124,
+      "sha256": "1533c281798414e5b857fbe3e1af76176cf9b0fa4f2f094e28bcfc9e228f8e49"
+    },
+    "skin.png": {
+      "bytes": 88513,
+      "sha256": "efe1daaaf44d568fe3d05300a28545ea8d64d592ec4322d57ae614cce68ccbde"
+    },
+    "walker.glb": {
+      "bytes": 428528,
+      "sha256": "7be967cb36031ef664234093b05d5b6bc2fd37145829e28b52e25f5d09f4a7db"
+    }
+  },
+  "samples": [
+    {
+      "style": "current",
+      "light": "day",
+      "adapter": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4050 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 3.8,
+        "p95": 6.1
+      },
+      "gpuMs": {
+        "p50": 4.83,
+        "p95": 5.35
+      },
+      "frameMs": {
+        "p50": 16.7,
+        "p95": 16.8
+      },
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "sceneTarget": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 8,
+          "triangles": 90752
+        },
+        "infected": {
+          "batches": 12,
+          "triangles": 505856
+        }
+      },
+      "drawCalls": 188
+    },
+    {
+      "style": "current",
+      "light": "night",
+      "adapter": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4050 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 3.9,
+        "p95": 7
+      },
+      "gpuMs": {
+        "p50": 5.34,
+        "p95": 5.86
+      },
+      "frameMs": {
+        "p50": 16.7,
+        "p95": 16.8
+      },
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "sceneTarget": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 8,
+          "triangles": 90752
+        },
+        "infected": {
+          "batches": 12,
+          "triangles": 505856
+        }
+      },
+      "drawCalls": 181
+    },
+    {
+      "style": "reference",
+      "light": "day",
+      "adapter": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4050 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 3.9,
+        "p95": 5.3
+      },
+      "gpuMs": {
+        "p50": 5.43,
+        "p95": 5.9
+      },
+      "frameMs": {
+        "p50": 16.7,
+        "p95": 16.8
+      },
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "sceneTarget": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 251552
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 1391104
+        }
+      },
+      "drawCalls": 205
+    },
+    {
+      "style": "reference",
+      "light": "night",
+      "adapter": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4050 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 4,
+        "p95": 5.5
+      },
+      "gpuMs": {
+        "p50": 5.54,
+        "p95": 6.07
+      },
+      "frameMs": {
+        "p50": 16.7,
+        "p95": 16.8
+      },
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "sceneTarget": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 251552
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 1391104
+        }
+      },
+      "drawCalls": 198
+    },
+    {
+      "style": "current",
+      "light": "day",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 4.4,
+        "p95": 7.9
+      },
+      "gpuMs": {
+        "p50": 45.57,
+        "p95": 66.72
+      },
+      "frameMs": {
+        "p50": 48.1,
+        "p95": 67.3
+      },
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "sceneTarget": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 8,
+          "triangles": 90752
+        },
+        "infected": {
+          "batches": 12,
+          "triangles": 505856
+        }
+      },
+      "drawCalls": 188
+    },
+    {
+      "style": "current",
+      "light": "night",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 3.9,
+        "p95": 5.5
+      },
+      "gpuMs": {
+        "p50": 44.97,
+        "p95": 65.55
+      },
+      "frameMs": {
+        "p50": 47.6,
+        "p95": 66.9
+      },
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "sceneTarget": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 8,
+          "triangles": 90752
+        },
+        "infected": {
+          "batches": 12,
+          "triangles": 505856
+        }
+      },
+      "drawCalls": 173
+    },
+    {
+      "style": "reference",
+      "light": "day",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 4.3,
+        "p95": 5.6
+      },
+      "gpuMs": {
+        "p50": 50.29,
+        "p95": 80.52
+      },
+      "frameMs": {
+        "p50": 51.6,
+        "p95": 82.5
+      },
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "sceneTarget": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 251552
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 1391104
+        }
+      },
+      "drawCalls": 205
+    },
+    {
+      "style": "reference",
+      "light": "night",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 4.2,
+        "p95": 8.5
+      },
+      "gpuMs": {
+        "p50": 53.58,
+        "p95": 86.9
+      },
+      "frameMs": {
+        "p50": 53.8,
+        "p95": 91.6
+      },
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "sceneTarget": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 251552
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 1391104
+        }
+      },
+      "drawCalls": 190
+    }
+  ]
+}

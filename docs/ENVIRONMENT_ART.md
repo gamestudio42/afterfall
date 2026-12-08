@@ -314,9 +314,10 @@ The character loader retains authored normals when present and rotates them with
 the skinning bones. Skin, cloth, trousers, hair and leather use smooth shading;
 metal fittings and weapons keep flat faces. Existing models without normals retain their
 flat shading. This support is shared by the live batches and portrait materials.
-The loader also keeps embedded albedo/normal maps and UVs, and disposes their GPU
+The loader also keeps albedo/normal maps and UVs, and disposes their GPU
 textures and decoded bitmaps with the batch. The reference uses a 512 px neutral
-skin map and two 128 px fabric maps; no runtime downloads or new dependencies.
+skin map and two 128 px fabric maps, shared as local PNG files by both GLBs;
+no third-party runtime downloads or new dependencies.
 Source provenance and CC0 license are recorded under `tools/blender/vendor/makehuman`.
 
 The study is playable through `?characters=reference` on the normal game URL,
@@ -326,5 +327,14 @@ cast. The preview also permits an 8 m closest zoom. The URL option is not saved
 and does not change simulation rules. The latest pass refines shoulders, hands,
 clothing thickness, backpack fit and carried-arm posture. A furnished street
 fixture verifies real walking/running/combat, day/night views and save/reload.
-The default cast remains current until this playable pair is reviewed. Broader
-rollout and real GPU/horde performance remain open.
+Characters v1 extends the approved pair with field/scout/utility wardrobes and
+crop/swept/tied hair, selected independently from the saved entity ID. The same
+parts appear in portraits, mirrored batches and remains. Runner/brute morphs
+change chest, jaw and limb volume; sleeve roots move with chest width. The
+survivor's forward fall contacts common anatomy instead of an optional backpack.
+Shared PNGs keep the expanded roster below the previous pair's combined asset size.
+
+A 40-survivor/256-infected hardware probe held 60 Hz on the RTX 4050, but took
+about 52–54 ms per frame on Intel RPL-P at forced high quality and full 1080p.
+The default cast therefore remains current. Details and measurement limits are
+in [PERF.md](PERF.md); the next rollout gate is integrated GPU horde cost.

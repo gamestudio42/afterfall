@@ -837,3 +837,148 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   The current pair uses 6 + 6 batches and 2,222 + 1,976 triangles. The reference
   roughly triples character geometry and adds six batches for this pair; those
   counts do not include extra shadow passes or establish a hardware frame budget.
+
+## Characters v1 — review (2026-12-08)
+
+- **Fantasy / pillars:** recognize the community being kept alive (4) and read
+  the kind of threat approaching it (2), during scavenging and night defense.
+- **Hypothesis:** three coherent clothing/equipment silhouettes and distinct
+  walker, runner and brute anatomy will make individuals and threats easier to
+  recognize in motion. Appearance stays stable across portraits, saves and death.
+- **Slice:** expand the approved reference pair, review the group in the city,
+  and compare the current/reference render cost with forty survivors and a mixed
+  horde. Verify the browser's actual GPU before describing hardware results.
+- **Observe:** outfit seams through locomotion and combat, hand/weapon attachment,
+  floor clearance, kind recognition at tactical distance, active batches, payload,
+  and warmed frame times with the same city, camera and population.
+- **Decision gate:** adopt the new cast as default only if the visual review and
+  measured horde cost support it. Otherwise retain an opt-in preview and record
+  the concrete remaining limitation. A hardware sample is not universal coverage.
+- **Scope:** character art, batching and measured presentation cost. Keep all
+  movement, combat, resource and save-schema rules intact; no new classes or perks.
+
+- **Observed (automated fixtures, reviewed by the implementation agent):** all
+  three wardrobes, hairstyles and infected builds render in a real generated
+  street and in neutral review light. Portraits match the selected parts and
+  remain identical after save/load. Actual walking, running, combat damage and
+  keyboard pause passed. No human recognition or feel score was collected.
+- **Corrections from review:** narrowing the runner's chest exposed a shoulder
+  gap; the sleeve root now follows chest width, with a geometry regression check.
+  A back-first fall fitted against the field backpack left the scout roughly
+  17 cm above ground. The shared survivor fall now lands forward, and tests
+  measure each visible outfit/hair/body combination independently of hidden gear.
+- **Measured:** the expanded GLBs plus shared maps total 849,613 bytes, 15,219
+  fewer than the approved pair. With 40 survivors and 256 mixed infected at
+  1080p/high/post on, the RTX 4050 sustains a median 16.7 ms display interval;
+  Intel RPL-P is about 52–54 ms with the roster, versus 48 ms for the current
+  cast. GPU queries and frame intervals are reported separately in [PERF.md](PERF.md).
+- **Interpreted:** equipment silhouettes and kind anatomy provide stronger visual
+  differences, but this is still an implementation-agent judgement. Integrated
+  GPU cost is a concrete blocker for replacing the default cast.
+- **Decision:** keep the playable roster preview; keep the current default.
+  Next measure normal adaptive quality and the extra cost of distant character detail before rollout.
+- **Unreviewed:** human recognition in motion, long play sessions, imported terrain
+  with this roster, broader adapters, facial animation and articulated fingers.
+  No gameplay balance, save-schema or audio values changed.
+- **Executed:** `pnpm check` passed (538 tests / 64 files); production build and
+  `pnpm assets:check` passed (67 assets / 6,021 KiB). Full Chromium suite passed:
+  46 tests, with 27 opt-in captures/probes skipped in that run. The hardware
+  horde probe was also executed separately on both adapters. Python Ruff passed.
+- **Measurement correction:** final hardware samples explicitly resize and assert
+  both the canvas and the post-processing scene target at 1920 × 1080. Earlier
+  exploratory numbers could retain a reduced scene target from startup and are
+  superseded by the raw samples linked in PERF.md.
+- **Production preview:** the built reference route loaded both GLBs and all
+  three shared PNG maps with HTTP 200, established an HQ through the normal UI,
+  paused, and rendered without console/page errors. The dev hook is absent.
+
+## Distant character geometry experiment (2026-12-08)
+
+- Intent: pillars 2 and 4, holding the night and recognizing the community.
+- Hypothesis: fewer submitted triangles at tactical zoom improve horde rendering
+  while retaining full geometry for inspection. No simulation changes.
+- Experiment: skin-aware vertex clustering at distant zoom with hysteresis.
+  Adoption depends on visual comparison and the existing hardware horde probe.
+- Implemented: full geometry within inspection range; skin-aware clustered
+  indices at tactical zoom with 65/55 m hysteresis. Empty character batches skip
+  rendering. Portraits, simulation, saves and authored assets are unchanged.
+- Automated regression covers retained skin-joint separation, unchanged source
+  geometry, and reversible zoom transitions for both character casts.
+- Regression found and fixed: portraits originally read the active city geometry,
+  so reloading at tactical zoom changed a portrait saved at inspection zoom.
+  Portrait construction now explicitly asks the batch for full geometry. The
+  existing walking/combat/save tests caught this for both casts; no assertion
+  was relaxed. The first full-suite attempt was stopped to apply this correction.
+- Final validation: `pnpm check` passed (539 tests, 65 files), production build
+  passed, and the fresh full Chromium run passed 46 tests (27 opt-in skips).
+  Six separate hardware cases passed: Intel full/far day/night and RTX far day/night.
+- Final observed cost: Intel frame p50 57.8/60.8 ms full versus 52.7/52.3 ms far;
+  RTX far 16.7 ms. Raw results and limitations are recorded in PERF.md.
+- Visual review: day/night horde captures and near roster captures retain the
+  sampled silhouettes. Existing concentrated night bloom still obscures part of
+  the horde near HQ. Human transition/readability review remains outstanding.
+- Decision: retain the tactical detail optimization and keep the roster opt-in.
+  Remaining integrated GPU cost needs adaptive-quality and world/post investigation.
+
+## Adaptive scene cost (2026-12-08)
+
+- Intent: pillars 2 and 4, readable defense and community management on integrated GPUs.
+- Hypothesis: honoring the governor's resolution floor reduces fill cost while
+  preserving HTML HUD text and close character geometry. Measure normal startup
+  and a mixed horde using actual frame intervals before selecting further changes.
+- Diagnose post-processing, shadows and city scenery independently at fixed
+  resolution; these diagnostic switches are not player-facing quality presets.
+- Observed defect: a requested scale of 0.6 was clamped to 0.75 in the renderer.
+  The browser regression reproduced the mismatch before the fix and passed after.
+- Change: apply the governor scale to both render targets; the HTML HUD retains
+  native layout. No quality thresholds, art assets, balance or save changes.
+- Measured: automatic Intel samples ranged around 40–60 fps across short runs,
+  using low quality without effects. A controlled low-tier 75%/60% comparison
+  reduced GPU median from 21.44 to 17.95 ms; no universal FPS claim is supported.
+- Reviewed the normal automatic and crowded lower-resolution captures. Scene
+  sharpness decreases at the floor; near geometry and HTML controls are preserved.
+- Remaining: sustained sessions, imported maps, other adapters and human assessment
+  of the sharpness tradeoff. Effects plus environment are the largest measured
+  diagnostic cost; the diagnostic removals are not shipped quality settings.
+- Final checks: `pnpm check` passed (539 tests / 65 files); production build passed;
+  full Chromium passed 47 tests with 35 optional cases skipped. Twelve hardware
+  sample cases passed separately across the before/after and diagnostic runs.
+- Shadow-control correction: the first diagnostic only stopped map updates.
+  Recompiling lit materials removes sampling too; a fresh paired full/disabled
+  run measured 63.12/56.47 ms GPU medians. Raw records distinguish these phases.
+- Production preview serves the new bundle. No manual campaign session, new
+  discrete-GPU benchmark or broad hardware validation was performed in this round.
+
+## Fused output and grading (2026-12-08)
+
+- Intent: pillars 2 and 4, readable defense with the approved lighting and colour.
+- Hypothesis: grading after tone mapping in the same output draw removes a full
+  screen pass and intermediate resolve without changing the intended appearance.
+- Compare the frozen prior pipeline and the new pipeline on the exact same scene,
+  day/night/weather moods and effects toggles. Keep bloom and environment unchanged.
+- Implemented: grade in the output pass after tone mapping and sRGB transfer,
+  with unchanged bloom/lighting/mood values. Explicitly dispose the output pass.
+- Observed: independent legacy/new images differ by at most one byte level per
+  colour channel in day/night/overcast comparisons on Intel and NVIDIA. One fewer
+  draw is asserted. The effects toggle also renders successfully after comparison.
+- Paired render-only GPU medians: Intel 41.48 to 35.42 ms; RTX 5.15 to 4.71 ms.
+  These are static-city ABBA samples, not campaign FPS or the earlier mixed horde.
+- Unit coverage checks output-material disposal with effects enabled and disabled.
+- Final validation: `pnpm check` passed (540 tests / 65 files), production build
+  passed, and full Chromium passed 48 tests with 36 optional cases skipped.
+  Hardware visual/GPU comparisons passed on Intel and NVIDIA; two Intel automatic
+  followup cases passed separately. The production preview serves the new bundle.
+- Superseded automatic followup: the apparent 21.9 ms night-horde sample was
+  rejected after its capture showed camera drift away from the horde. See the
+  corrected probe and measurements below.
+- Decision: keep fused output and the explicit disposal fix. Character preview
+  remains opt-in. Longer sessions, more hardware and human review remain open.
+- Probe correction: ignore pointer input, clear held keys and assert camera
+  target/distance. Use equal fixed-step warmup for diagnostic controls. Four
+  corrected hardware cases passed; the horde capture now retains the actual group.
+- Corrected Intel automatic samples ended low/effects off, frame p50 32.3/35.1 ms
+  for normal/horde. CPU variation prevents causal before/after FPS claims. Earlier
+  adaptive figures without camera verification are marked historical in PERF.md.
+- The frozen output comparison remains valid: no camera-input updates occur
+  between its paired draws. No source rendering changes were made after full-suite
+  validation; the followup correction affects only the optional diagnostic spec.

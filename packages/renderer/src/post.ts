@@ -2,7 +2,6 @@ import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 
 /**
@@ -13,8 +12,8 @@ export type PostMode = "auto" | "on" | "off";
 
 /**
  * Whether WebGL is being drawn by the CPU (SwiftShader in headless Chromium,
- * llvmpipe on a Linux box without a driver). The post chain is four extra
- * full-screen passes: free on a GPU, and a frame-rate cut on a rasteriser
+ * llvmpipe on a Linux box without a driver). The post chain adds
+ * full-screen work: expensive on integrated GPUs and especially on a rasteriser
  * that already spends 360 ms a frame, which is also what CI runs on.
  */
 export function isSoftwareRenderer(name: string): boolean {
@@ -104,44 +103,41 @@ export function moodAt(daylight: number, dim = 0): Mood {
  * Split toning, saturation, an S-curve around mid grey, and a vignette that
  * darkens the corners so the eye stays on the settlement.
  */
-const GradeShader = {
-  name: "GradeShader",
-  uniforms: {
-    tDiffuse: { value: null as THREE.Texture | null },
-    uSaturation: { value: 1 },
-    uContrast: { value: 1 },
-    uVignette: { value: 0.25 },
-    uShadows: { value: new THREE.Vector3(1, 1, 1) },
-    uHighlights: { value: new THREE.Vector3(1, 1, 1) },
-  },
-  vertexShader: /* glsl */ `
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }`,
-  fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse;
-    uniform float uSaturation;
-    uniform float uContrast;
-    uniform float uVignette;
-    uniform vec3 uShadows;
-    uniform vec3 uHighlights;
-    varying vec2 vUv;
-    void main() {
-      vec4 texel = texture2D(tDiffuse, vUv);
-      vec3 c = texel.rgb;
-      float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      // Split tone: shadows lean one way, highlights the other.
-      c *= mix(uShadows, uHighlights, smoothstep(0.0, 0.75, luma));
-      c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, uSaturation);
-      c = (c - 0.5) * uContrast + 0.5;
-      vec2 d = vUv - 0.5;
-      float v = smoothstep(0.35, 0.95, length(d * vec2(1.0, 0.85)) * 1.35);
-      c *= 1.0 - uVignette * v;
-      gl_FragColor = vec4(clamp(c, 0.0, 1.0), texel.a);
-    }`,
+const gradeUniforms = {
+  uSaturation: { value: 1 },
+  uContrast: { value: 1 },
+  uVignette: { value: 0.25 },
+  uShadows: { value: new THREE.Vector3(1, 1, 1) },
+  uHighlights: { value: new THREE.Vector3(1, 1, 1) },
 };
+
+const gradeFragment = /* glsl */ `
+  uniform float uSaturation;
+  uniform float uContrast;
+  uniform float uVignette;
+  uniform vec3 uShadows;
+  uniform vec3 uHighlights;
+  vec3 gradeColor(vec3 c, vec2 uv) {
+    float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c *= mix(uShadows, uHighlights, smoothstep(0.0, 0.75, luma));
+    c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, uSaturation);
+    c = (c - 0.5) * uContrast + 0.5;
+    vec2 d = uv - 0.5;
+    float v = smoothstep(0.35, 0.95, length(d * vec2(1.0, 0.85)) * 1.35);
+    c *= 1.0 - uVignette * v;
+    return clamp(c, 0.0, 1.0);
+  }
+`;
+
+/** Retain Three's tone-mapping/transfer handling, then grade in the same draw. */
+function gradedOutput(): OutputPass {
+  const pass = new OutputPass();
+  Object.assign(pass.uniforms, THREE.UniformsUtils.clone(gradeUniforms));
+  pass.material.fragmentShader = pass.material.fragmentShader
+    .replace("varying vec2 vUv;", `${gradeFragment}\nvarying vec2 vUv;`)
+    .replace(/}\s*$/, "gl_FragColor.rgb = gradeColor(gl_FragColor.rgb, vUv);\n}");
+  return pass;
+}
 
 /**
  * The frame after the scene: bloom on what is brighter than the moment's
@@ -156,7 +152,7 @@ const GradeShader = {
 export class PostFx {
   private composer: EffectComposer;
   private bloom: UnrealBloomPass | null = null;
-  private grade: ShaderPass | null = null;
+  private output: OutputPass;
 
   constructor(
     renderer: THREE.WebGLRenderer,
@@ -173,11 +169,8 @@ export class PostFx {
       this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), DAY.bloomStrength, DAY.bloomRadius, DAY.bloomThreshold);
       this.composer.addPass(this.bloom);
     }
-    this.composer.addPass(new OutputPass());
-    if (effects) {
-      this.grade = new ShaderPass(GradeShader);
-      this.composer.addPass(this.grade);
-    }
+    this.output = effects ? gradedOutput() : new OutputPass();
+    this.composer.addPass(this.output);
     this.setMood(1);
   }
 
@@ -187,12 +180,12 @@ export class PostFx {
   }
 
   setMood(daylight: number, dim = 0): void {
-    if (!this.bloom || !this.grade) return;
+    if (!this.bloom) return;
     const m = moodAt(daylight, dim);
     this.bloom.strength = m.bloomStrength;
     this.bloom.threshold = m.bloomThreshold;
     this.bloom.radius = m.bloomRadius;
-    const u = this.grade.uniforms;
+    const u = this.output.uniforms as typeof gradeUniforms;
     u.uSaturation.value = m.saturation;
     u.uContrast.value = m.contrast;
     u.uVignette.value = m.vignette;
@@ -207,6 +200,7 @@ export class PostFx {
   dispose(): void {
     this.composer.dispose();
     this.bloom?.dispose();
-    this.grade?.dispose();
+    // EffectComposer owns its targets, but does not dispose the added passes.
+    this.output.dispose();
   }
 }

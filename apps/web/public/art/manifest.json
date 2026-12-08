@@ -598,16 +598,46 @@
       "name": "reference_walker",
       "file": "reference/walker.glb",
       "kind": "glb",
-      "bytes": 469996,
-      "sha256": "052ed96f54b069acec0437cfb592b6c094facbb96846f0197ee355e992a5f609",
+      "bytes": 428528,
+      "sha256": "7be967cb36031ef664234093b05d5b6bc2fd37145829e28b52e25f5d09f4a7db",
       "generator": "tools/blender/character_reference.py"
     },
     {
       "name": "reference_infected",
       "file": "reference/infected.glb",
       "kind": "glb",
-      "bytes": 394836,
-      "sha256": "8b7e29a5fd8ca04d4f57e2b706b0e1c52c034c59b6c6ce0098861e5e8fb2a527",
+      "bytes": 312124,
+      "sha256": "1533c281798414e5b857fbe3e1af76176cf9b0fa4f2f094e28bcfc9e228f8e49",
+      "generator": "tools/blender/character_reference.py"
+    },
+    {
+      "name": "reference_skin",
+      "file": "reference/skin.png",
+      "kind": "png",
+      "width": 512,
+      "height": 512,
+      "bytes": 88513,
+      "sha256": "efe1daaaf44d568fe3d05300a28545ea8d64d592ec4322d57ae614cce68ccbde",
+      "generator": "tools/blender/character_reference.py"
+    },
+    {
+      "name": "reference_fabric",
+      "file": "reference/fabric.png",
+      "kind": "png",
+      "width": 128,
+      "height": 128,
+      "bytes": 19543,
+      "sha256": "6186429cff56af25e400ad47608fa472c8e5505e0bafe8b5322c988b77261fe6",
+      "generator": "tools/blender/character_reference.py"
+    },
+    {
+      "name": "reference_fabric-normal",
+      "file": "reference/fabric-normal.png",
+      "kind": "png",
+      "width": 128,
+      "height": 128,
+      "bytes": 905,
+      "sha256": "e2cc9258dc9e05b9c7e521077c72c215df0c8c607d7d89e296f458788c89ed16",
       "generator": "tools/blender/character_reference.py"
     }
   ]

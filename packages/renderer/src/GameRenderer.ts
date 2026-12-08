@@ -226,7 +226,7 @@ export class GameRenderer {
         const tint = palette[characterMaterialFamily(mat.name) as keyof typeof palette];
         if (tint !== undefined) mat.color.setHex(tint);
         if (mat.name === "skin" && infected) mat.color.lerp(new THREE.Color(0xb3b683), 0.45);
-        scene.add(new THREE.Mesh(appearanceGeometry(part.geometry, appearance), mat));
+        scene.add(new THREE.Mesh(appearanceGeometry(this.unitBatch?.fullGeometry(part) ?? part.geometry, appearance), mat));
       }
       const framing = portraitFraming();
       const camera = new THREE.PerspectiveCamera(framing.fov, 1, 0.1, 20);
@@ -1209,8 +1209,9 @@ export class GameRenderer {
     // player forced them with F4, fewer MSAA samples, plain shadows, no sky reflections.
     if (this.governor.starved && this.qualityMode === "auto") this.applyTier("low");
     if (scale === null) return;
-    // Never below 0.75 device pixels per CSS pixel: under that the HUD text turns to mush.
-    this.renderer.setPixelRatio(Math.max(0.75, Math.min(window.devicePixelRatio, 2) * scale));
+    // Honour the governor floor in both scene targets. The HUD is HTML and
+    // retains native text resolution independently of the WebGL canvas.
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2) * scale);
     this.resize(this.cssSize.width, this.cssSize.height);
   }
 
@@ -1470,8 +1471,8 @@ export class GameRenderer {
     let zi = 0;
     let bars = 0;
     this.unitContact.begin();
-    this.unitBatch?.begin();
-    this.infectedBatch?.begin();
+    this.unitBatch?.begin(this.rts.distance);
+    this.infectedBatch?.begin(this.rts.distance);
     const animationTime = (sim.state.tick + alpha) * TICK_SECONDS;
     this.aftermath.update(sim.state.entities, animationTime, sim.city.terrain);
     const selected = new Set(this.selection.units);

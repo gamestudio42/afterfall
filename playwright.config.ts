@@ -3,6 +3,7 @@ import { defineConfig } from "@playwright/test";
 
 // Use a preinstalled Chromium when one is provided (e.g. CI images).
 const executablePath = process.env.PW_CHROMIUM ?? (existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined);
+const hardwareGpu = process.env.PW_GPU === "hardware";
 
 const shared = {
   baseURL: "http://localhost:5273",
@@ -25,12 +26,13 @@ export default defineConfig({
       use: {
         ...shared,
         browserName: "chromium",
+        headless: !hardwareGpu,
         launchOptions: {
           executablePath,
           args: [
-            "--use-gl=angle",
-            "--use-angle=swiftshader",
-            "--enable-unsafe-swiftshader",
+            ...(hardwareGpu
+              ? ["--ignore-gpu-blocklist", "--use-angle=gl", "--ozone-platform=x11"]
+              : ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]),
             // Without these Chromium throttles requestAnimationFrame in a tab
             // that is not in the foreground: the simulation, the audio and the
             // effects stop, and every test that depends on frames turns flaky.

@@ -43,7 +43,7 @@
 4. **Logistics and policies.** Done: a full store now refuses the harvest instead of losing it silently (`stats.wasted`, `alert.storageFull`, a column in the ledger), a `haul` task moves the excess of a store above `policies.haulAbove` into one with room, the policy is in the drawer, and the task queue has a panel with priority arrows. Open: "keep N food" (there is nothing yet that spends food outside meals, so the policy would either starve the settlement or do nothing), and a haul that pulls from a *production* site rather than from another store.
 5. **The research tree, deepened.** Twelve nodes in four branches shipped with decision 25 — preserves, cistern, rations (survival); scaffolding, forge, salvage (construction); armory, marksmanship, floodlights (defence); serum, lab, cure (society) — so the tree itself is no longer the work. What is missing is the branch the game has no system for yet: **energy** waits on the power network (item 6), and the other four stop at four nodes each, which is two meaningful choices per branch, not a tree a player plans a run around. Deepen after the playtest says which branches are actually being taken.
 6. **Energy and water networks**, vehicles.
-7. **Performance: measured, and closed except for the one thing that needs hardware.** The simulation is under 1% of a frame with a horde (0.164 ms per tick with 256 infected), a 1.2 km map with 1,553 buildings builds in 845 ms and draws in 19 calls, and the two structural items — a worker thread and aggregated distant hordes — are rejected on those numbers rather than deferred. What remains is the 60 fps budget on a real GPU, which has never been measured, and which no local optimisation substitutes for. Details in [PERF.md](PERF.md).
+7. **Performance: hardware horde timing is available; integrated GPU rendering remains open.** The simulation is under 1% of a frame with a horde (0.164 ms per tick with 256 infected), a 1.2 km map with 1,553 buildings builds in 845 ms and draws in 19 calls, and the two structural items — a worker thread and aggregated distant hordes — are rejected on those numbers rather than deferred. The character-roster probe now measures 40 survivors and 256 infected at 1080p: the RTX 4050 meets 60 Hz, while Intel RPL-P remains below target at forced high quality. Integrated GPU cost and broader hardware coverage remain open. Details in [PERF.md](PERF.md).
 8. **Settlements and diplomacy:** the "rebuild society" stage.
 
 ## Done — art and asset pipeline (ArtCraft apps and Blender)
@@ -133,23 +133,26 @@ Two constraints learned the hard way still apply to every new asset:
 
 ## Next — art
 
-The 2026-12-08 character direction review found the current faces too wooden.
-A grounded survivor/walker study is available in `docs/art/character-reference`,
-with matched browser captures and an editable Blender scene. It is now playable
-through `?characters=reference`, with an 8 m inspection zoom, shaped shoulders and
-limbs, separate fingers, continuous vest edges, fitted pack straps and revised
-carried-arm posture. Real city captures cover walking, running, combat and
-day/night inspection. Review this pair before replacing the cast. Articulated
-fingers, wardrobe variation, cast rollout and measurements with a full horde on
-real hardware remain open; this pair is a direction study, not final production art.
+The approved grounded direction is now a playable **Characters v1** preview in
+`?characters=reference`: three wardrobes, three hairstyles, stable portraits and
+save/load appearance, and distinct walker/runner/brute anatomy. The editable
+Blender lineup and captures are in `docs/art/character-reference`. Locomotion,
+combat and falls are verified automatically, including outfit-specific grounding.
+
+**Next gate: integrated GPU horde cost.** With 40 survivors and 256 mixed infected
+at 1080p/high/post on, the RTX 4050 holds 60 Hz; Intel RPL-P takes about 52–54 ms
+per frame with the preview versus 48 ms with the current cast. Keep the new
+roster opt-in. Measure reduced distant detail and normal adaptive quality before
+default rollout. Human recognition in motion and broader hardware remain open.
+See [PERF.md](PERF.md) for the controlled fixture and limits.
 
 The goal before the first human playtest is a coherent, finished-looking city.
 Done so far: facades, roofs, parapets, sidewalks, curbs, doors and the rooftop kit. Still open:
 
 - **Facade maps at 1024 px**, if the closest zoom shows the 40 px/m bake.
 
-1. **Measure on a real GPU.** Every frame number so far comes from SwiftShader. The 60 fps budget below has not been checked on hardware, nor with a night horde on screen.
-2. **Bloom, grade and a sky environment: shipped, unmeasured on hardware.** `packages/renderer/src/post.ts` draws the scene into a half-float MSAA target, blooms what is over the moment's threshold (lamps and lit windows at night, only highlights by day), tone maps, then grades (split tone, saturation, contrast, vignette) by the hour. It and the sky environment are off under a software rasteriser (the environment alone took a SwiftShader frame from 334 to 523 ms and the e2e job past its timeouts), so CI and the probes cost what they did, and F4 or `?post=on|off` override it (decision 46). The light changed with it: a prefiltered sky lights by the normal, the hemisphere fill dropped from 1.6 to 1.0 by day so shadows have depth, and the moon rose from 1.0 to 2.3 so the night reads. Its cost on a real GPU is the open number, with item 1.
+1. **Broaden hardware coverage and lower the integrated GPU cost.** The Characters v1 probe covers a full mixed horde on RTX 4050 and Intel RPL-P. The discrete GPU meets the target in this fixture; the integrated GPU does not at forced high quality. Short automatic-quality and scene-cost samples are now recorded in `PERF.md`, and the inconsistent resolution floor is fixed. Imported maps, sustained sessions and broader hardware still need measurement.
+2. **Bloom, grade and a sky environment: shipped and included in the character hardware probe.** `packages/renderer/src/post.ts` draws the scene into a half-float MSAA target, blooms what is over the moment's threshold (lamps and lit windows at night, only highlights by day), tone maps, then grades (split tone, saturation, contrast, vignette) by the hour. It and the sky environment are off under a software rasteriser (the environment alone took a SwiftShader frame from 334 to 523 ms and the e2e job past its timeouts), so CI and the probes cost what they did, and F4 or `?post=on|off` override it (decision 46). The light changed with it: a prefiltered sky lights by the normal, the hemisphere fill dropped from 1.6 to 1.0 by day so shadows have depth, and the moon rose from 1.0 to 2.3 so the night reads. The new probe includes the complete chain; an isolated effect-cost breakdown remains open, with item 1.
    - **Contact shadows.** A skirt around every outline and inside every courtyard, dark at the wall and gone a few metres out (`contact.ts`). Geometry, one draw call, no measurable cost, the same with or without a GPU. It is ambient occlusion only where the ground meets a wall; a screen-space pass for props and units is still open, and waits on the GPU number.
    - **A sky and a city beyond the map.** A dome with a gradient by the hour, sun or moon, drifting clouds and stars, drawn only when the camera tilts low enough to see it (the minimum pitch went from 0.45 to 0.24 rad; before, the camera never saw the horizon). The fog takes the sky's horizon colour. Past the map's edge, plain volumes on a loose grid thin out with distance and leave the corridors where streets exit clear (`sky.ts`).
    - **Weather, picture only.** Clear, overcast, rain or fog per day from the seed, always clear on day one (`weather.ts`). It eases in, dims the sun, pulls the fog in, greys the sky, drains the grade, wets the asphalt and draws rain as line segments moved in the vertex shader. The simulation does not know it rains, so no balance number can move; whether weather should cost something (vision, noise radius) is a design question for after the playtest. Rain and wind audio beds now follow the weather through the ambient planner.
@@ -158,7 +161,7 @@ Done so far: facades, roofs, parapets, sidewalks, curbs, doors and the rooftop k
 3. **A facade texture** and a single atlas for the surface maps; today each map is its own file.
 4. **Billboard atlas at distance versus GLB up close** for survivors and infected, decided by draw calls and frame time with forty units on screen.
 5. **See the effects in a real fight.** Muzzle flash, strike, noise ring, death cloud, collapse and dust were reviewed only with events fired by script in daylight; a night horde against a walled base is the review that counts. The work-tick dust also shows on farms and workshops, which suits building and repair better.
-6. **A separate silhouette per infected kind**, if the scale and tint difference proves too subtle with the horde in motion: it costs three meshes instead of one, so it waits for a playtest that says the kinds are not readable.
+6. **Review infected kind recognition in motion.** Characters v1 now has authored runner/walker/brute anatomy in one shared mesh using a signed shape target. Human readability and distant detail remain to be evaluated before the preview becomes the default.
 
 ## Budget
 

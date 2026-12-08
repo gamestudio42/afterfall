@@ -1,7 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { isSoftwareRenderer, moodAt, resolvePost } from "../src/post";
+import * as THREE from "three";
+import { PostFx, isSoftwareRenderer, moodAt, resolvePost } from "../src/post";
 
 describe("post chain", () => {
+  it("disposes the output material when switching away from either effects mode", () => {
+    const renderer = {
+      getDrawingBufferSize: (size: THREE.Vector2) => size.set(640, 480),
+      getPixelRatio: () => 1,
+    } as unknown as THREE.WebGLRenderer;
+    for (const effects of [true, false]) {
+      const fx = new PostFx(renderer, new THREE.Scene(), new THREE.PerspectiveCamera(), effects);
+      const output = (fx as unknown as { output: { material: THREE.Material } }).output;
+      let disposed = 0;
+      output.material.addEventListener("dispose", () => disposed++);
+      fx.dispose();
+      expect(disposed).toBe(1);
+    }
+  });
+
   it("recognises the software rasterisers CI and headless browsers use", () => {
     expect(isSoftwareRenderer("ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)")).toBe(true);
     expect(isSoftwareRenderer("llvmpipe (LLVM 17.0.6, 256 bits)")).toBe(true);

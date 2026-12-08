@@ -1,0 +1,425 @@
+{
+  "date": "2026-12-08",
+  "method": "Frozen seed-4242 city at noon, camera centered at 150/150 and orbit distance 92; 1920x1080 high quality, bloom/environment enabled, MSAA 4. Both pipelines share one renderer, scene, lights and poses. Thirty alternating warm-up frames per pipeline, then ABBA blocks of 90 RAF-paced draws (180 GPU timer samples per pipeline). Shadow maps update for every measured draw. No simulation, UI or automatic quality timing is included.",
+  "limitations": [
+    "Two adapters in one laptop and short samples; not a campaign FPS measurement.",
+    "Static city without the 40/256 stress fixture; results are not directly comparable with earlier horde probes.",
+    "Visual comparisons are at 640x480 and allow half-float rounding differences; wider human/hardware review remains useful.",
+    "Automatic followup uses the existing adaptive-profile real-time fixture, not the frozen ABBA scene. Quality and scale are end-of-window values; these short samples are not a controlled before/after FPS comparison.",
+    "The superseded automatic followup allowed edge-scroll to move the camera away from the horde; its 46 fps observation is invalid for that fixture. The frozen ABBA comparison does not call camera-input updates and is unaffected.",
+    "Corrected automatic/forced-resolution cases ignore pointer input, clear keys and assert camera target and distance. Diagnostic warmup is 60 fixed simulation frames.",
+    "Even corrected sequential runs show large CPU timing variation. Do not infer causal resolution/FPS gains from them; use the frozen paired comparison for the output-fusion result."
+  ],
+  "sourceSha256": {
+    "packages/renderer/src/post.ts": "8c47a09d0ccccd4eeaded0acc28fae70b3619c4a3acbed786460dcf3362e6d08",
+    "packages/renderer/tests/fixtures/post-reference.ts": "31fc527c5fde78cd4de80f37e78c311ee8e87d015ea6472f1bef715541445419",
+    "tests/e2e/post-profile.spec.ts": "89ca22130bea9345a5812c83032d7a46d12441aee5b3a64ba7dc7d8eb449b475"
+  },
+  "measurements": [
+    {
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "legacy": {
+        "samples": 180,
+        "p50": 41.477604,
+        "p95": 57.311926
+      },
+      "fused": {
+        "samples": 180,
+        "p50": 35.42177,
+        "p95": 49.904479
+      },
+      "calls": {
+        "legacy": 175,
+        "fused": 174
+      },
+      "canvas": [
+        1920,
+        1080
+      ],
+      "scene": [
+        1920,
+        1080
+      ],
+      "quality": "high",
+      "post": true
+    },
+    {
+      "adapter": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4050 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+      "legacy": {
+        "samples": 180,
+        "p50": 5.149696,
+        "p95": 5.369856
+      },
+      "fused": {
+        "samples": 180,
+        "p50": 4.70528,
+        "p95": 4.856832
+      },
+      "calls": {
+        "legacy": 175,
+        "fused": 174
+      },
+      "canvas": [
+        1920,
+        1080
+      ],
+      "scene": [
+        1920,
+        1080
+      ],
+      "quality": "high",
+      "post": true
+    }
+  ],
+  "visual": [
+    {
+      "adapter": "intel",
+      "mood": "day",
+      "mean": 0.03672526041666667,
+      "max": 1,
+      "overTwo": 0.0
+    },
+    {
+      "adapter": "intel",
+      "mood": "night",
+      "mean": 0.012896050347222222,
+      "max": 1,
+      "overTwo": 0.0
+    },
+    {
+      "adapter": "intel",
+      "mood": "overcast",
+      "mean": 0.037472873263888894,
+      "max": 1,
+      "overTwo": 0.0
+    },
+    {
+      "adapter": "nvidia",
+      "mood": "day",
+      "mean": 0.036421440972222226,
+      "max": 1,
+      "overTwo": 0.0
+    },
+    {
+      "adapter": "nvidia",
+      "mood": "night",
+      "mean": 0.012865668402777778,
+      "max": 1,
+      "overTwo": 0.0
+    },
+    {
+      "adapter": "nvidia",
+      "mood": "overcast",
+      "mean": 0.037194010416666666,
+      "max": 1,
+      "overTwo": 0.0
+    }
+  ],
+  "supersededAutomaticFollowup": [
+    {
+      "mode": "horde-auto",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 40,
+      "cpuMs": {
+        "p50": 5.6,
+        "p95": 8.5
+      },
+      "gpuMs": {
+        "p50": 21.25,
+        "p95": 32.09
+      },
+      "frameMs": {
+        "p50": 21.9,
+        "p95": 33.2
+      },
+      "canvas": {
+        "width": 1152,
+        "height": 648
+      },
+      "sceneTarget": {
+        "width": 1152,
+        "height": 648
+      },
+      "scale": 0.6,
+      "pixelRatio": 0.6,
+      "quality": "high",
+      "post": true,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 63418
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 401664
+        }
+      },
+      "drawCalls": 175
+    },
+    {
+      "mode": "normal-auto",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 32,
+      "cpuMs": {
+        "p50": 2.3,
+        "p95": 4.1
+      },
+      "gpuMs": {
+        "p50": 14.79,
+        "p95": 25.74
+      },
+      "frameMs": {
+        "p50": 16.8,
+        "p95": 27.2
+      },
+      "canvas": {
+        "width": 1152,
+        "height": 648
+      },
+      "sceneTarget": {
+        "width": 1152,
+        "height": 648
+      },
+      "scale": 0.6,
+      "pixelRatio": 0.6,
+      "quality": "low",
+      "post": false,
+      "survivors": 4,
+      "infected": 21,
+      "characters": {
+        "survivors": {
+          "batches": 20,
+          "triangles": 7351
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 32949
+        }
+      },
+      "drawCalls": 219
+    }
+  ],
+  "automaticFollowup": [
+    {
+      "mode": "floor60",
+      "camera": {
+        "expected": [
+          142,
+          142
+        ],
+        "actual": [
+          142,
+          142
+        ],
+        "distance": 92
+      },
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 5.3,
+        "p95": 7
+      },
+      "gpuMs": {
+        "p50": 17.51,
+        "p95": 31.96
+      },
+      "frameMs": {
+        "p50": 19,
+        "p95": 33.5
+      },
+      "canvas": {
+        "width": 1152,
+        "height": 648
+      },
+      "sceneTarget": {
+        "width": 1152,
+        "height": 648
+      },
+      "scale": 1,
+      "pixelRatio": 0.6,
+      "quality": "low",
+      "post": false,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 75076
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 401664
+        }
+      },
+      "drawCalls": 269
+    },
+    {
+      "mode": "floor75",
+      "camera": {
+        "expected": [
+          142,
+          142
+        ],
+        "actual": [
+          142,
+          142
+        ],
+        "distance": 92
+      },
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 14.1,
+        "p95": 23.3
+      },
+      "gpuMs": {
+        "p50": 39.09,
+        "p95": 65.85
+      },
+      "frameMs": {
+        "p50": 40.1,
+        "p95": 65.9
+      },
+      "canvas": {
+        "width": 1440,
+        "height": 810
+      },
+      "sceneTarget": {
+        "width": 1440,
+        "height": 810
+      },
+      "scale": 1,
+      "pixelRatio": 0.75,
+      "quality": "low",
+      "post": false,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 75076
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 401664
+        }
+      },
+      "drawCalls": 259
+    },
+    {
+      "mode": "horde-auto",
+      "camera": {
+        "expected": [
+          142,
+          142
+        ],
+        "actual": [
+          142,
+          142
+        ],
+        "distance": 92
+      },
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 69,
+      "cpuMs": {
+        "p50": 11.5,
+        "p95": 23.7
+      },
+      "gpuMs": {
+        "p50": 32.26,
+        "p95": 66.03
+      },
+      "frameMs": {
+        "p50": 35.1,
+        "p95": 68.1
+      },
+      "canvas": {
+        "width": 1152,
+        "height": 648
+      },
+      "sceneTarget": {
+        "width": 1152,
+        "height": 648
+      },
+      "scale": 0.6,
+      "pixelRatio": 0.6,
+      "quality": "low",
+      "post": false,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 63418
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 401664
+        }
+      },
+      "drawCalls": 266
+    },
+    {
+      "mode": "normal-auto",
+      "camera": {
+        "expected": [
+          142,
+          142
+        ],
+        "actual": [
+          142,
+          142
+        ],
+        "distance": 92
+      },
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 58,
+      "cpuMs": {
+        "p50": 4.3,
+        "p95": 7.1
+      },
+      "gpuMs": {
+        "p50": 29.55,
+        "p95": 38.82
+      },
+      "frameMs": {
+        "p50": 32.3,
+        "p95": 44.6
+      },
+      "canvas": {
+        "width": 1152,
+        "height": 648
+      },
+      "sceneTarget": {
+        "width": 1152,
+        "height": 648
+      },
+      "scale": 0.6,
+      "pixelRatio": 0.6,
+      "quality": "low",
+      "post": false,
+      "survivors": 4,
+      "infected": 21,
+      "characters": {
+        "survivors": {
+          "batches": 20,
+          "triangles": 7351
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 32949
+        }
+      },
+      "drawCalls": 140
+    }
+  ],
+  "automaticProbeSha256": "1bf9b0af46b142b0ca2d57431798c3cc80bacb6a5a04e5c706fa90ae3cc1fc8f"
+}

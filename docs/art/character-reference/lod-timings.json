@@ -1,0 +1,270 @@
+{
+  "date": "2026-12-08",
+  "fixture": "Reference roster; 40 survivors + 256 infected; seed 4242; 1920x1080 high/post on; 180 samples after 60 warmup frames. Same fixed-step probe as horde-timings.json.",
+  "comparison": "Intel full detail forced with CHARACTER_DETAIL=full versus normal tactical LOD. Both include empty-batch visibility optimization. NVIDIA normal tactical LOD only. Runs executed sequentially after all other tests finished.",
+  "limitations": [
+    "Short runs on two adapters in one laptop; thermal and driver variation are not controlled.",
+    "Fixed simulation steps, not a normal real-time campaign or adaptive-quality benchmark.",
+    "Canvas and post scene target both asserted at 1920x1080.",
+    "Human zoom transition review and broader hardware remain outstanding."
+  ],
+  "sourceSha256": {
+    "packages/renderer/src/characterLod.ts": "dd998d43c09d1bfaa93e18d1255701dca608e80909034b3de43b1a913bf7595a",
+    "packages/renderer/src/characters.ts": "fe889ac4b9e5b108a3ebb07377194ab58c40f52da9d8f5ac2b9b5d3cf515f1e1",
+    "packages/renderer/src/GameRenderer.ts": "95d1691ea83ca5921339c075782ad35e2a2dfc4ea08888c08e5935e44397eb93"
+  },
+  "samples": [
+    {
+      "mode": "full",
+      "light": "day",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 4.8,
+        "p95": 7.8
+      },
+      "gpuMs": {
+        "p50": 55.3,
+        "p95": 82.91
+      },
+      "frameMs": {
+        "p50": 57.8,
+        "p95": 87.1
+      },
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "sceneTarget": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 251552
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 1391104
+        }
+      },
+      "drawCalls": 283
+    },
+    {
+      "mode": "full",
+      "light": "night",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 4.7,
+        "p95": 9.2
+      },
+      "gpuMs": {
+        "p50": 57.84,
+        "p95": 87.45
+      },
+      "frameMs": {
+        "p50": 60.8,
+        "p95": 91.3
+      },
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "sceneTarget": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 251552
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 1391104
+        }
+      },
+      "drawCalls": 268
+    },
+    {
+      "mode": "far",
+      "light": "day",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 4.7,
+        "p95": 6.7
+      },
+      "gpuMs": {
+        "p50": 50.18,
+        "p95": 68.5
+      },
+      "frameMs": {
+        "p50": 52.7,
+        "p95": 74.9
+      },
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "sceneTarget": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 75076
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 401664
+        }
+      },
+      "drawCalls": 283
+    },
+    {
+      "mode": "far",
+      "light": "night",
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 4.4,
+        "p95": 7.4
+      },
+      "gpuMs": {
+        "p50": 49.65,
+        "p95": 73.28
+      },
+      "frameMs": {
+        "p50": 52.3,
+        "p95": 75.3
+      },
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "sceneTarget": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 75076
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 401664
+        }
+      },
+      "drawCalls": 276
+    },
+    {
+      "mode": "nvidia",
+      "light": "day",
+      "adapter": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4050 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 4.1,
+        "p95": 7
+      },
+      "gpuMs": {
+        "p50": 4.5,
+        "p95": 6.75
+      },
+      "frameMs": {
+        "p50": 16.7,
+        "p95": 16.8
+      },
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "sceneTarget": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 75076
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 401664
+        }
+      },
+      "drawCalls": 283
+    },
+    {
+      "mode": "nvidia",
+      "light": "night",
+      "adapter": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4050 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+      "samples": 180,
+      "simulationTicks": 30,
+      "cpuMs": {
+        "p50": 4.2,
+        "p95": 7.9
+      },
+      "gpuMs": {
+        "p50": 4.58,
+        "p95": 6.12
+      },
+      "frameMs": {
+        "p50": 16.7,
+        "p95": 16.8
+      },
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "sceneTarget": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "survivors": 40,
+      "infected": 256,
+      "characters": {
+        "survivors": {
+          "batches": 19,
+          "triangles": 75076
+        },
+        "infected": {
+          "batches": 18,
+          "triangles": 401664
+        }
+      },
+      "drawCalls": 276
+    }
+  ]
+}

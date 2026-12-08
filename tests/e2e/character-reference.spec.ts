@@ -10,7 +10,7 @@ for (const reference of [false, true]) {
     page.on("console", (m) => {
       if (m.type() === "error" && /THREE|WebGL|shader/i.test(m.text())) errors.push(m.text());
     });
-    await page.goto(reference ? "/?characters=reference" : "/");
+    await page.goto(reference ? "/?characters=reference" : "/?characters=current");
     await page.getByTestId("new-game").click();
     await page.getByTestId("seed").fill("4242");
     await page.getByTestId("start").click();
@@ -38,7 +38,7 @@ for (const reference of [false, true]) {
         normals: !!r.unitParts.find((m: any) => m.name === "skin").geometry.getAttribute("normal"),
         textures: [r.unitParts, r.infectedParts].map((parts: any[]) => {
           const skin = parts.find((m: any) => m.name === "skin");
-          const cloth = parts.find((m: any) => m.name === "cloth");
+          const cloth = parts.find((m: any) => m.name === "cloth" || m.name === "outfit_field_cloth");
           return {
             skin: skin.material.map?.image.width ?? 0,
             cloth: cloth.material.map?.image.width ?? 0,

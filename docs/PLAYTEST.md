@@ -1151,3 +1151,31 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   open water, exposed crossings and snowy masonry tops.
 - Not executed: live regional imports, a new FPS benchmark or a long campaign.
   These captures demonstrate art presets, not current weather at a real place.
+
+## Regional daylight and sky
+
+- Intent: pillars 1 and 2, reclaim a recognisable place by day and read the
+  approach of night. Hypothesis: neutral winter daylight and regional sky/ground
+  bounce make snow, damp streets and dry masonry belong to the same environment,
+  while the existing night palette keeps threats and settlement lights legible.
+- Scope: daylight sky/horizon, sun and hemisphere colours, and daylight split
+  toning through existing uniforms. Keep weather timing, fog distances, light
+  intensities, bloom, geometry, navigation and balance unchanged. No extra passes.
+- Reject if snow becomes glaring, material/overlay colours lose their meaning,
+  the night changes, or biome switching leaves the previous region's lighting.
+- Executed: `pnpm check` passed (551 unit tests in 66 files), production build
+  passed, and the full hardware Chromium suite passed (54 cases, 36 opt-in skips,
+  3.4 minutes). Final browser-spec typecheck, lint and formatting passed.
+- Browser coverage: generated and synthetic imported cities, arid/winter/temperate
+  day and night, winter-to-temperate reset, low camera pitch, matching sky/fog
+  colours, unchanged fog range and night light values, threats overlay, and
+  post-processing disabled. No WebGL shader or page errors. Existing waterfront
+  geometry/navigation checks and the all-biome cases also passed.
+- Visual review: winter daylight is more neutral, dry horizons warmer, and roads
+  and threat-coloured roofs remain distinguishable. Captures are in
+  `art/regional-atmosphere`; this is scripted inspection, not a human playtest.
+- Not executed: live-location weather validation, a new FPS benchmark, or a long
+  campaign. The shared reflection environment and established night palette stay
+  in place; regional season/time-zone simulation is outside this presentation pass.
+- Software fallback: the generated regional day/night/reset browser case passed
+  under SwiftShader (38.6 seconds), including post-processing disabled.

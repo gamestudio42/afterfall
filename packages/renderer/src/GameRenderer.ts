@@ -108,7 +108,6 @@ const ANCIENT_STONE = new Set(["pyramid", "stepped", "amphitheatre", "watchtower
 const WORN_STONE = 0xc9b48e;
 /** Petra's rose-red sandstone, for a facade carved in the rock. */
 const ROSE_SANDSTONE = 0xc4836a;
-const SUN_DAY = new THREE.Color(0xffe9c8);
 const SUN_DUSK = new THREE.Color(0xff9a50);
 const MOON = new THREE.Color(0x8ea6e6);
 
@@ -1405,7 +1404,8 @@ export class GameRenderer {
     this.sun.target.position.set(snapped.x, snapped.y, snapped.z);
     this.shadowDue = this.shadowCadence.due(snapped.x, snapped.z, sc.right);
     const dusk = 1 - Math.abs(elev * 2 - 0.4) * 1.2;
-    const sunColor = tmpC2.copy(SUN_DAY).lerp(SUN_DUSK, Math.max(0, Math.min(1, dusk)) * 0.6);
+    const atmosphere = this.biomeProfile.atmosphere;
+    const sunColor = tmpC2.setHex(atmosphere.sun).lerp(SUN_DUSK, Math.max(0, Math.min(1, dusk)) * 0.6);
     this.sun.color.copy(daylight > 0.05 ? sunColor : MOON);
     // The moon is a real key light: at 1.0 the night was a dark green murk where
     // the streets, the units and the horde all had the same value.
@@ -1421,15 +1421,15 @@ export class GameRenderer {
     const envFill = lerp(0.3, 0.58, daylight);
     // Cloud takes from the sun and gives a little back as flat fill.
     this.hemi.intensity = (lerp(1.25, 0.88, daylight) + (this.scene.environment ? 0 : envFill)) * (1 + w.dim * 0.25);
-    this.hemi.color.set(daylight > 0.3 ? 0xc6d6e8 : 0x6a84cc);
-    // Daylight bounces off weeds and soil now, not clean paving: an olive fill from below.
-    this.hemi.groundColor.set(daylight > 0.3 ? 0x464530 : 0x232838);
+    this.hemi.color.set(daylight > 0.3 ? atmosphere.skyFill : 0x6a84cc);
+    // Regional ground bounce: soil, vegetation or snow; keep the night fill shared.
+    this.hemi.groundColor.set(daylight > 0.3 ? atmosphere.groundFill : 0x232838);
     this.scene.environmentIntensity = envFill;
     this.daylight = daylight;
-    this.postFx?.setMood(daylight, w.dim);
+    this.postFx?.setMood(daylight, w.dim, atmosphere);
     // The fog and the clear colour take the sky's horizon, so the far ground
     // dissolves into the dome instead of meeting it at a line.
-    const colors = skyColors(daylight, dusk, w.cloud);
+    const colors = skyColors(daylight, dusk, w.cloud, atmosphere);
     const sky = this.skyColor.setRGB(colors.horizon[0], colors.horizon[1], colors.horizon[2]);
     this.scene.background = sky;
     this.sunDir.copy(this.sun.position).sub(tgt).normalize();

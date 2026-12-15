@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { BIOME_VISUALS } from "../src/biomes";
 import type { CityMap } from "@afterfall/world";
 import {
   OUTSKIRTS_FAR,
@@ -42,6 +43,32 @@ function city(): CityMap {
 }
 
 describe("sky", () => {
+  it("keeps temperate daylight and every region's night while tinting regional horizons", () => {
+    expect(skyColors(1, 0, 0)).toEqual({ zenith: [0.16, 0.36, 0.76], horizon: [0.5, 0.63, 0.78] });
+    for (const profile of Object.values(BIOME_VISUALS)) {
+      for (const cloud of [0, 0.5, 1]) {
+        expect(skyColors(0, 1, cloud, profile.atmosphere)).toEqual(skyColors(0, 1, cloud));
+      }
+      for (const daylight of [0, 0.5, 1]) {
+        const sky = skyColors(daylight, 1, 0.5, profile.atmosphere);
+        for (const channel of [...sky.zenith, ...sky.horizon]) {
+          expect(channel).toBeGreaterThanOrEqual(0);
+          expect(channel).toBeLessThanOrEqual(1);
+        }
+      }
+    }
+    const snow = skyColors(1, 0, 0, BIOME_VISUALS.snow.atmosphere);
+    const arid = skyColors(1, 0, 0, BIOME_VISUALS.arid.atmosphere);
+    expect(snow.horizon[2]).toBeGreaterThan(snow.horizon[0]);
+    expect(arid.horizon[0]).toBeGreaterThan(arid.horizon[2]);
+    const separation = (cloud: number) => {
+      const a = skyColors(1, 0, cloud, BIOME_VISUALS.arid.atmosphere);
+      const b = skyColors(1, 0, cloud, BIOME_VISUALS.snow.atmosphere);
+      return Math.abs(a.horizon[0] - b.horizon[0]) + Math.abs(a.horizon[2] - b.horizon[2]);
+    };
+    expect(separation(1)).toBeLessThan(separation(0));
+  });
+
   it("is blue overhead by day and dark at night", () => {
     const day = skyColors(1, 0, 0);
     const night = skyColors(0, 0, 0);

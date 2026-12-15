@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { heightAt, type CityMap, type WaterDef } from "@afterfall/world";
+import { BIOME_VISUALS, type WaterPalette } from "./biomes";
 import { inflate } from "./buildingBatch";
 import { distanceField, type ReclamationField } from "./reclamation";
 
@@ -52,16 +53,27 @@ export function shoreTexture(f: ReclamationField, city: CityMap): THREE.DataText
 }
 
 /**
- * A river that has not been dredged in years: dark and green in the middle, silty and
+ * A river that has not been dredged in years: dark in the middle, silty and
  * lighter along the banks, a lap of brighter water against the quay, and a surface that
  * moves. The ripples are a sum of a few travelling sines turned into a normal, so the sun
  * glints off them and, where the sky environment is on, the sky shows in them; there is
  * no reflection pass and no extra texture fetch beyond the shore distance.
  */
-export function waterMaterial(f: ReclamationField, shore: THREE.Texture): THREE.MeshStandardMaterial {
+export function waterMaterial(
+  f: ReclamationField,
+  shore: THREE.Texture,
+  palette: WaterPalette = BIOME_VISUALS.temperate.water,
+): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.14, metalness: 0 });
   const rect = new THREE.Vector4(f.x0, f.z0, 1 / (f.cols * f.cell), 1 / (f.rows * f.cell));
+  const colours = {
+    uWaterShallow: { value: new THREE.Color().setRGB(...palette.shallow) },
+    uWaterDeep: { value: new THREE.Color().setRGB(...palette.deep) },
+    uWaterEdge: { value: new THREE.Color().setRGB(...palette.edge) },
+  };
+  mat.userData.waterColours = colours;
   mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, colours);
     shader.uniforms.uWaterTime = WATER_TIME;
     shader.uniforms.uShore = { value: shore };
     shader.uniforms.uShoreRect = { value: rect };
@@ -74,6 +86,9 @@ export function waterMaterial(f: ReclamationField, shore: THREE.Texture): THREE.
         `#include <common>
         varying vec3 vWaterPos;
         uniform float uWaterTime;
+        uniform vec3 uWaterShallow;
+        uniform vec3 uWaterDeep;
+        uniform vec3 uWaterEdge;
         uniform sampler2D uShore;
         uniform vec4 uShoreRect;
         float shoreAt(vec2 p) { return texture2D(uShore, (p - uShoreRect.xy) * uShoreRect.zw).r; }
@@ -97,14 +112,12 @@ export function waterMaterial(f: ReclamationField, shore: THREE.Texture): THREE.
         `#include <color_fragment>
         float shore = shoreAt(vWaterPos.xz);
         float deep = smoothstep(0.0, 0.5, shore);
-        // Murky green by the walls, darker and colder where it is deep.
-        vec3 silt = vec3(0.12, 0.15, 0.12);
-        vec3 body = vec3(0.045, 0.10, 0.11);
-        diffuseColor.rgb = mix(silt, body, deep);
+        // Regional sediment near the banks, darker water in the channel.
+        diffuseColor.rgb = mix(uWaterShallow, uWaterDeep, deep);
         // The lap against the quay: a pale line that comes and goes with the swell.
         float lap = 1.0 - smoothstep(0.0, 0.02, shore);
         float swell = 0.5 + 0.5 * sin(uWaterTime * 1.7 + (vWaterPos.x + vWaterPos.z) * 0.35);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.26, 0.28, 0.25), lap * (0.3 + 0.3 * swell));`,
+        diffuseColor.rgb = mix(diffuseColor.rgb, uWaterEdge, lap * (0.3 + 0.3 * swell));`,
       )
       .replace(
         "#include <normal_fragment_maps>",
@@ -118,7 +131,7 @@ export function waterMaterial(f: ReclamationField, shore: THREE.Texture): THREE.
         }`,
       );
   };
-  mat.customProgramCacheKey = () => "afterfall-water";
+  mat.customProgramCacheKey = () => "afterfall-water-regional";
   return mat;
 }
 

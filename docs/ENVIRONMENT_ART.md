@@ -415,3 +415,21 @@ Rain and snow intensities are separate: snowfall does not activate rain streaks,
 rain audio or the wet asphalt response. Existing cloud-driven wind supplies the
 ambient bed. The HUD identifies snowfall in English and Portuguese. Day/night and
 near/far captures are checked with the existing snow cover and tactical overlays.
+
+## Regional waterfronts
+
+Water uses per-biome shallow, deep and lapping-edge colours in the existing shore
+shader. Humid profiles lean towards muted green, dry regions towards sediment,
+and cold/winter profiles towards slate blue. These are art palettes, not inferred
+water quality or live conditions. The temperate palette retains its previous
+linear RGB values. Ripples, shore distances, water height and reflection behaviour
+are unchanged; there are no new textures, meshes or rendering passes.
+
+Quays and bridge parapets share regional masonry colours. Winter installs the
+existing upward-facing snow layer on their stone material, leaving vertical bank
+faces exposed. Bridge decks keep their sidewalk treatment. Open water remains
+liquid and impassable, with no ice, changed crossings or navigation updates. Snow
+adds fragment work to these winter surfaces; no FPS improvement is claimed.
+
+Comparison captures are in `art/regional-waterfronts`: the same generated river
+in humid, arid and winter profiles. Imported coverage uses a synthetic OSM fixture.

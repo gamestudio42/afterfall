@@ -1,3 +1,4 @@
+import { foliageWindStrength } from "./foliageWind";
 import { snowObject, snowSurface } from "./snow";
 import { wetSurface } from "./wetSurfaces";
 import { biomeVisuals, BIOME_VISUALS } from "./biomes";
@@ -1348,8 +1349,6 @@ export class GameRenderer {
     // Wrapped, so the ripples keep their float precision after hours of play.
     WATER_TIME.value = (WATER_TIME.value + dt) % 3600;
     this.frameDt = dt;
-    this.vegetation?.update(this.time, this.rts.camera);
-    this.grass?.update(this.time);
     this.rts.update(dt);
     if (sim) {
       const alpha = sim.alpha;
@@ -1360,6 +1359,9 @@ export class GameRenderer {
       this.updatePreview(sim);
       this.updateFx(sim, dt);
     }
+    const wind = foliageWindStrength(this.weatherNow);
+    this.vegetation?.update(this.time, this.rts.camera, wind);
+    this.grass?.update(this.time, wind);
     if (sim && this.fauna) this.updateFauna(sim, dt);
     this.vfx.update(dt, this.rts.camera);
     this.draw();

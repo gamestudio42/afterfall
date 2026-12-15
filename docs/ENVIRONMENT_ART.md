@@ -479,3 +479,28 @@ rules are added. Rain adds shader arithmetic; no new FPS benchmark was run.
 
 Reviewed day, resource-overlay and night-threat captures are in `art/rain-surfaces`.
 The imported view uses a synthetic OSM fixture, not live regional weather.
+
+## Weather-driven foliage movement
+
+Trees and grass now read the same eased weather front as rain, snow and wet
+surfaces. Clear days keep a light breeze (0.75 amplitude); rain reaches 1.7 and
+snow 1.38. A slow spatial gust passes across neighbouring plants. Weather changes
+amplitude only, so an arriving front cannot jump the animation phase.
+
+`foliageWind.ts` shares the vertex deformation between leaf colour and depth
+materials and every level of detail. Instance yaw is undone for the wind axis,
+so randomly rotated plants respond along one world-space direction. Roots stay
+fixed, trunks remain rigid, and local displacement stays small: tree flutter is
+capped at 7 cm before weather/instance scale, with shorter movement near the
+base. Grass retains its rooted quadratic bend and does not cast new shadows.
+Snow colouring composes with the moving leaves.
+
+Plant placement, instance budgets, LOD thresholds, navigation and weather timing
+are unchanged. No new runtime assets or render passes are added. This adds vertex shader
+arithmetic; it does not model physical wind, regional prevailing winds or branch
+bending, and no new FPS benchmark has been recorded.
+
+Reviewed rain captures from generated and synthetic imported cities are in
+`art/weather-wind`. Browser checks compare frozen frames while changing only
+foliage uniforms, including a zero-motion baseline and exact restoration within
+a two-channel-value tolerance. These are scripted checks, not a human playtest.

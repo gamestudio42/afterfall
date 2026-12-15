@@ -1206,3 +1206,31 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
 - The generated-city regression also passed under SwiftShader (1 case, 27.5
   seconds), including the pixel comparison and winter/new-map reset. This checks
   compatibility, not frame-rate performance.
+
+## Vegetation follows the weather front
+
+- Intent: pillars 1 and 3, reclaim and explore an abandoned city that feels like
+  one place. Hypothesis: trees and grass responding to the same passing front
+  make rain and snowfall feel grounded in the city during headquarters choice
+  and scavenging, without competing with survivors or threats.
+- Scope: restrained foliage movement, shared weather strength and slow spatial
+  gusts, with matching leaf shadows. Keep roots/trunks, plant placement, LOD,
+  navigation, weather schedule and balance unchanged.
+- Reject if crowns look elastic, roots slide, shadows detach, weather changes
+  snap the animation phase, or foliage obscures doors and tactical colours.
+- Executed: `pnpm check` passed (555 tests in 68 files, types, lint and format),
+  production build passed, and the full Chromium suite on the hardware launch
+  path passed (58 cases, 36 opt-in skips, 2.9 minutes).
+- Generated and synthetic imported cities showed pixel changes with foliage
+  movement and between animation times. Returning wind amplitude to zero restored
+  the baseline within two channel values. Simulation state, navigation and plant
+  matrices remained identical. Checks also covered gradual weather arrival,
+  shared tree/grass strength, three camera distances, snow and new-map reset.
+- Reviewed the generated/imported rain captures in `art/weather-wind` and winter
+  composition. Leaf colour and shadow shaders share the same deformation and
+  uniform objects, also covered by unit tests. This is scripted visual review,
+  not a human playtest or a new FPS benchmark. Live imports and a long campaign
+  were not run.
+- The generated-city browser regression also passed under SwiftShader (1 case,
+  26.1 seconds), including actual pixel motion, winter composition and clear-map
+  reset. This is compatibility evidence, not a frame-rate measurement.

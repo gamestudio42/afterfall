@@ -1,3 +1,4 @@
+import { foliageWind } from "./foliageWind";
 import { snowSurface } from "./snow";
 import { biomeVisuals } from "./biomes";
 import * as THREE from "three";
@@ -152,7 +153,7 @@ export class Vegetation {
   readonly group = new THREE.Group();
   private disposed = false;
   private resources: { dispose(): void }[] = [];
-  private wind = { value: 0 };
+  private readonly wind = { time: { value: 0 }, strength: { value: 0.75 } };
   /** One entry per species: its plants, their per-instance data, and one mesh per level and part. */
   private species: SpeciesLod[] = [];
   private frustum = new THREE.Frustum();
@@ -163,8 +164,9 @@ export class Vegetation {
     this.group.visible = false;
   }
   /** `camera` lets each plant pick its level of detail and drop out when off screen. */
-  update(time: number, camera?: THREE.Camera): void {
-    this.wind.value = time;
+  update(time: number, camera?: THREE.Camera, strength = 0.75): void {
+    this.wind.time.value = time;
+    this.wind.strength.value = strength;
     if (camera && this.species.length) this.updateLods(camera);
   }
   private updateLods(camera: THREE.Camera): void {
@@ -291,21 +293,7 @@ export class Vegetation {
               });
               this.resources.push(depth);
               // Shared deformation in color and shadow passes; roots remain planted.
-              for (const material of [mat, depth]) {
-                material.onBeforeCompile = (shader) => {
-                  shader.uniforms.vegetationTime = this.wind;
-                  shader.vertexShader = "uniform float vegetationTime;\n" + shader.vertexShader;
-                  shader.vertexShader = shader.vertexShader.replace(
-                    "#include <begin_vertex>",
-                    `#include <begin_vertex>
-                  vec3 treeWorld = (instanceMatrix * vec4(position, 1.0)).xyz;
-                  float flutter = sin(vegetationTime * 1.3 + treeWorld.x * 0.7 + treeWorld.z * 0.4);
-                  transformed.x += flutter * min(position.y * 0.012, 0.07);
-                `,
-                  );
-                };
-                material.customProgramCacheKey = () => "refloreste-wind-v1";
-              }
+              for (const material of [mat, depth]) foliageWind(material, this.wind, "tree");
             }
             if (cityBiome(city) === "snow") snowSurface(mat, "foliage");
             // Level 0 as authored; each further level from the kit when it has one, else

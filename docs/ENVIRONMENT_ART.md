@@ -366,3 +366,16 @@ per-building colour as the facade; normal view restores neutral snow. Decorative
 outskirts retain their normal presentation. Captures in `art/snow-city` show the
 Intel hardware path, including the threat overlay. The imported capture uses a
 synthetic OSM test fixture, not a claim about current snow in the labelled city.
+
+## Regional street margins
+
+The existing reclamation sample now separates sparse plant growth from dry
+sediment: arid and seasonally dry regions accumulate more soil pigment along
+paving margins even where little vegetation survives. Humid margins darken and
+become slightly less rough. Both responses reuse the existing field and noise;
+there are no extra texture samples or draws for this layer.
+
+At map load, a feathered entrance mask suppresses cosmetic reclamation immediately
+around each building entrance. Paving and vegetation use the same mask, while road,
+water and navigation data remain unchanged. Winter coverage still composes above
+these materials. This slice does not alter facades, architecture or balance.

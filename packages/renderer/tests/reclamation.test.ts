@@ -1,9 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { generateCity } from "@afterfall/world";
+import { BIOMES, generateCity } from "@afterfall/world";
 import { buildReclamation, distanceField, growthAt, inBuilding, onRoad } from "../src/reclamation";
 import { GRASS_CAP, placeGrass } from "../src/grass";
 
 describe("reclamation field", () => {
+  it("keeps entrance approaches clear in every region without changing street or water masks", () => {
+    const city = generateCity({ seed: 4242 });
+    const baseline = buildReclamation(city);
+    for (const biome of BIOMES) {
+      const field = buildReclamation({ ...city, biome });
+      expect(field.road).toEqual(baseline.road);
+      expect(field.water).toEqual(baseline.water);
+      for (const b of city.buildings) expect(growthAt(field, b.entrance.x, b.entrance.y)).toBe(0);
+    }
+  });
+
   it("measures chamfer distance from a mask", () => {
     const mask = new Uint8Array(25);
     mask[12] = 1;

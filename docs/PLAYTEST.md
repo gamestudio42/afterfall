@@ -1039,3 +1039,27 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   opt-in cases skipped (18.9 minutes), including the previously timed-out audio
   case. No test threshold or timeout was relaxed. No FPS benchmark, long campaign,
   Firefox or WebKit run was performed for this slice.
+
+## Regional street transitions
+
+- Intent: pillar 1, choose and reclaim buildings. Hypothesis: dry sediment and
+  damp margins should distinguish regions while clean entrance approaches make
+  access easier to read from the tactical camera.
+- Scope: regional material response using the existing reclamation sample/noise,
+  and a feathered entrance clearance in the cosmetic field. No navigation,
+  geometry, simulation, additional draw passes or texture assets change.
+- Reject if road centres lose contrast, access becomes obscured, snow breaks,
+  or generated/imported maps produce shader errors.
+- Observed: reviewed generated arid, humid and snowy captures; sediment reads
+  along dry street margins, while humid margins darken and entrances stay clear.
+  Generated and synthetic imported biome browser cases passed, including winter
+  and tactical overlays. Captures are in art/street-transitions.
+- Validation: pnpm check passed with 546 tests / 66 files; production build passed.
+  The full hardware-path Chromium run had 47 passes, 36 optional skips and one
+  timeout waiting for the New game button in area-size.spec.ts, before a city
+  loaded. On 2026-12-14 that case passed separately in both software and hardware
+  launch modes without test or timeout changes. This is coverage across runs,
+  not a claim of an uninterrupted green full-suite run.
+- No FPS benchmark, long campaign, Firefox or WebKit validation was performed.
+  The layer reuses existing texture samples and draws but adds shader arithmetic
+  and one entrance-distance field calculation when loading a map.

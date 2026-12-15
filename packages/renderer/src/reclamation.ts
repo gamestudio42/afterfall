@@ -124,6 +124,7 @@ export function buildReclamation(city: CityMap): ReclamationField {
   const road = new Uint8Array(n);
   const building = new Uint8Array(n);
   const park = new Uint8Array(n);
+  const entrances = new Uint8Array(n);
   const water = new Uint8Array(n);
   const seed = deriveSeed(city.seed >>> 0, "reclamation");
   // Regional growth is cosmetic; the street and door masks stay identical.
@@ -197,6 +198,13 @@ export function buildReclamation(city: CityMap): ReclamationField {
     }
   }
 
+  // Resolve access once at map load, shared by paving and vegetation. A broad
+  // footprint still gets wear; only the immediate entrance approach stays clear.
+  for (const b of city.buildings) {
+    const radius = Math.max(1, cell);
+    fillRect(entrances, b.entrance.x - radius, b.entrance.y - radius, radius * 2, radius * 2);
+  }
+  const toEntrance = distanceField(entrances, cols, rows);
   const toBuilding = distanceField(building, cols, rows);
   const toRoad = distanceField(road, cols, rows);
   const offRoad = new Uint8Array(n);
@@ -231,7 +239,9 @@ export function buildReclamation(city: CityMap): ReclamationField {
         // of a plaza in patches a few metres across.
         if (!park[i]) g += Math.max(0, fbm(x, z, 1 / 9, seed + 13) - 0.52) * 1.5;
       }
-      growth[i] = Math.max(0, Math.min(1, g * dryness));
+      const access = Math.min(1, (toEntrance[i] * cell) / 2.2);
+      const feather = access * access * (3 - 2 * access);
+      growth[i] = Math.max(0, Math.min(1, g * dryness)) * feather;
       wear[i] = fbm(x, z, 1 / 37, seed + 11);
     }
   // A bridge deck is paving over the water, and nothing grows on it.
@@ -305,10 +315,13 @@ export interface ReclaimUniforms {
   uSoil: { value: THREE.Color };
   uMoss: { value: THREE.Color };
   uStraw: { value: THREE.Color };
+  /** Growth normalization, dry sediment, dampness. */
+  uRegion: { value: THREE.Vector3 };
 }
 
 export function reclaimUniforms(f: ReclamationField, tex: THREE.Texture, profile: BiomeVisuals = BIOME_VISUALS.temperate): ReclaimUniforms {
   return {
+    uRegion: { value: new THREE.Vector3(profile.growth, profile.sediment, profile.dampness) },
     uSoil: { value: new THREE.Color(profile.soil) },
     uMoss: { value: new THREE.Color(profile.moss) },
     uStraw: { value: new THREE.Color(profile.straw) },
@@ -323,6 +336,7 @@ uniform vec4 uReclaimRect;
 uniform vec3 uSoil;
 uniform vec3 uMoss;
 uniform vec3 uStraw;
+uniform vec3 uRegion;
 varying vec3 vReclaimPos;
 float rcHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float rcNoise(vec2 p) {
@@ -375,11 +389,15 @@ const FRAGMENT = (kind: ReclaimKind) => /* glsl */ `
   vec3 rcMoss = uMoss;
   vec3 rcStraw = uStraw;
   vec3 rcGreen = mix(rcMoss, rcStraw, smoothstep(0.35, 0.75, rcNoise(rcP * 0.21 + 7.0)));
-  float rcDirt = smoothstep(0.32, 0.56, rcField) * rcDirtK;
+  // Dry ground deposits dust even where vegetation is sparse. Reuse the same
+  // mask and grain so soil on either side of a curb remains spatially coherent.
+  float rcSediment = smoothstep(0.28, 0.7, rc.r / max(uRegion.x, 0.1) + (rcGrain - 0.5) * 0.18) * uRegion.y;
+  float rcDirt = max(smoothstep(0.32, 0.56, rcField), rcSediment) * rcDirtK;
   float rcGrow = smoothstep(0.52, 0.8, rcField) * rcGreenK;
   rcReclaimed = max(rcDirt, rcGrow);
   diffuseColor.rgb = mix(diffuseColor.rgb, rcSoil, rcDirt * 0.85);
   diffuseColor.rgb = mix(diffuseColor.rgb, rcGreen, rcGrow * 0.9);
+  diffuseColor.rgb *= 1.0 - uRegion.z * rcReclaimed * (0.1 + 0.1 * rc.g);
   ${
     kind === "park"
       ? `
@@ -403,6 +421,7 @@ export function reclaimSurface(material: THREE.MeshStandardMaterial, kind: Recla
   const previousKey = material.customProgramCacheKey.bind(material);
   material.onBeforeCompile = (shader, renderer) => {
     previous(shader, renderer);
+    shader.uniforms.uRegion = uniforms.uRegion;
     shader.uniforms.uSoil = uniforms.uSoil;
     shader.uniforms.uMoss = uniforms.uMoss;
     shader.uniforms.uStraw = uniforms.uStraw;
@@ -422,12 +441,12 @@ export function reclaimSurface(material: THREE.MeshStandardMaterial, kind: Recla
       "#include <color_fragment>",
       `${dry}#include <color_fragment>\nfloat rcReclaimed = 0.0;\n${FRAGMENT(kind)}`,
     );
-    // Soil and growth are matte, whatever the paving's roughness map says, and dry:
-    // rain sheen on the asphalt stops where the moss starts.
+    // Reclaimed margins follow regional dampness, while clear paving retains
+    // its original material response.
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <roughnessmap_fragment>",
-      "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 1.0, rcReclaimed);",
+      "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 1.0 - 0.3 * uRegion.z, rcReclaimed);",
     );
   };
-  material.customProgramCacheKey = () => `${previousKey()}|reclaim-${kind}-v4`;
+  material.customProgramCacheKey = () => `${previousKey()}|reclaim-${kind}-v5`;
 }

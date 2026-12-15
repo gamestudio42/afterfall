@@ -1086,3 +1086,36 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   imported biome cases verify the regional uniforms, unchanged city layout,
   snow/overlay compatibility and absence of shader errors. No timeouts or test
   thresholds were changed.
+
+## Winter snowfall
+
+- Intent: pillar 1, recognize and reclaim a city whose regional presentation is
+  coherent while choosing buildings and scavenging. Hypothesis: slow, sparse
+  flakes and wind should make winter feel inhabited without masking entrances,
+  survivors or threat colours.
+- Scope: replace rainy days with snowfall in the snowy biome only; retain the
+  seeded calendar and clear first day. No simulation, accumulation, season or
+  balance changes. Use one bounded particle draw, no new texture/audio assets.
+- Reject if flakes obscure tactical reading, rain audio plays during snowfall,
+  winter precipitation leaks into a new non-winter game or shaders fail.
+- Observed: reviewed generated and synthetic imported winter captures, including
+  a wide view and the night threat overlay. Flakes stay small and sparse, and the
+  street network, entrances and roof colours remain readable. Captures are in
+  art/winter-snowfall. Automated pixel comparisons confirm that flakes render
+  and move at camera distances 60, 115 and 320; they do not establish human
+  recognition in motion or performance under a horde.
+- Validation: pnpm check passed (548 tests / 66 files, types, lint, formatting);
+  production build passed. The full hardware-launch Chromium suite passed 50
+  cases with 36 opt-in skips in 4.1 minutes. Generated and imported fixtures
+  verify the snowfall HUD, rain/wind audio levels, dry road response, lack of
+  shader errors, and returning to clear/rainy non-winter maps.
+- No FPS benchmark, long campaign, live meteorology, Firefox or WebKit run was
+  performed for this slice. Snow adds one draw while active; it is not free GPU work.
+- Decision: keep the bounded snowfall presentation for visual review; no gameplay
+  climate effects or accumulating snow depth are introduced.
+- The software-rendered generated-city case passed separately (30.7 seconds).
+  Its first attempt timed out waiting for the HUD after the scripted clock jump;
+  the final test explicitly publishes a frame through the existing loop before
+  checking the HUD. No product behavior, assertion threshold or timeout changed.
+- After that test synchronization change, both generated and imported snowfall
+  cases passed again on the hardware launch path (17.2 seconds).

@@ -35,6 +35,7 @@ import { buildContactShadows } from "./contact";
 import { Fauna, type FaunaEvent } from "./fauna";
 import { SkyDome, buildOutskirts, disposeOutskirts, placeOutskirts, setOutskirtsArt, skyColors, skyInView } from "./sky";
 import { Rain, WEATHER, easeWeather, weatherFor, type WeatherKind, type WeatherState } from "./weather";
+import { Snowfall } from "./snowfall";
 import { CharacterBatch, CharacterMotion, survivorPalette, infectedDepth } from "./characters";
 import { appearanceGeometry, appearancePartVisible, characterAppearance, characterMaterialFamily } from "./appearance";
 import { UnitContact } from "./unitContact";
@@ -720,6 +721,8 @@ export class GameRenderer {
     // density on screen. Lines are cheap on a GPU; a software rasteriser gets fewer.
     this.rain = new Rain(this.postEnabled ? 6000 : 1200);
     this.scene.add(this.rain.lines);
+    this.snowfall = new Snowfall(isSoftwareRenderer(this.gpuName) ? 500 : 1800);
+    this.scene.add(this.snowfall.points);
     this.scene.fog = new THREE.Fog(0x9fb2c0, 220, 620);
     this.scene.add(this.hemi, this.sun, this.sun.target, this.hqLight, this.markers);
     this.sun.castShadow = true;
@@ -888,6 +891,9 @@ export class GameRenderer {
 
   setSimulation(sim: Simulation): void {
     this.sim = sim;
+    // A new map/save must not inherit the previous city's front or capture override.
+    this.weatherOverride = null;
+    this.weatherNow = { ...WEATHER[this.weather] };
     this.motions.clear();
     this.aftermath.clear();
     this.portraits.clear();
@@ -1103,6 +1109,7 @@ export class GameRenderer {
   private decorBuildings: BuildingBatch | null = null;
   private skyDome = new SkyDome();
   private rain: Rain | null = null;
+  private snowfall: Snowfall | null = null;
   private weatherNow: WeatherState = { ...WEATHER.clear };
   private weatherOverride: WeatherKind | null = null;
   private frameDt = 0;
@@ -1110,7 +1117,7 @@ export class GameRenderer {
   /** The weather being drawn: the day's, from the seed, unless a capture forced one. */
   get weather(): WeatherKind {
     const sim = this.sim;
-    return this.weatherOverride ?? (sim ? weatherFor(sim.state.seed, sim.clock.day) : "clear");
+    return this.weatherOverride ?? (sim ? weatherFor(sim.state.seed, sim.clock.day, cityBiome(sim.city)) : "clear");
   }
 
   /** Forces a weather (captures and tests), or null to follow the day again. `instant` skips the front. */
@@ -1431,6 +1438,15 @@ export class GameRenderer {
       this.skyDome.update(this.rts.camera.position, colors, this.sunDir, this.sun.color, daylight, w.cloud, this.time);
     }
     this.rain?.update(this.time, tgt, w.rain, lerp(0.35, 1, daylight), this.rts.distance);
+    this.snowfall?.update(
+      this.time,
+      tgt,
+      w.snow,
+      lerp(0.4, 1, daylight),
+      this.rts.distance,
+      this.canvas.height,
+      this.renderer.getPixelRatio(),
+    );
     // Rain leaves the asphalt wet: smoother, so it takes a sheen from the sky.
     const roads = this.groundMats?.roads;
     if (roads) roads.roughness = lerp(0.9, 0.42, w.rain);
@@ -1958,6 +1974,7 @@ export class GameRenderer {
     this.postFx?.dispose();
     this.skyDome.dispose();
     this.rain?.dispose();
+    this.snowfall?.dispose();
     this.skyEnv?.dispose();
     this.survivorMarkers.geometry.dispose();
     (this.survivorMarkers.material as THREE.Material).dispose();

@@ -22,7 +22,7 @@ export function TopBar() {
   const pop = sim.survivorCount();
   const phaseIcon = c.phase === "night" ? "☾" : c.phase === "dusk" ? "◐" : c.phase === "dawn" ? "◑" : "☀";
   const weather = game.renderer.weather;
-  const weatherIcon = weather === "rain" ? "☂" : weather === "fog" ? "≋" : weather === "overcast" ? "☁" : "";
+  const weatherIcon = weather === "snow" ? "❄" : weather === "rain" ? "☂" : weather === "fog" ? "≋" : weather === "overcast" ? "☁" : "";
   // Where the day stands, 0 at midnight and 1 at the next: the strip under the bar.
   const dayFraction = (c.hour + c.minute / 60) / 24;
   return (

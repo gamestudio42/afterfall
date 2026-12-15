@@ -10,7 +10,7 @@ import {
   skyInView,
   streetGrain,
 } from "../src/sky";
-import { generateVariedCity } from "@afterfall/world";
+import { BIOMES, generateVariedCity } from "@afterfall/world";
 import { WEATHER, easeWeather, rainBox, weatherFor } from "../src/weather";
 
 function city(): CityMap {
@@ -165,6 +165,34 @@ describe("outskirts", () => {
 });
 
 describe("weather", () => {
+  it("changes only winter rain into snow without shifting the seeded calendar", () => {
+    let snowDays = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      for (let day = 1; day <= 13; day++) {
+        const original = weatherFor(seed, day);
+        for (const biome of BIOMES) {
+          const expected = biome === "snow" && original === "rain" ? "snow" : original;
+          expect(weatherFor(seed, day, biome)).toBe(expected);
+        }
+        if (weatherFor(seed, day, "snow") === "snow") snowDays++;
+      }
+    }
+    expect(snowDays).toBeGreaterThan(0);
+  });
+
+  it("eases snowfall in and out without rain wetness or rain audio", () => {
+    const first = easeWeather(WEATHER.clear, WEATHER.snow, 1 / 60);
+    expect(first.snow).toBeGreaterThan(0);
+    expect(first.snow).toBeLessThan(0.05);
+    expect(first.rain).toBe(0);
+    const settled = easeWeather(first, WEATHER.snow, 40);
+    expect(settled.snow).toBeGreaterThan(0.99);
+    const clearing = easeWeather(settled, WEATHER.clear, 40);
+    expect(clearing.snow).toBeLessThan(0.001);
+    expect(clearing.rain).toBe(0);
+    expect(easeWeather(WEATHER.clear, WEATHER.snow, 0)).toEqual(WEATHER.clear);
+  });
+
   it("is clear on the first day and the same for the same seed and day", () => {
     for (let seed = 1; seed < 40; seed++) expect(weatherFor(seed, 1)).toBe("clear");
     expect(weatherFor(4242, 5)).toBe(weatherFor(4242, 5));

@@ -1119,3 +1119,12 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   checking the HUD. No product behavior, assertion threshold or timeout changed.
 - After that test synchronization change, both generated and imported snowfall
   cases passed again on the hardware launch path (17.2 seconds).
+- PR CI passed the snowfall cases but failed the existing exploration/save flow:
+  search had not started after a wall-clock wait, or the restored population HUD
+  had not updated. That scenario now controls rendered frames, runs the real
+  movement/search systems with bounded simulation time at the UI-selected speed,
+  and waits for save completion. It retains mouse input and save/load assertions;
+  no gameplay state is fabricated and no timeout or assertion was relaxed.
+- CI follow-up validation: all six main-loop browser cases passed on hardware;
+  the final exploration/save scenario passed under software rendering in 24.3
+  seconds. Typecheck, targeted ESLint, formatting and diff checks passed.

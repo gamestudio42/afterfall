@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { expectPopulation } from "./helpers";
 
 /* The game exposes its controller on window for tests and diagnostics. */
-type Win = { __afterfall: any };
+type Win = { __afterfall: any; __afterfallUi: any };
 
 async function startGame(page: Page, seed = "4242") {
   await page.goto("/");
@@ -21,6 +21,7 @@ async function buildingOnScreen(page: Page, index: number) {
     const g = (window as unknown as Win).__afterfall;
     const b = g.sim.city.buildings[i];
     g.renderer.rts.jumpTo(b.rect.x + b.rect.w / 2, b.rect.y + b.rect.h / 2);
+    g.renderer.render(0);
   }, index);
   await page.waitForFunction(() => {
     const r = (window as unknown as Win).__afterfall.renderer.rts;
@@ -34,13 +35,17 @@ async function buildingOnScreen(page: Page, index: number) {
 }
 
 test("start a game, choose a base, scavenge and save", async ({ page }) => {
-  // Two scene boots, pointer selection and up to 60 s of real-time scavenging
-  // share this budget. Under concurrent software rendering the old 120 s cap
-  // expired during Continue, even though the same flow passed in isolation.
+  // Two scene boots and real pointer selection still share the existing budget.
+  // Scavenging below advances simulation time explicitly, independent of GPU speed.
   test.setTimeout(180_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await startGame(page);
+  await page.evaluate(() => {
+    const g = (window as unknown as Win).__afterfall;
+    cancelAnimationFrame(g.raf);
+    g.setSpeed(0);
+  });
 
   const hq = await page.evaluate(() => {
     const sim = (window as unknown as Win).__afterfall.sim;
@@ -68,6 +73,7 @@ test("start a game, choose a base, scavenge and save", async ({ page }) => {
     const g = (window as unknown as Win).__afterfall;
     const e = g.sim.hqEntrance();
     g.renderer.rts.jumpTo(e.x, e.y);
+    g.renderer.render(0);
     return e;
   });
   await page.waitForFunction(() => {
@@ -101,14 +107,18 @@ test("start a game, choose a base, scavenge and save", async ({ page }) => {
   await page.mouse.click(tp.x, tp.y, { button: "right" });
   await page.getByTestId("speed-4").click();
 
-  // Software WebGL on CI can run at 2-5 FPS; search depends on pathfinding and gameplay
-  // progression, so polling needs enough time for survivors to walk to the building and
-  // start working. With retry enabled, a real failure will fail twice, a slow frame will pass once.
-  await expect
-    .poll(() => page.evaluate((t) => (window as unknown as Win).__afterfall.sim.state.buildings[t].searchProgress, target), {
-      timeout: 90_000,
-    })
-    .toBeGreaterThan(0);
+  // Drain the actual right-click command and run movement/search systems until work
+  // begins, bounded by 90 seconds at 4x. No teleporting or assigning search progress.
+  const progress = await page.evaluate((target) => {
+    const w = window as unknown as Win;
+    const sim = w.__afterfall.sim;
+    for (let frame = 0; frame < 900 && sim.state.buildings[target].searchProgress === 0; frame++) {
+      if (sim.state.pendingEvent || sim.state.outcome) break;
+      sim.update(100, w.__afterfallUi.getState().speed);
+    }
+    return sim.state.buildings[target].searchProgress;
+  }, target);
+  expect(progress).toBeGreaterThan(0);
 
   await page.getByTestId("speed-0").click();
   const saved = await page.evaluate((target) => {
@@ -117,10 +127,11 @@ test("start a game, choose a base, scavenge and save", async ({ page }) => {
   }, target);
   expect(saved.population).toBeGreaterThan(0);
   await page.getByTestId("save").click();
-  await page.waitForTimeout(500);
+  await expect(page.getByText("Jogo salvo", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByTestId("continue")).toBeVisible();
   await page.getByTestId("continue").click();
+  await page.evaluate(() => cancelAnimationFrame((window as unknown as Win).__afterfall.raf));
   await expectPopulation(page, String(saved.population));
   const restoredProgress = await page.evaluate(
     (target) => (window as unknown as Win).__afterfall.sim.state.buildings[target].searchProgress,

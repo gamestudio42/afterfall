@@ -1,3 +1,4 @@
+import { AMBIENT_PROFILES } from "./ambientProfile";
 import { BALANCE, STRUCTURES, type StructureKind } from "@afterfall/content";
 import {
   Simulation,
@@ -133,6 +134,10 @@ export class GameController {
   private attach(sim: Simulation): void {
     this.sim = sim;
     this.renderer.setSimulation(sim);
+    // Sample the new neighbourhood on its first audio frame, including quick reloads.
+    this.surroundCheckedAt = -Infinity;
+    this.waterNear = 0;
+    this.zonesNear = { residential: 0, commercial: 0, industrial: 0, park: 0 };
     this.lastDay = sim.clock.day;
     this.lastDawn = sim.state.econ.lastDawn?.day ?? sim.state.econ.day;
     const ui = useUi.getState();
@@ -363,7 +368,7 @@ export class GameController {
     });
     const sc = this.renderer.soundscape(listener.x, listener.y);
     const plan = this.ambient.update(dt, {
-      wildlife: { "tropical-humid": 1.2, "tropical-seasonal": 1, temperate: 1, cold: 0.25, snow: 0.2, arid: 0.35 }[cityBiome(sim.city)],
+      ...AMBIENT_PROFILES[cityBiome(sim.city)],
       hour: sim.clock.hourFloat,
       daylight: sc.daylight,
       rain: sc.rain,

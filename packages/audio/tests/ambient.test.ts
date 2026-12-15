@@ -107,3 +107,22 @@ it("keeps cold and arid wildlife restrained without suppressing nearby threats",
     expect(other.beds.horde).toBe(humid.beds.horde);
   }
 });
+
+it("separates insect and waterside beds without changing birds, threats or weather", () => {
+  const w = input({ hour: 1, daylight: 0, water: 0.6, cloud: 0.8, infected: [{ dx: 10, dy: 0 }] });
+  const old = run(300, w, 72);
+  const winter = run(300, { ...w, insects: 0, amphibians: 0 }, 72);
+  expect(winter.events).toEqual(old.events);
+  expect(winter.beds.crickets).toBe(0);
+  expect(winter.beds.frogs).toBe(0);
+  for (const name of ["rain", "wind", "horde"]) expect(winter.beds[name]).toBe(old.beds[name]);
+  const waterside = new AmbientPlanner(1).update(0, { ...w, insects: 0.5, amphibians: 0.2 });
+  expect(waterside.beds.crickets).toBeCloseTo(0.5);
+  expect(waterside.beds.frogs).toBeCloseTo(0.12);
+  const inland = new AmbientPlanner(1).update(0, { ...w, water: 0, insects: 0.5, amphibians: 0.2 });
+  expect(inland.beds.frogs).toBe(0);
+  expect(inland.beds.crickets).toBe(waterside.beds.crickets);
+  const day = new AmbientPlanner(1).update(0, { ...w, hour: 12, daylight: 1, insects: 1.2, amphibians: 1.2 });
+  expect(day.beds.crickets).toBe(0);
+  expect(day.beds.frogs).toBe(0);
+});

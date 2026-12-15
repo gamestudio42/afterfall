@@ -504,3 +504,27 @@ Reviewed rain captures from generated and synthetic imported cities are in
 `art/weather-wind`. Browser checks compare frozen frames while changing only
 foliage uniforms, including a zero-motion baseline and exact restoration within
 a two-channel-value tolerance. These are scripted checks, not a human playtest.
+
+## Regional wildlife soundscape
+
+`apps/web/src/game/ambientProfile.ts` separates the existing night insect and
+waterside amphibian beds from general bird activity. Humid cities keep a fuller
+night layer; seasonal and dry regions are sparser; cold cities are restrained;
+the snowy winter preset has neither cricket nor frog beds. Frogs still require
+nearby water and both layers follow the existing dusk/dawn curve and quiet
+intervals. The profiles are presentation presets, not a local species survey or
+live seasonal data.
+
+The audio planner preserves its bird activity, event sequence, infected cues,
+wind and rain. Existing synthesized buffers, voice budgets, master volume and
+mute controls are reused. Bed gains ease through the existing 0.8-second time
+constant. Zero targets now reach that envelope even when the previous gain was
+below the normal update tolerance, preventing a faint layer from lingering.
+Starting or loading another city invalidates the nearby water/district cache so
+the first audio update samples the new surroundings.
+
+The regional browser test exports four-second humid/winter night WAV comparisons
+from the actual audio director using `OfflineAudioContext`. These contain only
+insects, frogs and wind with identical shoreline input, not a full gameplay mix.
+They are test artifacts, not runtime assets. Numerical signal and browser tests
+do not replace a headphone listening session.

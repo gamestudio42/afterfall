@@ -1234,3 +1234,29 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
 - The generated-city browser regression also passed under SwiftShader (1 case,
   26.1 seconds), including actual pixel motion, winter composition and clear-map
   reset. This is compatibility evidence, not a frame-rate measurement.
+
+## Regional wildlife ambience
+
+- Intent: pillars 1 and 3, reclaim and explore a place whose sound belongs to its
+  surroundings. Hypothesis: separate insect and waterside wildlife layers make
+  humid, dry and winter cities recognisable while nearby infected remain audible.
+- Scope: regional gains for the existing cricket/frog beds, retaining the current
+  bird activity, weather mix, spatial effects and threat cues. Winter has no
+  insect/amphibian bed; dry regions keep a sparse layer near water.
+- Reject if a winter/new map retains a previous wildlife layer, transitions click,
+  daytime insects become audible, or danger/volume/mute controls are affected.
+- Executed: `pnpm check` passed (558 unit tests in 69 files, types, lint and
+  formatting), production build passed, and the full Chromium suite using the
+  hardware launch path passed (60 cases, 36 opt-in skips, 3.6 minutes). The final
+  browser-spec typecheck, lint and formatting also passed.
+- Browser coverage: generated and synthetic imported maps, humid/arid/winter/
+  temperate transitions, night/day bed levels, fresh neighbourhood cache,
+  unchanged simulation/navigation, nearby moans and mute/volume controls.
+  Unit checks preserve event sequences and weather/threat levels and cover
+  fading a previously quiet bed completely to zero.
+- Actual buffers rendered through the director in `OfflineAudioContext` produced
+  four-second humid/winter WAV comparisons: peaks 0.0781/0.0541, RMS 0.0140/0.00990,
+  no clipping. These isolate wildlife and wind beside the same shoreline.
+- Not executed: a subjective headphone listening session, live-location imports,
+  a long campaign or a new performance benchmark. Keep the technical integration;
+  perceived mix quality still needs listening in play.

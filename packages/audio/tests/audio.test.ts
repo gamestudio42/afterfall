@@ -345,3 +345,16 @@ it("softens distant world sounds but leaves nearby sounds and alerts clear", () 
   expect(ctx.filters[1].frequency.value).toBeGreaterThan(2000);
   expect(audio.stats.played.horde).toBe(1);
 });
+
+it("fully fades a quiet wildlife bed to zero when entering winter", () => {
+  const { ctx, audio } = director();
+  audio.setBuffers({ "synth:bed:crickets": {} as AudioBuffer });
+  audio.setSoundscape({ crickets: 0.5 });
+  audio.setSoundscape({ crickets: 0.025 });
+  const gain = ctx.gains[ctx.gains.length - 1].gain;
+  expect(gain.value).toBeCloseTo(0.004);
+  audio.setSoundscape({ crickets: 0 });
+  expect(gain.value).toBe(0);
+  audio.setSoundscape({ crickets: 0 });
+  expect(ctx.sources).toHaveLength(1);
+});

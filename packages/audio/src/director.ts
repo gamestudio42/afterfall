@@ -246,7 +246,8 @@ export class AudioDirector {
         this.soundscape.set(name, bed);
       }
       const target = Math.max(0, Math.min(1, level)) * BEDS[name].gain;
-      if (Math.abs(target - bed.level) < 0.005) continue;
+      // Zero must always reach the envelope: a quiet previous biome must not leak.
+      if (target === bed.level || (target !== 0 && Math.abs(target - bed.level) < 0.005)) continue;
       bed.level = target;
       bed.gain.gain.setTargetAtTime(target, now, 0.8);
     }

@@ -2,6 +2,9 @@ import { cityBiome, type Biome, type CityMap } from "@afterfall/world";
 
 /** Cosmetic knobs only. Existing meshes suggest broad vegetation forms, not regional species. */
 export interface BiomeVisuals {
+  /** Dry sediment coverage and persistent dampness of reclaimed margins. */
+  sediment: number;
+  dampness: number;
   ground: number;
   urbanGround: number;
   park: number;
@@ -21,6 +24,8 @@ export interface BiomeVisuals {
 
 export const BIOME_VISUALS: Record<Biome, BiomeVisuals> = {
   "tropical-humid": {
+    sediment: 0.08,
+    dampness: 0.85,
     ground: 0x91b391,
     urbanGround: 0x677362,
     park: 0x90b78a,
@@ -38,6 +43,8 @@ export const BIOME_VISUALS: Record<Biome, BiomeVisuals> = {
     spreadingEvery: 5,
   },
   "tropical-seasonal": {
+    sediment: 0.55,
+    dampness: 0.25,
     ground: 0xd0b78c,
     urbanGround: 0x8a7962,
     park: 0xc6b887,
@@ -55,6 +62,8 @@ export const BIOME_VISUALS: Record<Biome, BiomeVisuals> = {
     spreadingEvery: 2,
   },
   temperate: {
+    sediment: 0.2,
+    dampness: 0.45,
     ground: 0xd8c3ff,
     urbanGround: 0x77736b,
     park: 0xffffff,
@@ -72,6 +81,8 @@ export const BIOME_VISUALS: Record<Biome, BiomeVisuals> = {
     spreadingEvery: 3,
   },
   cold: {
+    sediment: 0.15,
+    dampness: 0.35,
     ground: 0xb0bfc0,
     urbanGround: 0x778184,
     park: 0x9aafaa,
@@ -89,6 +100,8 @@ export const BIOME_VISUALS: Record<Biome, BiomeVisuals> = {
     spreadingEvery: 6,
   },
   snow: {
+    sediment: 0.2,
+    dampness: 0.2,
     ground: 0xb9c4cb,
     urbanGround: 0x88949c,
     park: 0xb2c1c7,
@@ -106,6 +119,8 @@ export const BIOME_VISUALS: Record<Biome, BiomeVisuals> = {
     spreadingEvery: 6,
   },
   arid: {
+    sediment: 0.9,
+    dampness: 0,
     ground: 0xa47e60,
     urbanGround: 0xa47e60,
     park: 0xc6bc90,

@@ -488,13 +488,14 @@ export function buildCityGround(map: CityMap): {
   if (waters.length) {
     const mesh = new THREE.Mesh(
       mergeGeometries(waters.map((g) => (g.index ? g.toNonIndexed() : g))),
-      waterMaterial(field, shoreTexture(field, city)),
+      waterMaterial(field, shoreTexture(field, city), profile.water),
     );
     mesh.receiveShadow = true;
     mesh.name = "water";
     group.add(mesh);
     // Dressed stone: the quays along the banks and the bridge decks, one material.
-    const stone = new THREE.MeshStandardMaterial({ color: 0x7d7a72, roughness: 0.92 });
+    const stone = new THREE.MeshStandardMaterial({ color: profile.water.stone, roughness: 0.92 });
+    if (cityBiome(city) === "snow") snowSurface(stone, "roof");
     const quay = quayGeometry(city, field);
     if (quay) {
       const q = new THREE.Mesh(quay, stone);

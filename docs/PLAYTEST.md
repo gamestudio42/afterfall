@@ -1128,3 +1128,26 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
 - CI follow-up validation: all six main-loop browser cases passed on hardware;
   the final exploration/save scenario passed under software rendering in 24.3
   seconds. Typecheck, targeted ESLint, formatting and diff checks passed.
+
+## Regional waterfronts
+
+- Intent: pillars 1 and 3, recognize the city and read crossings while choosing a
+  headquarters and scavenging. Hypothesis: regional water and bank colours plus
+  snow on winter quays make waterways coherent with the surrounding city while
+  keeping open water visibly distinct from traversable bridges.
+- Scope: regional shallow/deep/lapping water colours in the existing shader,
+  regional stone tint, and the existing snow layer on quay/parapet tops. No new
+  geometry, textures, reflections, navigation rules or frozen-water gameplay.
+- Reject if bridges become hard to distinguish, water looks walkable, banks
+  move, or generated/imported waterways fail to render after switching biomes.
+- Executed: `pnpm check` passed (549 tests in 66 files); production build passed.
+  Full Chromium suite on the hardware launch path passed (52 cases, 36 opt-in
+  skips, 2.7 minutes). The two waterfront cases passed again after centring the
+  imported fixture's crossing (25.0 seconds); final test lint/format checks passed.
+- Browser coverage: generated river seed 3 and a synthetic OSM river/bridge;
+  humid, arid, cold, snow and temperate palettes, including winter-to-temperate
+  reset. Water/bank geometry and navigation arrays stayed identical; no shader
+  or page errors. Reviewed captures in `art/regional-waterfronts` show coloured
+  open water, exposed crossings and snowy masonry tops.
+- Not executed: live regional imports, a new FPS benchmark or a long campaign.
+  These captures demonstrate art presets, not current weather at a real place.

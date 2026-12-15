@@ -198,3 +198,18 @@ describe("water on a hillside", () => {
     expect(low).toBeCloseTo(-0.05, 2);
   });
 });
+
+describe("regional waterfront surfaces", () => {
+  it("covers snowy masonry tops while leaving liquid water and crossing geometry unchanged", () => {
+    const temperate = buildCityGround({ ...city, biome: "temperate" });
+    const snowy = buildCityGround({ ...city, biome: "snow" });
+    for (const name of ["water", "quays", "bridge-decks", "bridge-parapets"]) {
+      const original = temperate.group.getObjectByName(name) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+      const winter = snowy.group.getObjectByName(name) as typeof original;
+      expect(winter.geometry.getAttribute("position").array).toEqual(original.geometry.getAttribute("position").array);
+      expect(original.material.userData.snowSurface).toBeUndefined();
+      if (name === "water") expect(winter.material.userData.snowSurface).toBeUndefined();
+      else expect(winter.material.userData.snowSurface).toBe(name === "bridge-decks" ? "sidewalk" : "roof");
+    }
+  });
+});

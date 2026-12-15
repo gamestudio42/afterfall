@@ -926,7 +926,7 @@ export class GameRenderer {
     this.applyArt(this.art);
     this.scene.add(this.cityGroup);
 
-    this.buildings = new BuildingBatch(city.buildings, city.terrain);
+    this.buildings = new BuildingBatch(city.buildings, city.terrain, this.biomeProfile);
     this.groundTop = terrainTop(city.terrain);
     const seats = city.buildings.map((b) => buildingSeat(b, city.terrain));
     this.buildingBases = new Float32Array(seats.map((s) => s.base));
@@ -957,7 +957,7 @@ export class GameRenderer {
       this.decorBuildings = null;
     }
     if (city.decor?.buildings.length) {
-      const decor = new BuildingBatch(city.decor.buildings, city.terrain);
+      const decor = new BuildingBatch(city.decor.buildings, city.terrain, this.biomeProfile);
       decor.mesh.castShadow = false;
       decor.mesh.name = "decor-buildings";
       city.decor.buildings.forEach((b, i) => {

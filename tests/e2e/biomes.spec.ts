@@ -67,11 +67,13 @@ for (const kind of ["generated", "real"] as const) {
           tint: g.renderer.groundMats.ground.color.getHex(),
           snowGround: g.renderer.groundMats.ground.userData.snowSurface ?? null,
           snowRoof: g.renderer.buildings.materials.roof.userData.snowSurface ?? null,
+          buildingRegion: g.renderer.buildings.materials.roof.userData.buildingRegion.value.toArray(),
           snowFacade: g.renderer.buildings.materials.residential.userData.snowSurface ?? null,
           layout: JSON.stringify(g.sim.city.buildings),
         };
       });
       expect(result.biome).toBe(biome);
+      expect(result.buildingRegion).toEqual([BIOME_VISUALS[biome].dampness, BIOME_VISUALS[biome].sediment]);
       expect(result.snowGround).toBe(biome === "snow" ? "ground" : null);
       expect(result.snowRoof).toBe(biome === "snow" ? "roof" : null);
       expect(result.snowFacade).toBeNull();

@@ -379,3 +379,18 @@ At map load, a feathered entrance mask suppresses cosmetic reclamation immediate
 around each building entrance. Paving and vegetation use the same mask, while road,
 water and navigation data remain unchanged. Winter coverage still composes above
 these materials. This slice does not alter facades, architecture or balance.
+
+## Regional building materials
+
+Playable buildings and decorative outskirts now share regional dampness and
+sediment controls. Humid profiles strengthen rain streaks, base damp and organic
+wear; dry profiles reduce climbing growth and roof moss and add a restrained warm
+dust tint. The window atlas mask excludes openings from regional damp and dust.
+Existing structural decay, soot and settlement window emission remain in place.
+
+This response reuses the existing building batches, noise and texture assets.
+There are no extra geometry or drawing passes, but the shader adds arithmetic;
+no new FPS benchmark was run. Roof dust multiplies the base colour to retain
+resource/threat colours, and winter snow composes over the weathered roof.
+This is static regional art, not simulated rain, seasonal erosion or gameplay.
+Comparison captures of the same generated city are in `art/regional-buildings`.

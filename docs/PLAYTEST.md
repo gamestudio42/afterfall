@@ -1063,3 +1063,26 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
 - No FPS benchmark, long campaign, Firefox or WebKit validation was performed.
   The layer reuses existing texture samples and draws but adds shader arithmetic
   and one entrance-distance field calculation when loading a map.
+
+## Regional building weathering
+
+- Intent: pillar 1, recognize and reclaim buildings in a coherent regional setting.
+  Hypothesis: damp streaks and organic roof wear should read stronger in humid
+  regions, while dry regions show restrained dust and less vegetation on buildings.
+- Scope: existing building material draws, per-biome uniforms and existing noise.
+  Preserve geometry, window emission, tactical colours, snow and gameplay.
+- Reject if windows lose readability, overlays become ambiguous or shaders fail
+  on generated/imported maps or after changing biome.
+- Observed on 2026-12-14: generated arid and humid captures show reduced organic
+  wear in dry regions and stronger base growth/roof moss in humid ones. Window
+  openings and entrances remain readable. Reviewed the snowy threat overlay and
+  a humid synthetic imported OSM fixture too; no live map/weather was fetched.
+  Generated comparison captures are in art/regional-buildings.
+- Validation: pnpm check passed (546 tests / 66 files, types, lint and formatting)
+  and the production build passed. Browser-suite result is recorded below.
+- No FPS benchmark, long campaign, Firefox or WebKit run was performed.
+- Full Chromium hardware-launch suite passed: 48 cases, 36 opt-in skips in
+  2.8 minutes (`PW_GPU=hardware pnpm test:e2e --workers=2`). Generated and
+  imported biome cases verify the regional uniforms, unchanged city layout,
+  snow/overlay compatibility and absence of shader errors. No timeouts or test
+  thresholds were changed.

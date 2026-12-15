@@ -1,3 +1,4 @@
+import { BIOME_VISUALS, type BiomeVisuals } from "./biomes";
 import * as THREE from "three";
 import { heightRange, latticeFrame, type BuildingDef, type TerrainDef } from "@afterfall/world";
 import { latticeTower } from "./lattice";
@@ -165,7 +166,7 @@ export class BuildingBatch {
   /** Vertex ranges repainted since the last commit. */
   private dirty: Range[] = [];
 
-  constructor(buildings: BuildingDef[], terrain?: TerrainDef) {
+  constructor(buildings: BuildingDef[], terrain?: TerrainDef, region: BiomeVisuals = BIOME_VISUALS.temperate) {
     const parts = Object.fromEntries(GROUPS.map((g) => [g, new Builder()])) as Record<Group, Builder>;
     const local: { group: Group; start: number; count: number }[][] = [];
     const seats = buildings.map((b) => buildingSeat(b, terrain));
@@ -283,7 +284,7 @@ export class BuildingBatch {
     geo.setAttribute("groundY", new THREE.Float32BufferAttribute(groundY, 1));
     geo.computeBoundingSphere();
 
-    this.materials = Object.fromEntries(GROUPS.map((g) => [g, facadeMaterial(g)])) as Record<Group, THREE.MeshStandardMaterial>;
+    this.materials = Object.fromEntries(GROUPS.map((g) => [g, facadeMaterial(g, region)])) as Record<Group, THREE.MeshStandardMaterial>;
     this.mesh = new THREE.Mesh(
       geo,
       GROUPS.map((g) => this.materials[g]),
@@ -466,7 +467,7 @@ function wallDecay(group: Group): string {
         float vine = smoothstep(0.42, 0.6, dNoise(facadeMetres * vec2(1.6, 0.45))) * (1.0 - smoothstep(reach * 0.55, reach, facadePosition.y));
         vine *= smoothstep(0.25, 0.5, column) * smoothstep(0.12, 0.45, vDecay);
         float leaf = dNoise(facadeMetres * 7.0);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.11, 0.15, 0.06) + leaf * vec3(0.06, 0.08, 0.02), vine * 0.9);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.11, 0.15, 0.06) + leaf * vec3(0.06, 0.08, 0.02), vine * 0.9 * mix(0.12, 1.0, uBuildingRegion.x));
         // Grime climbing from the street, higher on the worse buildings.
         diffuseColor.rgb *= 1.0 - (1.0 - smoothstep(0.0, 1.0 + 3.0 * vDecay, facadePosition.y)) * 0.18 * vDecay;
         ${burn}
@@ -478,12 +479,28 @@ const ROOF_DECAY = /* glsl */ `
         float rot = smoothstep(0.15, 1.0, vDecay);
         vec2 p = facadePosition.xz;
         float moss = smoothstep(0.55, 0.75, dNoise(p * 0.22 + vDecay * 13.0) * 0.7 + dNoise(p * 0.9) * 0.3) * rot;
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.19, 0.08) * (0.8 + dNoise(p * 4.0) * 0.4), moss * 0.85);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.19, 0.08) * (0.8 + dNoise(p * 4.0) * 0.4), moss * 0.85 * mix(0.12, 1.0, uBuildingRegion.x));
         float stain = smoothstep(0.62, 0.7, dNoise(p * 0.4 + 7.0)) * rot;
-        diffuseColor.rgb *= 1.0 - stain * 0.22;
+        diffuseColor.rgb *= 1.0 - stain * 0.22 * uBuildingRegion.x;
+        // A restrained mineral veil preserves roof texture and tactical vertex colour.
+        float dust = uBuildingRegion.y * (0.35 + 0.65 * stain);
+        diffuseColor.rgb *= vec3(1.0 + dust * 0.22, 1.0 + dust * 0.12, 1.0 - dust * 0.05);
 `;
 
-function facadeMaterial(group: Group): THREE.MeshStandardMaterial {
+/** Exclude mapped openings from regional streaks and dust. */
+function masonryMask(group: Group): string {
+  const w = WINDOWS[group];
+  if (!w) return "float regionMasonry = 1.0;";
+  return `
+    vec2 regionPane = mod(facadeMetres, 3.2);
+    float regionGlass = step(abs(regionPane.x - ${f(w.cx)}), ${f(w.hw)})
+      * step(${f(w.sill)}, regionPane.y) * step(regionPane.y, ${f(w.head)});
+    ${w.alternate ? "regionGlass *= 1.0 - mod(floor(facadeMetres.y / 3.2), 2.0);" : ""}
+    float regionMasonry = 1.0 - regionGlass;
+  `;
+}
+
+function facadeMaterial(group: Group, region: BiomeVisuals): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
     roughness: group === "roof" ? 0.95 : group === "iron" ? 0.62 : 0.86,
@@ -495,7 +512,10 @@ function facadeMaterial(group: Group): THREE.MeshStandardMaterial {
   // The lit-window mask is shared by every building of a style; the per-vertex
   // `glow` decides which buildings use it (settlement buildings only).
   const varyings = "varying float vGlow;\nvarying vec3 facadePosition;\nvarying float vDecay;\nvarying vec2 facadeMetres;";
+  const weather = { value: new THREE.Vector2(region.dampness, region.sediment) };
+  mat.userData.buildingRegion = weather;
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uBuildingRegion = weather;
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
@@ -508,7 +528,7 @@ function facadeMaterial(group: Group): THREE.MeshStandardMaterial {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
-        `#include <common>\n${varyings}\n// How much of this fragment is a burnt-out window, so it never glows at night.\nfloat burntWindow = 0.0;\n${DECAY_COMMON}`,
+        `#include <common>\nuniform vec2 uBuildingRegion;\n${varyings}\n// How much of this fragment is a burnt-out window, so it never glows at night.\nfloat burntWindow = 0.0;\n${DECAY_COMMON}`,
       )
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vGlow * (1.0 - burntWindow);");
     if (group !== "roof") {
@@ -519,7 +539,11 @@ function facadeMaterial(group: Group): THREE.MeshStandardMaterial {
         float streak = fract(sin(column * 127.1) * 43758.5453);
         float damp = 1.0 - smoothstep(0.2, 2.6, facadePosition.y);
         float rain = smoothstep(0.68, 0.98, streak) * 0.12;
-        diffuseColor.rgb *= 1.0 - damp * 0.23 - rain;
+        ${masonryMask(group)}
+        float regionalDamp = ${group === "iron" ? "1.0" : "mix(0.2, 1.4, uBuildingRegion.x)"};
+        diffuseColor.rgb *= 1.0 - (damp * 0.23 + rain) * regionalDamp * regionMasonry;
+        float dust = ${group === "iron" ? "0.0" : "uBuildingRegion.y"} * damp * (0.35 + 0.65 * streak) * regionMasonry;
+        diffuseColor.rgb *= vec3(1.0 + dust * 0.18, 1.0 + dust * 0.09, 1.0 - dust * 0.06);
         ${group === "trim" || group === "iron" ? "" : `{${wallDecay(group)}}`}
       `,
       );
@@ -543,7 +567,7 @@ function facadeMaterial(group: Group): THREE.MeshStandardMaterial {
       );
     }
   };
-  mat.customProgramCacheKey = () => `facade-decay-${group}`;
+  mat.customProgramCacheKey = () => `facade-regional-decay-${group}-v1`;
   return mat;
 }
 

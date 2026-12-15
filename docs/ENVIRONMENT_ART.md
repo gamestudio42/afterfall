@@ -433,3 +433,27 @@ adds fragment work to these winter surfaces; no FPS improvement is claimed.
 
 Comparison captures are in `art/regional-waterfronts`: the same generated river
 in humid, arid and winter profiles. Imported coverage uses a synthetic OSM fixture.
+
+## Regional daylight and sky
+
+The biome profile now supplies daylight colours for the sun, hemisphere sky and
+terrain bounce, sky dome/horizon, and the existing split-tone grade. Winter uses
+neutral highlights and cooler bounce so snow no longer inherits the same olive
+fill and yellow highlights as dry streets. Humid regions use a restrained green
+cast, dry regions a warmer horizon, and cold regions a cooler slate palette.
+Temperate defaults retain the previous values.
+
+The same horizon colour feeds the dome, clear background and fog. Cloud cover
+still softens regional sky differences; the clock retains its warm sunset and
+shared night palette. Light intensities, fog ranges, weather scheduling, bloom
+thresholds and simulation rules are unchanged. Lighting and sky colours work
+without post-processing too; split toning only runs when the existing grade is
+active. The reflection environment is still the shared prefiltered sky.
+
+This changes existing colours/uniforms, with no new textures, geometry or drawing
+passes. It is art direction rather than local weather or a seasonal lighting
+model. No new FPS benchmark has been recorded for this slice.
+
+Captures in `art/regional-atmosphere` cover the low-angle horizon, winter threats
+at night and the normal RTS view. Compare `snow-rts.png` with the previous
+`art/regional-waterfronts/generated-snow.png` for the same city and camera.

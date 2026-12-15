@@ -9,9 +9,22 @@ export interface WaterPalette {
   stone: number;
 }
 
+/** Daylight art direction. Sky colours are linear RGB; light colours are sRGB hex. */
+export interface AtmospherePalette {
+  zenith: [number, number, number];
+  horizon: [number, number, number];
+  sun: number;
+  skyFill: number;
+  groundFill: number;
+  /** Near-neutral display-space gains for the existing split tone. */
+  shadows: [number, number, number];
+  highlights: [number, number, number];
+}
+
 /** Cosmetic knobs only. Existing meshes suggest broad vegetation forms, not regional species. */
 export interface BiomeVisuals {
   water: WaterPalette;
+  atmosphere: AtmospherePalette;
   /** Dry sediment coverage and persistent dampness of reclaimed margins. */
   sediment: number;
   dampness: number;
@@ -34,6 +47,15 @@ export interface BiomeVisuals {
 
 export const BIOME_VISUALS: Record<Biome, BiomeVisuals> = {
   "tropical-humid": {
+    atmosphere: {
+      zenith: [0.16, 0.34, 0.57],
+      horizon: [0.48, 0.62, 0.64],
+      sun: 0xf3efdc,
+      skyFill: 0xbfdedc,
+      groundFill: 0x394b38,
+      shadows: [0.94, 1, 0.98],
+      highlights: [1.02, 1, 0.95],
+    },
     water: { shallow: [0.1, 0.135, 0.075], deep: [0.035, 0.085, 0.075], edge: [0.22, 0.255, 0.18], stone: 0x686e62 },
     sediment: 0.08,
     dampness: 0.85,
@@ -54,6 +76,15 @@ export const BIOME_VISUALS: Record<Biome, BiomeVisuals> = {
     spreadingEvery: 5,
   },
   "tropical-seasonal": {
+    atmosphere: {
+      zenith: [0.22, 0.37, 0.63],
+      horizon: [0.59, 0.62, 0.61],
+      sun: 0xffe8c7,
+      skyFill: 0xccd6dc,
+      groundFill: 0x564c38,
+      shadows: [0.98, 1, 0.96],
+      highlights: [1.04, 1, 0.92],
+    },
     water: { shallow: [0.18, 0.16, 0.09], deep: [0.085, 0.095, 0.065], edge: [0.3, 0.28, 0.21], stone: 0x80745f },
     sediment: 0.55,
     dampness: 0.25,
@@ -74,6 +105,15 @@ export const BIOME_VISUALS: Record<Biome, BiomeVisuals> = {
     spreadingEvery: 2,
   },
   temperate: {
+    atmosphere: {
+      zenith: [0.16, 0.36, 0.76],
+      horizon: [0.5, 0.63, 0.78],
+      sun: 0xffe9c8,
+      skyFill: 0xc6d6e8,
+      groundFill: 0x464530,
+      shadows: [0.96, 1, 0.96],
+      highlights: [1.05, 1, 0.89],
+    },
     water: { shallow: [0.12, 0.15, 0.12], deep: [0.045, 0.1, 0.11], edge: [0.26, 0.28, 0.25], stone: 0x7d7a72 },
     sediment: 0.2,
     dampness: 0.45,
@@ -94,6 +134,15 @@ export const BIOME_VISUALS: Record<Biome, BiomeVisuals> = {
     spreadingEvery: 3,
   },
   cold: {
+    atmosphere: {
+      zenith: [0.18, 0.35, 0.66],
+      horizon: [0.55, 0.66, 0.75],
+      sun: 0xffefdb,
+      skyFill: 0xc5d9e8,
+      groundFill: 0x47525a,
+      shadows: [0.95, 0.99, 1.03],
+      highlights: [1.02, 1, 0.96],
+    },
     water: { shallow: [0.145, 0.185, 0.2], deep: [0.065, 0.12, 0.16], edge: [0.3, 0.34, 0.36], stone: 0x737f85 },
     sediment: 0.15,
     dampness: 0.35,
@@ -114,6 +163,15 @@ export const BIOME_VISUALS: Record<Biome, BiomeVisuals> = {
     spreadingEvery: 6,
   },
   snow: {
+    atmosphere: {
+      zenith: [0.22, 0.4, 0.7],
+      horizon: [0.62, 0.7, 0.78],
+      sun: 0xfff5eb,
+      skyFill: 0xd2e0ed,
+      groundFill: 0x545e68,
+      shadows: [0.95, 1, 1.04],
+      highlights: [1, 1, 1.01],
+    },
     water: { shallow: [0.15, 0.18, 0.21], deep: [0.055, 0.1, 0.145], edge: [0.34, 0.38, 0.4], stone: 0x77838b },
     sediment: 0.2,
     dampness: 0.2,
@@ -134,6 +192,15 @@ export const BIOME_VISUALS: Record<Biome, BiomeVisuals> = {
     spreadingEvery: 6,
   },
   arid: {
+    atmosphere: {
+      zenith: [0.22, 0.38, 0.65],
+      horizon: [0.64, 0.61, 0.53],
+      sun: 0xffe6be,
+      skyFill: 0xd8dce4,
+      groundFill: 0x61523e,
+      shadows: [1, 0.99, 0.96],
+      highlights: [1.05, 1, 0.91],
+    },
     water: { shallow: [0.23, 0.18, 0.11], deep: [0.105, 0.13, 0.13], edge: [0.34, 0.3, 0.22], stone: 0x9b8769 },
     sediment: 0.9,
     dampness: 0,

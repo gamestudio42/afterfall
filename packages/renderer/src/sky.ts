@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { BIOME_VISUALS, type AtmospherePalette } from "./biomes";
 import type { CityMap } from "@afterfall/world";
 import { FLOOR, MODULE, type FacadeArt, type FacadeStyle } from "./buildingBatch";
 
@@ -9,8 +10,6 @@ const mix3 = (a: RGB, b: RGB, t: number): RGB => [mix(a[0], b[0], t), mix(a[1], 
 
 const NIGHT_ZENITH: RGB = [0.02, 0.035, 0.09];
 const NIGHT_HORIZON: RGB = [0.07, 0.1, 0.19];
-const DAY_ZENITH: RGB = [0.16, 0.36, 0.76];
-const DAY_HORIZON: RGB = [0.5, 0.63, 0.78];
 const DUSK_HORIZON: RGB = [0.86, 0.5, 0.3];
 const GREY: RGB = [0.5, 0.53, 0.57];
 
@@ -19,10 +18,15 @@ const GREY: RGB = [0.5, 0.53, 0.57];
  * from the clock, `cloud` from the weather. The horizon colour is also the
  * fog's, so the far ground dissolves into the sky instead of ending at a line.
  */
-export function skyColors(daylight: number, dusk: number, cloud: number): { zenith: RGB; horizon: RGB } {
+export function skyColors(
+  daylight: number,
+  dusk: number,
+  cloud: number,
+  palette: AtmospherePalette = BIOME_VISUALS.temperate.atmosphere,
+): { zenith: RGB; horizon: RGB } {
   const d = Math.max(0, Math.min(1, daylight));
-  let zenith = mix3(NIGHT_ZENITH, DAY_ZENITH, d);
-  let horizon = mix3(NIGHT_HORIZON, DAY_HORIZON, d);
+  let zenith = mix3(NIGHT_ZENITH, palette.zenith, d);
+  let horizon = mix3(NIGHT_HORIZON, palette.horizon, d);
   // Sunrise and sunset warm the horizon, strongest half way through the change.
   const warm = Math.max(0, Math.min(1, dusk)) * (d > 0.05 && d < 0.95 ? 1 - Math.abs(d - 0.5) * 1.2 : 0);
   horizon = mix3(horizon, DUSK_HORIZON, Math.max(0, warm) * 0.75);

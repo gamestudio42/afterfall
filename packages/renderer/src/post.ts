@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { BIOME_VISUALS, type AtmospherePalette } from "./biomes";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
@@ -69,14 +70,14 @@ const DAY: Mood = {
   saturation: 0.88,
   contrast: 1.1,
   vignette: 0.3,
-  shadows: [0.96, 1.0, 0.96],
-  highlights: [1.05, 1.0, 0.89],
+  shadows: BIOME_VISUALS.temperate.atmosphere.shadows,
+  highlights: BIOME_VISUALS.temperate.atmosphere.highlights,
 };
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** The mood between night (0) and day (1). Pure, so it can be tested without WebGL. */
-export function moodAt(daylight: number, dim = 0): Mood {
+export function moodAt(daylight: number, dim = 0, palette: AtmospherePalette = BIOME_VISUALS.temperate.atmosphere): Mood {
   const t = Math.max(0, Math.min(1, daylight));
   // Bad weather drains colour: under cloud or rain the grade pulls saturation down.
   const drain = 1 - 0.28 * Math.max(0, Math.min(1, dim));
@@ -92,8 +93,8 @@ export function moodAt(daylight: number, dim = 0): Mood {
     saturation: lerp(NIGHT.saturation, DAY.saturation, t) * drain,
     contrast: lerp(NIGHT.contrast, DAY.contrast, t),
     vignette: lerp(NIGHT.vignette, DAY.vignette, t),
-    shadows: mix3(NIGHT.shadows, DAY.shadows),
-    highlights: mix3(NIGHT.highlights, DAY.highlights),
+    shadows: mix3(NIGHT.shadows, palette.shadows),
+    highlights: mix3(NIGHT.highlights, palette.highlights),
   };
 }
 
@@ -179,9 +180,9 @@ export class PostFx {
     this.composer.setSize(width, height);
   }
 
-  setMood(daylight: number, dim = 0): void {
+  setMood(daylight: number, dim = 0, palette: AtmospherePalette = BIOME_VISUALS.temperate.atmosphere): void {
     if (!this.bloom) return;
-    const m = moodAt(daylight, dim);
+    const m = moodAt(daylight, dim, palette);
     this.bloom.strength = m.bloomStrength;
     this.bloom.threshold = m.bloomThreshold;
     this.bloom.radius = m.bloomRadius;

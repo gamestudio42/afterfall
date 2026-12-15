@@ -1,8 +1,35 @@
 import { describe, expect, it } from "vitest";
+import { BIOME_VISUALS } from "../src/biomes";
 import * as THREE from "three";
 import { PostFx, isSoftwareRenderer, moodAt, resolvePost } from "../src/post";
 
 describe("post chain", () => {
+  it("changes only daylight split tones and preserves night and weather response", () => {
+    for (const profile of Object.values(BIOME_VISUALS)) {
+      for (const dim of [0, 0.5, 1]) {
+        expect(moodAt(0, dim, profile.atmosphere)).toEqual(moodAt(0, dim));
+        for (const daylight of [0.25, 0.5, 1]) {
+          const { shadows, highlights, ...regional } = moodAt(daylight, dim, profile.atmosphere);
+          const base = moodAt(daylight, dim);
+          expect(regional).toEqual({
+            bloomStrength: base.bloomStrength,
+            bloomThreshold: base.bloomThreshold,
+            bloomRadius: base.bloomRadius,
+            saturation: base.saturation,
+            contrast: base.contrast,
+            vignette: base.vignette,
+          });
+          for (const channel of [...shadows, ...highlights]) {
+            expect(channel).toBeGreaterThan(0.85);
+            expect(channel).toBeLessThan(1.2);
+          }
+        }
+      }
+    }
+    expect(moodAt(1).highlights).toEqual([1.05, 1, 0.89]);
+    expect(moodAt(1, 0, BIOME_VISUALS.snow.atmosphere).highlights).toEqual([1, 1, 1.01]);
+  });
+
   it("disposes the output material when switching away from either effects mode", () => {
     const renderer = {
       getDrawingBufferSize: (size: THREE.Vector2) => size.set(640, 480),

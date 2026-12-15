@@ -1,3 +1,4 @@
+import { foliageWind } from "./foliageWind";
 import { biomeVisuals } from "./biomes";
 import * as THREE from "three";
 import { heightAt, type CityMap } from "@afterfall/world";
@@ -155,7 +156,7 @@ function tuftGeometry(): THREE.BufferGeometry {
 /** The tall-grass layer: one instanced draw, swaying with the same wind as the trees. */
 export class Grass {
   readonly mesh: THREE.InstancedMesh;
-  private readonly wind = { value: 0 };
+  private readonly wind = { time: { value: 0 }, strength: { value: 0.75 } };
   private readonly mask: THREE.DataTexture;
   /** `density` below 1 thins the layer, for software rasterisers where overdraw is the frame. */
   constructor(city: CityMap, field: ReclamationField, density = 1) {
@@ -169,19 +170,7 @@ export class Grass {
       alphaMap: this.mask,
       alphaTest: 0.45,
     });
-    material.onBeforeCompile = (shader) => {
-      shader.uniforms.grassTime = this.wind;
-      shader.vertexShader = "uniform float grassTime;\n" + shader.vertexShader;
-      shader.vertexShader = shader.vertexShader.replace(
-        "#include <begin_vertex>",
-        `#include <begin_vertex>
-        vec3 tuftRoot = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-        float sway = sin(grassTime * 1.7 + tuftRoot.x * 0.35 + tuftRoot.z * 0.25) * 0.6
-          + sin(grassTime * 3.1 + tuftRoot.z * 0.9) * 0.25;
-        transformed.x += sway * position.y * position.y * 0.12;`,
-      );
-    };
-    material.customProgramCacheKey = () => "reclaim-grass-v1";
+    foliageWind(material, this.wind, "grass");
     this.mesh = new THREE.InstancedMesh(tuftGeometry(), material, Math.max(1, tufts.length));
     this.mesh.name = "reclaim-grass";
     this.mesh.count = tufts.length;
@@ -209,8 +198,9 @@ export class Grass {
     this.mesh.instanceMatrix.needsUpdate = true;
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }
-  update(time: number): void {
-    this.wind.value = time;
+  update(time: number, strength = 0.75): void {
+    this.wind.time.value = time;
+    this.wind.strength.value = strength;
   }
   dispose(): void {
     this.mesh.removeFromParent();

@@ -1,4 +1,5 @@
 import { snowObject, snowSurface } from "./snow";
+import { wetSurface } from "./wetSurfaces";
 import { biomeVisuals, BIOME_VISUALS } from "./biomes";
 import { cityBiome } from "@afterfall/world";
 import * as THREE from "three";
@@ -660,6 +661,7 @@ export class GameRenderer {
   private groundImported = false;
   private groundArid = false;
   private readonly snowOverlayTint = { value: 0 };
+  private readonly surfaceRain = { value: 0 };
   private biomeProfile = BIOME_VISUALS.temperate;
   private vegetation: Vegetation | null = null;
   private reclamationTex: THREE.DataTexture | null = null;
@@ -893,6 +895,7 @@ export class GameRenderer {
     // A new map/save must not inherit the previous city's front or capture override.
     this.weatherOverride = null;
     this.weatherNow = { ...WEATHER[this.weather] };
+    this.surfaceRain.value = cityBiome(sim.city) === "snow" ? 0 : this.weatherNow.rain;
     this.motions.clear();
     this.aftermath.clear();
     this.portraits.clear();
@@ -925,6 +928,15 @@ export class GameRenderer {
     // and what seeded itself in its lots.
     void this.vegetation.load(withDecor(city), this.artBase, ground.reclamation, isSoftwareRenderer(this.gpuName) ? 0.16 : 1);
     this.groundMats = ground.materials;
+    for (const material of [ground.materials.blocks, ground.materials.curbs]) {
+      if (material) wetSurface(material, this.surfaceRain);
+    }
+    for (const name of ["quays", "bridge-parapets"]) {
+      const mesh = ground.group.getObjectByName(name);
+      if (mesh instanceof THREE.Mesh && mesh.material instanceof THREE.MeshStandardMaterial) {
+        wetSurface(mesh.material, this.surfaceRain);
+      }
+    }
     this.groundImported = ground.imported;
     this.groundArid = cityBiome(city) === "arid";
     this.biomeProfile = biomeVisuals(city);
@@ -944,6 +956,7 @@ export class GameRenderer {
       snowSurface(this.buildings.materials.roof, "roof", this.snowOverlayTint);
       snowSurface(this.buildings.materials.trim, "roof", this.snowOverlayTint);
     }
+    wetSurface(this.buildings.materials.roof, this.surfaceRain);
     this.buildings.setArt(this.art);
     this.scene.add(this.buildings.mesh);
     // Birds, strays and rats: scenery that lives in the city (fauna.ts).
@@ -974,6 +987,7 @@ export class GameRenderer {
         snowSurface(decor.materials.roof, "roof");
         snowSurface(decor.materials.trim, "roof");
       }
+      wetSurface(decor.materials.roof, this.surfaceRain);
       decor.setArt(this.art);
       this.decorBuildings = decor;
       this.scene.add(decor.mesh);
@@ -1411,6 +1425,7 @@ export class GameRenderer {
     // the streets, the units and the horde all had the same value.
     // Weather arrives as a front: the state eases toward the day's kind.
     const w = (this.weatherNow = easeWeather(this.weatherNow, WEATHER[this.weather], this.frameDt));
+    this.surfaceRain.value = cityBiome(sim.city) === "snow" ? 0 : w.rain;
     this.sun.intensity = lerp(2.3, 3.6, daylight) * (1 - w.dim * 0.6);
     // Fill comes from two places: the hemisphere (cheap, flat) and the sky
     // environment (follows the surface normal and gives metal something to

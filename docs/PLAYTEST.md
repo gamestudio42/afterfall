@@ -1179,3 +1179,30 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   in place; regional season/time-zone simulation is outside this presentation pass.
 - Software fallback: the generated regional day/night/reset browser case passed
   under SwiftShader (38.6 seconds), including post-processing disabled.
+
+## Rain on urban surfaces
+
+- Intent: pillars 1 and 3, read the abandoned city while choosing headquarters
+  and scavenging. Hypothesis: rain should visibly wet sidewalks, roofs and quay
+  coping as well as asphalt, so the city shares one coherent weather state.
+- Scope: restrained darkening and patchy sheen on exposed upper surfaces through
+  the existing materials. Reuse the rain front's easing; preserve winter snow,
+  tactical hues, geometry, navigation and balance. No new textures or passes.
+- Reject if surfaces look like mirrors, windows/facades change, winter gets a wet
+  sheen, or a dry/new map retains the previous rain response.
+- Executed: final `pnpm check` passed (553 tests in 67 files), production build
+  passed, and full Chromium suite on the hardware launch path passed (56 cases,
+  36 opt-in skips, 3.3 minutes). The initial browser check caught a reserved GLSL
+  identifier; it was corrected before the passing full run.
+- Pixel comparisons at a frozen rainy frame confirmed the new film changes the
+  image in both generated and imported cities. Disabling the film restored the
+  initial image with no pixels differing by more than two channel values. Tests
+  also covered shared paving/roof uniforms, unaffected facade materials, gradual
+  clearing, a dry winter/reset map, and unchanged layouts/navigation.
+- Reviewed normal daytime, resources and night-threat views. The sheen remains
+  restrained and roof colours stay legible. Captures in `art/rain-surfaces` are
+  scripted review, not a human playtest. No live-location import, long campaign
+  or new FPS benchmark was run.
+- The generated-city regression also passed under SwiftShader (1 case, 27.5
+  seconds), including the pixel comparison and winter/new-map reset. This checks
+  compatibility, not frame-rate performance.

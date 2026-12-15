@@ -457,3 +457,25 @@ model. No new FPS benchmark has been recorded for this slice.
 Captures in `art/regional-atmosphere` cover the low-angle horizon, winter threats
 at night and the normal RTS view. Compare `snow-rts.png` with the previous
 `art/regional-waterfronts/generated-snow.png` for the same city and camera.
+
+## Rain film on urban surfaces
+
+Sidewalks, curb tops, building roofs, quays and bridge parapets now follow the
+existing rain front. A world-space patch mask adds a restrained sheen and at most
+16% diffuse darkening on exposed upper faces. Roughness moves toward 0.38 where
+it was higher, avoiding a mirror finish. Reclaimed growth retains its own matte
+response. Building facades and windows do not receive this layer; the existing
+asphalt response remains in place.
+
+`wetSurfaces.ts` composes into the existing material shaders, sharing one rain
+uniform per renderer. Clear weather fades the film with the weather front;
+starting or loading another map resets it. Winter disables the rain-film value
+and the existing snow layer remains matte. Resource and threat colours are
+multiplied uniformly rather than replaced with a separate wet colour.
+
+This is cosmetic surface response, not accumulated puddle depth, runoff or
+persistent moisture. No geometry, textures, render passes, navigation or balance
+rules are added. Rain adds shader arithmetic; no new FPS benchmark was run.
+
+Reviewed day, resource-overlay and night-threat captures are in `art/rain-surfaces`.
+The imported view uses a synthetic OSM fixture, not live regional weather.

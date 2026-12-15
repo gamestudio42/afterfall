@@ -358,8 +358,8 @@ metallic. No geometry is displaced, so doors and character feet retain their hei
 There are no extra draw calls, particle systems, meshes or texture assets. Snow does
 add fragment work on winter surfaces (especially road-edge samples); this is not a
 claim of zero GPU cost. Non-winter materials do not install the snow shader.
-Seasonal changes, snowfall, deep drifts, footprints and frozen-water gameplay are
-not part of this presentation slice.
+Seasonal changes, deep drifts, footprints and frozen-water gameplay are not part
+of this presentation slice. Falling snow is described below.
 
 Resources and threats overlays tint snow-covered playable roofs with the same
 per-building colour as the facade; normal view restores neutral snow. Decorative
@@ -394,3 +394,24 @@ no new FPS benchmark was run. Roof dust multiplies the base colour to retain
 resource/threat colours, and winter snow composes over the weathered roof.
 This is static regional art, not simulated rain, seasonal erosion or gameplay.
 Comparison captures of the same generated city are in `art/regional-buildings`.
+
+## Winter precipitation
+
+The snowy biome now replaces the seeded calendar's rainy days with snowfall.
+The first day stays clear, and other biomes (including snow-free cold) keep their
+existing weather sequence. This is a winter art preset, not live meteorology or a
+season system. Snow depth, navigation, resources and simulation randomness do not
+change. Loading a save or starting another map resets the visual front to that
+city's current day, preventing the previous city's precipitation from leaking in.
+
+`snowfall.ts` draws small, soft, depth-tested flakes that fall slowly and drift
+sideways. The camera-relative volume grows with zoom and follows terrain height;
+boundary fades soften wrapping. One immutable seed buffer drives at most 1,800
+points (500 under software rendering) in one draw, hidden when the front clears.
+Only uniforms change per frame; there is no new texture, audio asset, CPU particle
+simulation or shadow draw. This adds rendering work during snow, not zero cost.
+
+Rain and snow intensities are separate: snowfall does not activate rain streaks,
+rain audio or the wet asphalt response. Existing cloud-driven wind supplies the
+ambient bed. The HUD identifies snowfall in English and Portuguese. Day/night and
+near/far captures are checked with the existing snow cover and tactical overlays.

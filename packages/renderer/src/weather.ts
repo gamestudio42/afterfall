@@ -1,6 +1,7 @@
 import * as THREE from "three";
+import type { Biome } from "@afterfall/world";
 
-export type WeatherKind = "clear" | "overcast" | "rain" | "fog";
+export type WeatherKind = "clear" | "overcast" | "rain" | "snow" | "fog";
 
 /** What a kind of weather does to the picture, each from 0 to 1. */
 export interface WeatherState {
@@ -8,6 +9,8 @@ export interface WeatherState {
   cloud: number;
   /** Rain falling. */
   rain: number;
+  /** Snowflakes falling; separate from rain so streets and sound remain dry. */
+  snow: number;
   /** How far the fog closes in. */
   fog: number;
   /** How much of the sun the sky takes away. */
@@ -15,10 +18,11 @@ export interface WeatherState {
 }
 
 export const WEATHER: Record<WeatherKind, WeatherState> = {
-  clear: { cloud: 0.25, rain: 0, fog: 0, dim: 0 },
-  overcast: { cloud: 0.85, rain: 0, fog: 0.15, dim: 0.4 },
-  rain: { cloud: 1, rain: 1, fog: 0.35, dim: 0.55 },
-  fog: { cloud: 0.6, rain: 0, fog: 1, dim: 0.35 },
+  clear: { cloud: 0.25, rain: 0, snow: 0, fog: 0, dim: 0 },
+  overcast: { cloud: 0.85, rain: 0, snow: 0, fog: 0.15, dim: 0.4 },
+  rain: { cloud: 1, rain: 1, snow: 0, fog: 0.35, dim: 0.55 },
+  snow: { cloud: 0.95, rain: 0, snow: 1, fog: 0.3, dim: 0.45 },
+  fog: { cloud: 0.6, rain: 0, snow: 0, fog: 1, dim: 0.35 },
 };
 
 function hash(a: number, b: number): number {
@@ -32,13 +36,14 @@ function hash(a: number, b: number): number {
  * weather every time. It is picture only, and deliberately so: the simulation
  * does not know it rains, so nothing here can change a balance number. The
  * first day is always clear, because it is the first thing a player sees.
+ * Winter substitutes snow on the same rainy days; other biome calendars stay intact.
  */
-export function weatherFor(seed: number, day: number): WeatherKind {
+export function weatherFor(seed: number, day: number, biome: Biome = "temperate"): WeatherKind {
   if (day <= 1) return "clear";
   const r = hash(seed, day * 7919);
   if (r < 0.5) return "clear";
   if (r < 0.7) return "overcast";
-  if (r < 0.88) return "rain";
+  if (r < 0.88) return biome === "snow" ? "snow" : "rain";
   return "fog";
 }
 
@@ -49,6 +54,7 @@ export function easeWeather(current: WeatherState, target: WeatherState, dt: num
   return {
     cloud: mix(current.cloud, target.cloud),
     rain: mix(current.rain, target.rain),
+    snow: mix(current.snow, target.snow),
     fog: mix(current.fog, target.fog),
     dim: mix(current.dim, target.dim),
   };

@@ -181,6 +181,7 @@ export const en: Record<string, string> = {
   "phase.night": "Night",
   "weather.overcast": "Overcast",
   "weather.rain": "Rain",
+  "weather.snow": "Snowfall",
   "weather.fog": "Fog",
   "weather.clear": "Clear",
 

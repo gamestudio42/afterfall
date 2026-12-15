@@ -187,6 +187,7 @@ export const ptBR: Record<string, string> = {
   "phase.night": "Noite",
   "weather.overcast": "Nublado",
   "weather.rain": "Chuva",
+  "weather.snow": "Neve",
   "weather.fog": "Neblina",
   "weather.clear": "Céu limpo",
 

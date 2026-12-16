@@ -101,7 +101,9 @@ write("grass", (x, y) => {
   const n = noise(x, y, 6, 22),
     clump = noise(x, y, 48, 67),
     grit = hash(x, y, 89);
-  return [63 + 20 * n + 18 * clump + 12 * grit, 78 + 19 * n + 19 * clump + 10 * grit, 32 + 10 * n + 10 * clump + 6 * grit];
+  // A subdued living green; regional soil and straw supply dry patches at runtime.
+  // Keeping blue in the source avoids baking an ochre cast into every biome.
+  return [55 + 20 * n + 18 * clump + 12 * grit, 76 + 19 * n + 19 * clump + 10 * grit, 55 + 11 * n + 11 * clump + 6 * grit];
 });
 // Roofing felt: staggered rolls, overlap seams and fine mineral grit.
 function roofing(x: number, y: number) {

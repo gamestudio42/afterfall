@@ -12,6 +12,15 @@ grass maps. Asphalt and paving also have packed detail maps: red stores bump
 height and green stores roughness. Detail maps use linear data, while colour
 maps use sRGB. Asphalt and grass combine two texture scales to reduce repetition.
 
+The shared grass albedo uses a subdued living green, with enough blue to avoid
+baking an ochre cast into every region. Temperate soil, moss and dry tufts have
+separate, restrained palettes; paving and curbs use mineral greys. The fallback
+colours and loaded-map tints are calibrated together, so adding a texture does
+not double-darken the surface. Regional warmth still comes from each biome's
+soil, vegetation and existing daylight rather than a new global filter. This
+pass changes colour only, retaining the texture resolution, shader work, scatter
+and the character/lighting direction.
+
 `tools/make-decals.ts` creates the 512 × 384 atlas of fractures, repairs, oil,
 rubble, weeds, leaves, soot, manholes, drains, puddles and paper. The placement
 follows each actual road segment, including imported curves, with litter at the

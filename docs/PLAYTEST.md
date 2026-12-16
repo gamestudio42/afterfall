@@ -1449,3 +1449,41 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
 - Not executed: live-location imports, a long campaign or a new FPS benchmark.
   The contact follows each model's supporting plane; abrupt terrain changes
   are not draped, and the technique is not general scene occlusion.
+
+## City surface palette
+
+- Intent: keep a community alive while reclaiming streets (pillars 1 and 3,
+  choose headquarters and read scavenging routes). Hypothesis: distinct mineral
+  paving, subdued soil and living greens make the city feel less uniformly
+  ochre while retaining the established character and regional art direction.
+- Scope: shared grass albedo, neutral paving tints and temperate ground/grass
+  colours. Keep existing texture dimensions, geometry, scatter, navigation,
+  lighting and post-processing; regional density, weather and snow stay intact.
+- Reject if the city becomes uniformly grey, lush like a maintained lawn,
+  hides entrances/routes, or loses the warm dry and cold winter distinctions.
+  Compare the same generated/imported fixtures before and after, across all six
+  biomes, and verify material fallback brightness as well as loaded textures.
+- Executed: `pnpm check` passed (578 tests in 74 files, types, lint and
+  formatting), production build passed, and `pnpm assets:check` verified all
+  67 assets. The regenerated grass retains 512 px and decreases from 298,228
+  to 297,473 bytes; its measured mean sRGB moves from [89, 103, 45] to
+  [81, 101, 69]. Existing material tests retain the fallback brightness and
+  the distinction between open lots and sidewalks.
+- Five targeted Chromium cases passed before the change (55.8 seconds) and
+  after it (1.3 minutes), using hardware launch flags and a temporary headless
+  override. The generated/imported biome cases exercise all six regions and
+  reset to cold; the contact cases also cover clear/rain/night and winter.
+  All three biome/menu cases passed under SwiftShader (1.6 minutes).
+- The full Chromium suite passed: 73 cases, 36 opt-in skips, 3.7 minutes,
+  using hardware launch flags with a temporary headless override. Inspected
+  the temperate night capture as well; lighting/grade checks stayed green.
+- Reviewed the temperate [generated before](art/city-palette/generated-before.png)
+  and [after](art/city-palette/generated-after.png), and
+  [imported before](art/city-palette/imported-before.png) and
+  [after](art/city-palette/imported-after.png). Also inspected the six regional
+  outputs and the software-rendered temperate scene. Keep the more restrained
+  soil/green/straw separation; dry regions still read warm and winter stays snowy.
+- These are scripted visual inspections, not a human play session. No new FPS
+  benchmark, live-location import or long campaign was executed. Geometry,
+  texture sampling and draw structure are unchanged by this colour-only pass;
+  this does not claim broader rendering or performance improvements.

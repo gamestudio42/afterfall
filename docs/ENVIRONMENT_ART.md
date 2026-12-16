@@ -570,3 +570,25 @@ fragment arithmetic has not received a new FPS benchmark. Scripted checks cover
 generated and synthetic imported cities; reviewed captures show a
 [street vehicle](art/prop-weather/street-rain.png) and
 [rooftop equipment](art/prop-weather/roof-rain.png) in rain.
+
+## Water responding to weather
+
+Open water now follows the same eased front as foliage and rainfall. Clear skies
+retain the existing wave amplitude; overcast, rain and winter wind strengthen it.
+The shared clock runs independently, so changing weather never restarts the waves.
+The calmer shore mask still reduces chop beside banks.
+
+Rain adds small expanding rings in the existing water draw. Impact positions and
+strengths vary between cycles, fade at birth/death, and become invisible as they
+fall below the screen-space size threshold. A restrained crest highlight keeps
+motion legible in diffuse light and software rendering without sky reflections.
+These are surface details, not extra particles tied to individual falling drops.
+
+Regional palettes, levels, geometry, bridge crossings, navigation and simulation are
+unchanged. Winter adds wind without rain rings; a new city resets both values.
+There are no new assets, meshes or render passes. The shader adds arithmetic;
+this pass does not establish a new FPS result or simulate ice and runoff.
+
+Reviewed captures show the [rain rings up close](art/water-weather/rain-close.png)
+and [the imported waterfront at RTS distance](art/water-weather/rain-rts.png).
+The imported scene is a synthetic OSM fixture, not a live location survey.

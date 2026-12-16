@@ -1,11 +1,23 @@
 import * as THREE from "three";
 import { heightAt, type CityMap, type WaterDef } from "@afterfall/world";
 import { BIOME_VISUALS, type WaterPalette } from "./biomes";
+import type { WeatherState } from "./weather";
 import { inflate } from "./buildingBatch";
 import { distanceField, type ReclamationField } from "./reclamation";
 
 /** Seconds of water motion, shared by every water material: the renderer advances it. */
 export const WATER_TIME = { value: 0 };
+
+export interface WaterWeather {
+  wind: { value: number };
+  rain: { value: number };
+}
+
+/** Change wave amplitude only, so fronts never restart or accelerate their phase. */
+export function waterWindStrength(weather: Pick<WeatherState, "cloud" | "rain" | "snow">): number {
+  const unit = (n: number) => Math.max(0, Math.min(1, n));
+  return 0.8 + unit(weather.cloud) * 0.8 + unit(weather.rain) * 0.45 + unit(weather.snow) * 0.3;
+}
 
 /** How far from the bank the water reaches its full depth colour, in metres. */
 export const SHORE_REACH = 24;
@@ -63,6 +75,7 @@ export function waterMaterial(
   f: ReclamationField,
   shore: THREE.Texture,
   palette: WaterPalette = BIOME_VISUALS.temperate.water,
+  weather: WaterWeather = { wind: { value: 1 }, rain: { value: 0 } },
 ): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.14, metalness: 0 });
   const rect = new THREE.Vector4(f.x0, f.z0, 1 / (f.cols * f.cell), 1 / (f.rows * f.cell));
@@ -72,9 +85,12 @@ export function waterMaterial(
     uWaterEdge: { value: new THREE.Color().setRGB(...palette.edge) },
   };
   mat.userData.waterColours = colours;
+  mat.userData.waterWeather = weather;
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, colours);
     shader.uniforms.uWaterTime = WATER_TIME;
+    shader.uniforms.uWaterWind = weather.wind;
+    shader.uniforms.uWaterRain = weather.rain;
     shader.uniforms.uShore = { value: shore };
     shader.uniforms.uShoreRect = { value: rect };
     shader.vertexShader = shader.vertexShader
@@ -86,11 +102,31 @@ export function waterMaterial(
         `#include <common>
         varying vec3 vWaterPos;
         uniform float uWaterTime;
+        uniform float uWaterWind;
+        uniform float uWaterRain;
         uniform vec3 uWaterShallow;
         uniform vec3 uWaterDeep;
         uniform vec3 uWaterEdge;
         uniform sampler2D uShore;
         uniform vec4 uShoreRect;
+        // One expanding ring per jittered cell. Its support ends before the cell
+        // border, and subpixel rings fade out instead of sparkling at RTS zoom.
+        vec3 rainRipple(vec2 p, float t) {
+          vec2 cell = floor(p);
+          vec3 seed = fract(sin(vec3(dot(cell, vec2(127.1, 311.7)),
+            dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 371.9)))) * 43758.5453);
+          float clock = t * 1.4 + seed.z;
+          float cycle = floor(clock);
+          float age = fract(clock);
+          vec2 impact = fract(seed.xy + cycle * vec2(0.754877666, 0.56984029));
+          vec2 delta = fract(p) - (0.5 + (impact - 0.5) * 0.4);
+          float radius = length(delta);
+          float band = (radius - age * 0.24) * 40.0;
+          float weight = smoothstep(0.18, 0.65, fract(seed.x + cycle * 0.618033989));
+          float envelope = exp(-band * band) * sin(age * 3.14159265) * weight;
+          float resolved = 1.0 - smoothstep(0.025, 0.09, length(fwidth(p)));
+          return vec3(delta / max(radius, 0.001) * band, 1.0) * envelope * resolved;
+        }
         float shoreAt(vec2 p) { return texture2D(uShore, (p - uShoreRect.xy) * uShoreRect.zw).r; }
         // Slope of the surface: travelling sines at a few scales and headings, the long ones
         // drifting downstream, the short ones a chop that never repeats in view.
@@ -110,6 +146,9 @@ export function waterMaterial(
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
+        vec2 waterWave = ripple(vWaterPos.xz * 0.9, uWaterTime);
+        vec3 waterDrops = vec3(0.0);
+        if (uWaterRain > 0.001) waterDrops = rainRipple(vWaterPos.xz * 0.55, uWaterTime) * clamp(uWaterRain, 0.0, 1.0);
         float shore = shoreAt(vWaterPos.xz);
         float deep = smoothstep(0.0, 0.5, shore);
         // Regional sediment near the banks, darker water in the channel.
@@ -117,7 +156,10 @@ export function waterMaterial(
         // The lap against the quay: a pale line that comes and goes with the swell.
         float lap = 1.0 - smoothstep(0.0, 0.02, shore);
         float swell = 0.5 + 0.5 * sin(uWaterTime * 1.7 + (vWaterPos.x + vWaterPos.z) * 0.35);
-        diffuseColor.rgb = mix(diffuseColor.rgb, uWaterEdge, lap * (0.3 + 0.3 * swell));`,
+        diffuseColor.rgb = mix(diffuseColor.rgb, uWaterEdge, lap * (0.3 + 0.3 * swell));
+        // Restrained crest contrast keeps weather readable under diffuse overcast light,
+        // including software rendering without the reflected sky environment.
+        diffuseColor.rgb *= 1.0 + max(0.0, uWaterWind - 1.0) * waterWave.x * 0.14 + waterDrops.z * 0.12;`,
       )
       .replace(
         "#include <normal_fragment_maps>",
@@ -125,13 +167,13 @@ export function waterMaterial(
         {
           // Calmer near the bank, where the quay breaks the chop.
           float calm = 0.35 + 0.65 * smoothstep(0.0, 0.4, shoreAt(vWaterPos.xz));
-          vec2 slope = ripple(vWaterPos.xz * 0.9, uWaterTime) * 0.06 * calm;
+          vec2 slope = waterWave * 0.06 * calm * uWaterWind + waterDrops.xy * 0.12;
           vec3 world = normalize(vec3(-slope.x, 1.0, -slope.y));
           normal = normalize((viewMatrix * vec4(world, 0.0)).xyz);
         }`,
       );
   };
-  mat.customProgramCacheKey = () => "afterfall-water-regional";
+  mat.customProgramCacheKey = () => "afterfall-water-weather-v1";
   return mat;
 }
 

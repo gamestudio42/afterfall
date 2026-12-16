@@ -1487,3 +1487,43 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   benchmark, live-location import or long campaign was executed. Geometry,
   texture sampling and draw structure are unchanged by this colour-only pass;
   this does not claim broader rendering or performance improvements.
+
+## Grass silhouettes
+
+- Intent: keep a community alive while reclaiming streets (pillars 1 and 3,
+  choose headquarters and read scavenging routes). Hypothesis: narrower,
+  asymmetric grass clusters with gaps between blades reduce the repeated star
+  shapes seen from the RTS camera while preserving readable street margins.
+- Scope: four distinct procedural blade masks on one atlas, unequal card
+  directions/heights and restrained width variation. Keep eight triangles per
+  tuft, one instanced draw, the same roots/scatter, regional colours, wind and
+  door clearances. No simulation, navigation or character changes.
+- Reject if roots appear hollow/buried, cards read as crosses, blades flicker
+  away at normal zoom, winter loses its identity, or the draw/triangle budget
+  increases. Compare generated/imported patches at close, play and overview
+  distances; isolate grass pixels and check stationary roots during wind.
+- Kept after inspecting generated and synthetic imported maps. The first narrow
+  pass lost too much volume and exposed black back faces; widening the clusters
+  and retaining upward lighting on both sides corrected those issues. The final
+  silhouette is smaller and more upright than the old fans, with gaps between
+  blades. Regional colours, sparse arid growth and snowy streets remain readable.
+- Comparable noon inspection captures hide tree canopies to expose the grass:
+  [generated before](art/grass-silhouettes/generated-before.png),
+  [generated after](art/grass-silhouettes/generated-after.png),
+  [imported before](art/grass-silhouettes/real-before.png),
+  [imported after](art/grass-silhouettes/real-after.png).
+- `pnpm check`: 582 tests / 75 files passed, including four new mask, geometry,
+  terrain-root, wind-composition and resource-lifetime checks. `pnpm build` passed.
+- Focused headless hardware Chromium: two grass cases and five biome/wind cases
+  passed. Generated/imported grass remains visible and animates at distances 28,
+  65 and 115; hiding it restores the baseline exactly, with unchanged simulation,
+  navigation and instance matrices. Measured grass cost is one draw and eight
+  triangles per tuft (9,981 generated / 9,977 imported instances).
+- SwiftShader: both new grass cases passed at all three distances, using the
+  existing reduced density. Inspected its play-distance capture, hardware
+  close/play/overview captures, and generated/imported arid and snowy scenes.
+- Full headless hardware Chromium suite: 75 passed, 36 optional scenarios skipped
+  (3.4 minutes). These are scripted inspections, not a human
+  play session or live-location import. No new FPS benchmark or long campaign
+  was run. Atlas storage increases from 16 to 64 KiB before mipmaps; unchanged
+  draw/triangle counts do not establish unchanged frame time on every device.

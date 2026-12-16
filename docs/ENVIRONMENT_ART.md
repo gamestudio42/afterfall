@@ -57,7 +57,13 @@ where moss starts.
 The same field drives the vegetation scatter, so ground and plants agree:
 
 - `grass.ts` scatters up to 10,000 tufts of tall grass in one instanced draw. Each
-  tuft is four splayed alpha cards with upward normals and wind sway. Tufts are
+  tuft uses four unequal alpha cards, distinct curved blade silhouettes and wind
+  sway. A padded 128 px procedural atlas replaces the repeated 64 px mask;
+  narrower, varied widths break up the broad star shapes at the RTS camera.
+  Both faces retain upward lighting, avoiding black backs on upright cards.
+  The budget remains eight triangles per tuft, with no per-frame instance uploads.
+  Atlas storage grows from 16 to 64 KiB before mipmaps; this is not an FPS claim.
+  Tufts are
   cosmetic: they never block movement or building, stay under 1.2 m, and keep 2.8 m
   clear of doors. Every root sits at the sidewalk's height (`ROOT_Y`, 0.07 m). A root
   below the surface buries the foot of each outward-leaning card, and the clump shows a

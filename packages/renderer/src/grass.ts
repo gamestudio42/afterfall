@@ -75,37 +75,40 @@ export function placeGrass(city: CityMap, field: ReclamationField, density = 1):
   return thinned.length > GRASS_CAP ? thinned.slice(0, GRASS_CAP) : thinned;
 }
 
-/** Blades as an alpha mask (green channel): tapered, leaning, of uneven height. */
+/** Four padded blade silhouettes in one 128 px atlas; alphaMap reads green. */
 function bladeMask(): THREE.DataTexture {
-  const W = 64,
-    H = 64;
-  const data = new Uint8Array(W * H * 4);
+  const tile = 64,
+    size = tile * 2;
+  const data = new Uint8Array(size * size * 4);
   let s = 7;
   const rand = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;
-  for (let b = 0; b < 26; b++) {
-    // A tuft springs from its middle and fans out. Bases spread over the whole card left
-    // an almost solid bottom row, which the mipmaps turned into a dark stroke along the
-    // foot of every card at close zoom.
-    const base = W / 2 + (rand() - 0.5) * W * 0.4;
-    const lean = (base - W / 2) * 1.1 + (rand() - 0.5) * 18;
-    const top = 0.45 + rand() * 0.55;
-    const width = 2.2 + rand() * 2.2;
-    // Only the very bottom row stays clear. With the bases centred it is no longer solid,
-    // and clearing more opened a hole at the heart of the clump, where all four feet meet.
-    for (let y = 1; y < H; y++) {
-      const v = y / (H - 1);
-      if (v > top) break;
-      const k = v / top;
-      const cx = base + lean * k * k;
-      const half = width * (1 - k * 0.92);
-      for (let x = Math.floor(cx - half); x <= Math.ceil(cx + half); x++) {
-        if (x < 0 || x >= W || Math.abs(x - cx) > half) continue;
-        const i = (y * W + x) * 4;
-        data[i] = data[i + 1] = data[i + 2] = data[i + 3] = 255;
+  for (let variant = 0; variant < 4; variant++) {
+    const x0 = (variant % 2) * tile,
+      y0 = Math.floor(variant / 2) * tile;
+    for (let b = 0; b < 11 + variant * 2; b++) {
+      // Narrow, curved blades leave air between their tips. The centred bases
+      // keep a solid root without turning the card's entire foot into a stripe.
+      const base = tile / 2 + (rand() - 0.5) * 36;
+      const lean = (base - tile / 2) * 0.4 + (rand() - 0.5) * 28;
+      const top = 0.55 + rand() * 0.4;
+      const width = 1 + rand() * 0.8;
+      for (let y = 1; y < tile - 2; y++) {
+        const v = y / (tile - 1);
+        if (v > top) break;
+        const k = v / top;
+        const cx = base + lean * (0.3 * k + 0.7 * k * k);
+        const half = width * (1 - k) + 0.15;
+        for (let x = Math.floor(cx - half - 0.5); x <= Math.ceil(cx + half + 0.5); x++) {
+          if (x < 2 || x >= tile - 2) continue;
+          const coverage = Math.max(0, Math.min(1, half + 0.5 - Math.abs(x - cx)));
+          const i = ((y0 + y) * size + x0 + x) * 4;
+          const value = Math.max(data[i], Math.round(coverage * 255));
+          data[i] = data[i + 1] = data[i + 2] = data[i + 3] = value;
+        }
       }
     }
   }
-  const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
+  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
   tex.colorSpace = THREE.NoColorSpace;
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -115,32 +118,39 @@ function bladeMask(): THREE.DataTexture {
 }
 
 /**
- * Four cards splayed outward from the root like an opened fan, dark at the foot.
- * Upright crossed cards read from the RTS camera as thin dark crosses; tilted ones
- * show their face to a camera looking down and read as a clump.
+ * Four unequal cards around a shared root. Modest, irregular lean keeps them
+ * readable from above without making a flat, four-pointed star on every patch.
  */
 function tuftGeometry(): THREE.BufferGeometry {
   const parts: number[] = [],
     uvs: number[] = [],
     colors: number[] = [],
     index: number[] = [];
-  const TILT = 0.75; // radians from vertical
-  for (let k = 0; k < 4; k++) {
-    const a = (k * Math.PI) / 2 + 0.4;
+  const cards = [
+    { angle: 0.15, tilt: 0.28, height: 1, halfWidth: 0.62, tip: 0.84 },
+    { angle: 1.72, tilt: 0.48, height: 0.78, halfWidth: 0.49, tip: 0.78 },
+    { angle: 3.51, tilt: 0.39, height: 0.92, halfWidth: 0.57, tip: 0.88 },
+    { angle: 5.4, tilt: 0.57, height: 0.67, halfWidth: 0.46, tip: 0.81 },
+  ];
+  cards.forEach((card, k) => {
+    const a = card.angle;
     const ox = Math.cos(a),
       oz = Math.sin(a);
     // Card spans sideways (perpendicular to its lean), leans outward along (ox, oz).
-    const sx = -oz * 0.5,
-      sz = ox * 0.5;
-    const tx = ox * Math.sin(TILT),
-      ty = Math.cos(TILT),
-      tz = oz * Math.sin(TILT);
+    const sx = -oz * card.halfWidth,
+      sz = ox * card.halfWidth;
+    const tx = ox * Math.sin(card.tilt) * card.height,
+      ty = Math.cos(card.tilt) * card.height,
+      tz = oz * Math.sin(card.tilt) * card.height;
     const o = parts.length / 3;
-    parts.push(-sx, 0, -sz, sx, 0, sz, sx + tx, ty, sz + tz, -sx + tx, ty, -sz + tz);
-    uvs.push(0, 0, 1, 0, 1, 1, 0, 1);
-    colors.push(0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.92, 0.92, 0.92, 0.92, 0.92, 0.92);
+    parts.push(-sx, 0, -sz, sx, 0, sz, sx * 0.75 + tx, ty, sz * 0.75 + tz, -sx * 0.75 + tx, ty, -sz * 0.75 + tz);
+    const u = (k % 2) * 0.5,
+      v = Math.floor(k / 2) * 0.5,
+      inset = 0.5 / 128;
+    uvs.push(u + inset, v + inset, u + 0.5 - inset, v + inset, u + 0.5 - inset, v + 0.5 - inset, u + inset, v + 0.5 - inset);
+    colors.push(0.42, 0.42, 0.42, 0.42, 0.42, 0.42, card.tip, card.tip, card.tip, card.tip, card.tip, card.tip);
     index.push(o, o + 1, o + 2, o, o + 2, o + 3);
-  }
+  });
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(parts, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
@@ -170,6 +180,15 @@ export class Grass {
       alphaMap: this.mask,
       alphaTest: 0.45,
     });
+    // Both sides represent the same upward-lit clump. Three normally reverses
+    // back-face normals, which turns the upright cards black from some headings.
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <normal_fragment_begin>",
+        "#include <normal_fragment_begin>\nnormal *= faceDirection;",
+      );
+    };
+    material.customProgramCacheKey = () => "grass-upward-light-v1";
     foliageWind(material, this.wind, "grass");
     this.mesh = new THREE.InstancedMesh(tuftGeometry(), material, Math.max(1, tufts.length));
     this.mesh.name = "reclaim-grass";
@@ -186,7 +205,9 @@ export class Grass {
     const green = new THREE.Color(profile.grassGreen),
       straw = new THREE.Color(profile.grassStraw);
     tufts.forEach((t, i) => {
-      const width = 0.9 + t.height * 0.8;
+      // Equal X/Z scale preserves the wind's world-axis transform. Width varies
+      // independently of height without moving roots or changing the scatter.
+      const width = (1 + t.height * 0.6) * (0.85 + hash2(i, 13, city.seed) * 0.3);
       // Rooted at the sidewalk's height. Rooted below it, the foot of every card is buried
       // and, the cards leaning outward, the clump shows a square of bare ground at its
       // heart, outlined by the dark feet: the "strokes" seen under a low sun. A park is

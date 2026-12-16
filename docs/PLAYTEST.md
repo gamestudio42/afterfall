@@ -1380,3 +1380,37 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   with tree canopies hidden, not a human play session.
 - Not executed: live-location imports, a long campaign or a new FPS benchmark.
   The fixed batch limits geometry, but does not establish dense-horde frame time.
+
+## Rain contact on streets
+
+- Intent: pillars 1 and 3, reclaim and traverse streets whose surfaces respond
+  to the rain above them. Hypothesis: small, scattered impact rings connect the
+  falling streaks to the paving without obscuring people, doors or routes.
+- Scope: at most 256 ground impacts in one instanced batch near the camera
+  target. Follow the existing eased rain and weather clock; exclude buildings,
+  open water, bridge footprints, earth trails and winter. No simulation or navigation changes.
+- Reject if rings float on slopes, form a visible grid, jump with camera motion,
+  remain after rain clears, or compete with tactical readability at RTS zoom.
+  Compare identical frames with the batch hidden and verify the draw budget.
+- Executed: final `pnpm check` passed (573 tests in 73 files, types, lint and
+  formatting), and the production build passed. Both generated/imported cases
+  passed under SwiftShader on the final implementation (49.5 seconds).
+- Final full Chromium suite passed: 71 cases, 36 opt-in skips, 3.3 minutes,
+  using hardware launch flags with a temporary headless override. One earlier
+  full run timed out waiting for the HUD after save reload while unit tests ran
+  concurrently; the unchanged case passed twice in isolation and in the final
+  full run. No assertions were relaxed.
+- Browser comparisons isolate the batch at an identical rainy frame: it changes
+  actual pixels, animates and adds exactly one draw call. Disabling it restores
+  the baseline, and animation does not upload instance matrices. Rain easing,
+  night intensity, distant hiding, winter and fresh-map resets are covered;
+  city layout, navigation and simulation tick stay unchanged.
+- Unit checks exercise capacity, stable overlapping samples during camera moves,
+  surface exclusions including earth trails, terrain alignment and disposal.
+- Reviewed [generated](art/rain-contact/generated.png) and
+  [imported](art/rain-contact/imported.png) captures. The first closed rings read
+  too much like markers; reduced their diameter and opacity and broke their
+  contours. Keep the smaller, scattered impacts alongside the existing rain film.
+- Not executed: human playtesting, live-location imports, a long campaign or a
+  new FPS benchmark. This is surface feedback, without drop-to-impact matching,
+  roof/shelter occlusion or physical runoff.

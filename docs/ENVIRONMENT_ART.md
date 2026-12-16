@@ -614,3 +614,27 @@ new marks are placed. This fixed geometry budget is not a new FPS benchmark.
 Scripted inspection captures show the [generated winter city](art/snow-tracks/generated.png)
 and [synthetic imported city with reference characters](art/snow-tracks/imported.png).
 Tree canopies are hidden in these specimens to expose the marks on the ground.
+
+## Rain contact on streets
+
+Small expanding, broken rings now appear on wet road surfaces near the camera
+target. Their brightness follows the existing eased rain front and daylight;
+their animation shares the falling rain's presentation clock. They disappear
+as the front clears, fade between 35 and 80 m zoom, and remain off in winter.
+
+`rainImpacts.ts` uses one instanced batch with at most 256 quads. World-cell hashes
+scatter the samples and give them different phases and periods. Moving the camera
+to another 3 m cell rebuilds the nearby samples; overlapping cells keep their
+positions and phases. A radial fade hides the outer boundary. Ordinary animation
+updates uniforms without uploading instance matrices.
+
+The reclamation masks exclude buildings and open water. Bridge footprints are
+omitted because their deck elevation differs from the terrain; earth trails are
+also excluded even though the shared road mask includes them. The remaining
+samples follow terrain height and normal. This is local surface presentation,
+without per-drop collision, shelter simulation, runoff or gameplay changes.
+
+The batch adds one draw call while visible, no shadow pass or runtime asset, and
+at most 512 triangles. These bounds do not establish a new FPS result.
+Reviewed scripted captures show a [generated street](art/rain-contact/generated.png)
+and [synthetic imported street](art/rain-contact/imported.png).

@@ -41,6 +41,7 @@ import { Snowfall } from "./snowfall";
 import { CharacterBatch, CharacterMotion, survivorPalette, infectedDepth } from "./characters";
 import { appearanceGeometry, appearancePartVisible, characterAppearance, characterMaterialFamily } from "./appearance";
 import { SnowTracks } from "./snowTracks";
+import { RainImpacts } from "./rainImpacts";
 import { UnitContact } from "./unitContact";
 import { CombatAftermath } from "./aftermath";
 import { structureMaterial } from "./structureMaterial";
@@ -682,6 +683,7 @@ export class GameRenderer {
   private infectedParts: THREE.InstancedMesh[] = [];
   private readonly unitContact: UnitContact;
   private readonly snowTracks: SnowTracks;
+  private readonly rainImpacts: RainImpacts;
   private readonly aftermath = new CombatAftermath();
   private motions = new Map<EntityId, CharacterMotion>();
   private disposed = false;
@@ -885,6 +887,7 @@ export class GameRenderer {
 
     this.unitContact = new UnitContact(this.scene, MAX_UNITS + MAX_INFECTED);
     this.snowTracks = new SnowTracks(this.scene);
+    this.rainImpacts = new RainImpacts(this.scene);
     this.vfx = new VfxSystem(this.scene, undefined, this.art.spark_atlas);
     this.vfx.setMuzzleAtlas(this.art.muzzle_atlas);
     this.vfx.setMeleeAtlas(this.art.melee_atlas);
@@ -933,6 +936,7 @@ export class GameRenderer {
     this.reclamationTex = ground.reclamationTexture;
     this.reclamation = ground.reclamation;
     this.snowTracks.reset(cityBiome(city) === "snow" ? ground.reclamation : null, city.terrain);
+    this.rainImpacts.reset(cityBiome(city) === "snow" ? null : ground.reclamation, city.terrain, city.roads);
     // A CPU rasteriser (CI, a machine without a driver) pays for every alpha-tested
     // blade; it gets an eighth of the grass, a GPU the whole field.
     this.grass = new Grass(city, ground.reclamation, isSoftwareRenderer(this.gpuName) ? 0.12 : 1);
@@ -1472,6 +1476,7 @@ export class GameRenderer {
       this.skyDome.update(this.rts.camera.position, colors, this.sunDir, this.sun.color, daylight, w.cloud, this.time);
     }
     this.rain?.update(this.time, tgt, w.rain, lerp(0.35, 1, daylight), this.rts.distance);
+    this.rainImpacts.update(this.time, tgt, this.surfaceRain.value, lerp(0.35, 1, daylight), this.rts.distance);
     this.snowfall?.update(
       this.time,
       tgt,
@@ -2004,6 +2009,7 @@ export class GameRenderer {
     this.disposed = true;
     this.unitContact.dispose();
     this.snowTracks.dispose();
+    this.rainImpacts.dispose();
     this.vegetation?.dispose();
     this.grass?.dispose();
     this.reclamationTex?.dispose();

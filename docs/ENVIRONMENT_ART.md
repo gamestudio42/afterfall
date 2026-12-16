@@ -200,14 +200,23 @@ node --import tsx tools/import-vegetation.ts /path/to/vegetacao-refloreste
 pnpm exec prettier --write apps/web/public/art/manifest.json
 ```
 
-The importer copies assets without modifying the source kit. Afterfall loads only
-LOD0 into instanced Three.js batches, normalizes model height, applies its own
+The importer copies assets without modifying the source kit. Afterfall loads the
+kit into instanced Three.js batches, normalizes model height, applies its own
 materials and animates a small wind displacement in both colour and shadow
 passes. The kit's Godot shaders and their third-party shader code are not used.
 The original leaf mask provides alpha-cutout foliage. Scale, rotation and shade
 vary per instance, with occasional bare trees, low bushes and soft earth around
 the roots. Trunk placement
-excludes roads and building margins; total placement is capped at 600 plants.
+excludes roads and building margins; total placement is capped at 900 plants.
+
+Living foliage uses smooth outward/upward normals derived from the full crown's
+bounds (`canopyLighting.ts`). Both faces sample the same volume instead of
+inverting the normal behind each card. The full-detail bounds remain the reference
+for authored bush LODs and thinned tree crowns, so a change of detail does not
+re-centre the lighting. Positions, UVs, pigments, alpha cutouts and shadow geometry
+are unchanged. Snow uses these normals too, gathering on upward-facing canopy
+areas; trunks keep their original normals. Normal preparation runs once at load,
+replacing the existing attribute without another texture, draw or animated upload.
 
 Primitive trees remain visible until every requested model has loaded. An asset
 failure keeps that fallback rather than displaying a partially loaded park.

@@ -1260,3 +1260,34 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
 - Not executed: a subjective headphone listening session, live-location imports,
   a long campaign or a new performance benchmark. Keep the technical integration;
   perceived mix quality still needs listening in play.
+
+## Weather on settlement structures
+
+- Intent: pillars 1 and 2, build a community whose walls and shelters belong to
+  the surrounding city. Hypothesis: snow on construction tops and rain on their
+  exposed surfaces connect player progress to the same weather as the streets.
+- Scope: finished walls, junctions, gates, towers, gardens, wells, foundations
+  and fallback meshes. Reuse snow/rain material layers; keep selection readable
+  and leave construction ghosts unchanged. No construction, food, water or combat
+  rule changes.
+- Reject if snow takes the asset's timber/plant colour, selection disappears,
+  dry maps retain winter cover, late-loaded models miss the weather, or the
+  materials hide vertical damage marks and construction state.
+- Executed: `pnpm check` passed (559 unit tests in 70 files, types, lint and
+  formatting), and the production build passed. The three new browser cases
+  passed with the hardware launch path and under SwiftShader (1.6 minutes).
+- Browser coverage: generated and synthetic imported winter cities, missing
+  structure assets, assets arriving after the winter map starts, actual snow/rain
+  pixel changes, selection and damage attributes, transparent blueprints, and
+  returning to a temperate city with the same material objects. Simulation and
+  navigation state stayed unchanged during the visual comparisons.
+- The first full Chromium run had 62 passes, 36 opt-in skips and one timeout in
+  the existing main-loop test before the new-game form opened. Its menu remained
+  visible. Three isolated repetitions passed without changes to menu code or
+  assertions; the initial failure was not reproduced and its cause is unconfirmed.
+  The final full Chromium run passed: 63 cases, 36 opt-in skips, 4.5 minutes.
+- Reviewed the generated-city [snow](art/settlement-weather/snow.png) and
+  [rain](art/settlement-weather/rain.png) captures. These are scripted specimens
+  placed in a park with tree canopies hidden for inspection, not a played campaign.
+- Not executed: a human playtest, live-location imports, a long campaign or a new
+  FPS benchmark. Cover uses upward normals, without snow depth or shelter tests.

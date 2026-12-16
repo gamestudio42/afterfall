@@ -528,3 +528,27 @@ from the actual audio director using `OfflineAudioContext`. These contain only
 insects, frogs and wind with identical shoreline input, not a full gameplay mix.
 They are test artifacts, not runtime assets. Numerical signal and browser tests
 do not replace a headphone listening session.
+
+## Weather on settlement construction
+
+Finished walls, junctions, gates, towers, gardens and wells now use the same rain
+film and upward-facing snow cover as the surrounding city. Foundations and the
+fallback boxes receive the layers too. Construction blueprints and placement
+ghosts keep their existing transparent materials.
+
+Structure meshes live across city changes, so their snow amount is a shared
+uniform reset when a simulation is attached. Rain follows the existing eased
+front and stays disabled in winter. Late-loaded models bind to these same values;
+changing regions does not clone materials or add draw calls.
+
+Snow on the authored kit uses instance colour for selection and damage shading,
+excluding the baked vertex palette so timber and plants cannot dye the snow.
+Vertical wear and cracks remain exposed; the normal mask controls accumulation.
+This is surface colouring, not snow depth, shelter occlusion, crop freezing or a
+change to construction/combat rules. The extra shader arithmetic has not received
+a new FPS benchmark.
+
+Scripted inspection captures: [winter construction](art/settlement-weather/snow.png)
+and [rainy construction](art/settlement-weather/rain.png). The specimen park hides
+its tree canopies to expose walls, the tower, the well, the garden and a blueprint.
+Generated/imported maps and missing models are covered by the browser regression.

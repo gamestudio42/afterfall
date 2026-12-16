@@ -40,6 +40,7 @@ import { Rain, WEATHER, easeWeather, weatherFor, type WeatherKind, type WeatherS
 import { Snowfall } from "./snowfall";
 import { CharacterBatch, CharacterMotion, survivorPalette, infectedDepth } from "./characters";
 import { appearanceGeometry, appearancePartVisible, characterAppearance, characterMaterialFamily } from "./appearance";
+import { SnowTracks } from "./snowTracks";
 import { UnitContact } from "./unitContact";
 import { CombatAftermath } from "./aftermath";
 import { structureMaterial } from "./structureMaterial";
@@ -680,6 +681,7 @@ export class GameRenderer {
   private unitParts: THREE.InstancedMesh[] = [];
   private infectedParts: THREE.InstancedMesh[] = [];
   private readonly unitContact: UnitContact;
+  private readonly snowTracks: SnowTracks;
   private readonly aftermath = new CombatAftermath();
   private motions = new Map<EntityId, CharacterMotion>();
   private disposed = false;
@@ -882,6 +884,7 @@ export class GameRenderer {
     this.scene.add(this.tracers);
 
     this.unitContact = new UnitContact(this.scene, MAX_UNITS + MAX_INFECTED);
+    this.snowTracks = new SnowTracks(this.scene);
     this.vfx = new VfxSystem(this.scene, undefined, this.art.spark_atlas);
     this.vfx.setMuzzleAtlas(this.art.muzzle_atlas);
     this.vfx.setMeleeAtlas(this.art.melee_atlas);
@@ -929,6 +932,7 @@ export class GameRenderer {
     this.reclamationTex?.dispose();
     this.reclamationTex = ground.reclamationTexture;
     this.reclamation = ground.reclamation;
+    this.snowTracks.reset(cityBiome(city) === "snow" ? ground.reclamation : null, city.terrain);
     // A CPU rasteriser (CI, a machine without a driver) pays for every alpha-tested
     // blade; it gets an eighth of the grass, a GPU the whole field.
     this.grass = new Grass(city, ground.reclamation, isSoftwareRenderer(this.gpuName) ? 0.12 : 1);
@@ -1537,6 +1541,7 @@ export class GameRenderer {
     this.infectedBatch?.begin(this.rts.distance);
     const animationTime = (sim.state.tick + alpha) * TICK_SECONDS;
     this.aftermath.update(sim.state.entities, animationTime, sim.city.terrain);
+    this.snowTracks.begin(animationTime, this.rts.distance, this.rts.target.x, this.rts.target.z);
     const selected = new Set(this.selection.units);
     const barQ = cam.quaternion;
     const addBar = (x: number, y: number, z: number, frac: number, color: number) => {
@@ -1566,7 +1571,10 @@ export class GameRenderer {
       if (e.survivor) {
         const s = e.survivor;
         if (s.inside >= 0 || su >= MAX_UNITS) continue;
-        if (s.mounted < 0) this.unitContact.place(x, this.ground(x, z), z, UNIT_SCALE, sim.city.terrain);
+        if (s.mounted < 0) {
+          this.unitContact.place(x, this.ground(x, z), z, UNIT_SCALE, sim.city.terrain);
+          this.snowTracks.track(e.id, x, z, motion.heading, motion.phase, UNIT_SCALE, false);
+        }
         const y = (s.mounted >= 0 ? 3.4 : 0) + this.ground(x, z);
         tmpQ.setFromAxisAngle(UP, -motion.heading + Math.PI / 2);
         // Leaning into a turn, pivoting on the feet (the model faces +Z, so its roll is about Z).
@@ -1613,6 +1621,7 @@ export class GameRenderer {
         const width = e.infected.kind === "brute" ? 1.25 : e.infected.kind === "runner" ? 0.78 : 1;
         const scale = def.scale * build.height;
         this.unitContact.place(x, this.ground(x, z), z, scale * width, sim.city.terrain);
+        this.snowTracks.track(e.id, x, z, motion.heading, motion.phase, scale * width, true);
         tmpM.compose(tmpV.set(x, this.ground(x, z), z), tmpQ, tmpS.set(scale * width, scale, scale * infectedDepth(e.infected.kind)));
         this.aftermath.remember(e, tmpM, motion);
         if (this.infectedBatch) {
@@ -1640,6 +1649,7 @@ export class GameRenderer {
     this.unitBatch?.end();
     this.infectedBatch?.end();
     this.unitContact.end();
+    this.snowTracks.end();
     this.packs.count = sp;
     this.rings.count = sr;
     this.survivorMarkers.count = su;
@@ -1993,6 +2003,7 @@ export class GameRenderer {
   dispose(): void {
     this.disposed = true;
     this.unitContact.dispose();
+    this.snowTracks.dispose();
     this.vegetation?.dispose();
     this.grass?.dispose();
     this.reclamationTex?.dispose();

@@ -592,3 +592,25 @@ this pass does not establish a new FPS result or simulate ice and runoff.
 Reviewed captures show the [rain rings up close](art/water-weather/rain-close.png)
 and [the imported waterfront at RTS distance](art/water-weather/rain-rts.png).
 The imported scene is a synthetic OSM fixture, not a live location survey.
+
+## Temporary tracks in snow
+
+Survivors and infected leave restrained sole marks while walking on snowy ground.
+The existing distance-driven character half-step places alternating feet, with
+the terrain normal keeping the marks aligned to slopes. Bare road centres,
+water and building footprints are excluded; mounted and interior survivors do
+not emit marks. These are visual traces, not a tracking or navigation mechanic.
+
+A single instanced batch holds at most 384 marks: 256 reserved for survivors and
+128 for infected, so horde traffic cannot evict the community's entire trail.
+Marks fade over 30 simulation seconds, freeze with the simulation, fade with
+camera distance and stop drawing at 100 m zoom. Teleports do not draw connecting
+trails, and changing maps clears the history. Non-snow biomes keep the batch hidden.
+
+The footprint silhouette is procedural; no texture download or shadow pass is
+added. The batch adds one draw call while visible and uploads matrices only when
+new marks are placed. This fixed geometry budget is not a new FPS benchmark.
+
+Scripted inspection captures show the [generated winter city](art/snow-tracks/generated.png)
+and [synthetic imported city with reference characters](art/snow-tracks/imported.png).
+Tree canopies are hidden in these specimens to expose the marks on the ground.

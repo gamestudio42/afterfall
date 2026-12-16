@@ -1348,3 +1348,35 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
 - Reviewed final hardware captures: [close rain rings](art/water-weather/rain-close.png)
   and [RTS waterfront](art/water-weather/rain-rts.png). These are scripted camera
   inspections, not a human session.
+
+## Temporary snow tracks
+
+- Intent: pillars 3 and 4, read the community's movement while scavenging through
+  a winter city. Hypothesis: restrained footprints connect survivors and infected
+  to the snow and make their recent passage visible at inspection distance.
+- Scope: one bounded batch, 256 survivor and 128 infected marks, fading over 30
+  simulation seconds. Step phase drives marks; clear roads, water, buildings and
+  mounted/interior survivors do not receive them. No navigation or tracking rules.
+- Reject if paused/stationary actors generate marks, teleports draw trails,
+  terrain floats beneath soles, hordes erase the survivor allocation, or marks
+  survive a map change. Inspect close and RTS zoom and exercise the capacity.
+- Executed: `pnpm check` passed (567 tests in 72 files, types, lint and
+  formatting), and the production build passed. Generated/imported movement
+  cases passed with the hardware launch path (17 seconds) and under SwiftShader
+  (2 cases, 2.3 minutes). The latter also verifies one additional draw call.
+- Final full Chromium suite passed: 69 cases, 36 opt-in skips, 4.7 minutes.
+  It used the hardware launch flags with `use.headless: true` through a temporary
+  config override. An earlier headed run was interrupted after unexpected Escape
+  input closed the welcome modal before assertions; instrumenting the UI confirmed
+  the key handler. The unchanged character cases and full suite passed headless.
+- Pixel comparisons isolate the marks; actual survivor and infected movement
+  produces both allocations. Pause preserves the matrices and birth times
+  without uploads; distant zoom, expiry and a new temperate map hide the batch.
+  Unit checks exercise pool saturation, surface exclusions, rewind, terrain
+  alignment and resource disposal.
+- Reviewed [generated](art/snow-tracks/generated.png) and
+  [imported/reference](art/snow-tracks/imported.png) captures. Keep the restrained
+  sole contrast and the reserved survivor pool. These are scripted inspections
+  with tree canopies hidden, not a human play session.
+- Not executed: live-location imports, a long campaign or a new FPS benchmark.
+  The fixed batch limits geometry, but does not establish dense-horde frame time.

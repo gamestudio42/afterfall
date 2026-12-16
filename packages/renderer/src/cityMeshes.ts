@@ -164,27 +164,26 @@ function flatPolygon(poly: { x: number; y: number }[], y: number): THREE.BufferG
  * colour by the map, so keeping the flat colour darkened everything twice: the
  * asphalt landed at sRGB 10 instead of 52 and the roads read as black holes.
  * Each tint is the flat colour divided by the map's mean (in linear light), so
- * a textured surface averages out to the colour it had before. A tint can only
- * darken, so the ground's blue stays at the grass map's own (45 against 64) and
- * the bare ground reads a little more yellow; the parks keep white because the
- * grass map is already the park's green.
+ * a textured surface stays close to its fallback. The grass source retains blue
+ * rather than baking yellow into the city; the regional palette supplies dry
+ * soil and straw. Paving stays mineral grey under the existing warm daylight.
  */
 /**
  * The base of an imported map: worn ground, clearly darker than the sidewalk that runs
  * along each street. It started at the sidewalk's own lightness, which made every open
  * lot read as pavement — buildings looked like they had been built on the road.
  */
-export const URBAN_GROUND_TINT = 0x77736b;
+export const URBAN_GROUND_TINT = 0x777977;
 /** A desert's base: the concrete map tinted to sandstone and dust (Petra, Giza). */
 export const ARID_GROUND_TINT = 0xa47e60;
 
 export const TEXTURED_TINT: Record<keyof GroundMaterials, number> = {
   roads: 0xa2a5aa,
-  ground: 0xd8c3ff,
+  ground: 0xcfc9ef,
   // Blocks wear the sidewalk slabs (mean sRGB 170, 169, 165).
-  blocks: 0xd5d0c4,
+  blocks: 0xd0d3d3,
   // Curbs wear the concrete map and stay a step lighter than the sidewalk.
-  curbs: 0xf8f9f8,
+  curbs: 0xf4feff,
   parks: 0xffffff,
 };
 
@@ -293,7 +292,7 @@ export function buildCityGround(
   const imported = city.blocksX === 0 || city.blockSize <= 0;
   const margin = 400;
   const groundMat = new THREE.MeshStandardMaterial({
-    color: arid ? profile.ground : imported ? 0x6f6d66 : new THREE.Color(0x4a4d40).multiply(new THREE.Color(profile.park)),
+    color: arid ? profile.ground : imported ? 0x6f706d : new THREE.Color(0x404e40).multiply(new THREE.Color(profile.park)),
     roughness: 1,
   });
   layeredSurface(groundMat);
@@ -329,7 +328,7 @@ export function buildCityGround(
   if (blocks.length) {
     const blockGeo = mergeGeometries(blocks.map((g) => (g.index ? g.toNonIndexed() : g)));
     worldUv(blockGeo, SIDEWALK_TILE);
-    materials.blocks = new THREE.MeshStandardMaterial({ color: 0x8d897e, roughness: 0.95 });
+    materials.blocks = new THREE.MeshStandardMaterial({ color: 0x8a8b88, roughness: 0.95 });
     reclaimSurface(materials.blocks, "sidewalk", reclaim);
     if (cityBiome(city) === "snow") snowSurface(materials.blocks, "sidewalk");
     const blockMesh = new THREE.Mesh(blockGeo, materials.blocks);
@@ -345,7 +344,7 @@ export function buildCityGround(
   if (curbs.length) {
     const curbGeo = mergeGeometries(curbs);
     worldUv(curbGeo, 3);
-    materials.curbs = new THREE.MeshStandardMaterial({ color: 0xb3afa5, roughness: 0.9 });
+    materials.curbs = new THREE.MeshStandardMaterial({ color: 0xb0b2aa, roughness: 0.9 });
     reclaimSurface(materials.curbs, "curb", reclaim);
     if (cityBiome(city) === "snow") snowSurface(materials.curbs, "sidewalk");
     const curbMesh = new THREE.Mesh(curbGeo, materials.curbs);

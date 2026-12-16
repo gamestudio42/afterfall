@@ -9,13 +9,13 @@ import { TEXTURED_TINT } from "../src/cityMeshes";
  */
 const MAP_MEAN = {
   asphalt: [87, 88, 91],
-  grass: [89, 103, 45],
+  grass: [81, 101, 69],
   concrete: [184, 179, 170],
   sidewalk: [170, 169, 165],
 } as const;
 
-/** The colour each material had before it wore a map. */
-const FLAT = { roads: 0x34363a, ground: 0x4a4d40, blocks: 0x8d897e, curbs: 0xb3afa5 };
+/** The fallback colour before the material's map loads. */
+const FLAT = { roads: 0x34363a, ground: 0x404e40, blocks: 0x8a8b88, curbs: 0xb0b2aa };
 const MAP_OF = { roads: "asphalt", ground: "grass", blocks: "sidewalk", curbs: "concrete" } as const;
 
 function textured(tint: number, mean: readonly number[]): number[] {
@@ -35,7 +35,7 @@ describe("ground tint under a map", () => {
     it(`${key} averages out to its flat colour once textured`, () => {
       const flat = new THREE.Color(FLAT[key]).getHex(THREE.SRGBColorSpace);
       // A tint multiplies, so it can only darken the map: where the flat colour
-      // is brighter than the map's mean (the ground's blue, over green grass),
+      // is brighter than the map's mean,
       // the best it can reach is the mean itself, with a white channel.
       const mean = MAP_MEAN[MAP_OF[key]];
       const want = [(flat >> 16) & 255, (flat >> 8) & 255, flat & 255].map((c, i) => Math.min(c, mean[i]));

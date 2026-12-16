@@ -49,8 +49,8 @@ describe("ground for imported maps", () => {
     } as RoadDef;
     const imported = buildCityGround(map({ blocksX: 0, blocksY: 0, blockSize: 0, roads: [road] }));
     expect(imported.imported).toBe(true);
-    // Grey pavement, not the olive of the generated city's grass.
-    expect(imported.materials.ground.color.getHex()).toBe(0x6f6d66);
+    // Grey pavement, distinct from the generated city's grass.
+    expect(imported.materials.ground.color.getHex()).toBe(0x6f706d);
     imported.group.traverse((o) => {
       const m = o as { geometry?: { dispose(): void }; material?: { dispose(): void } };
       m.geometry?.dispose();
@@ -61,7 +61,7 @@ describe("ground for imported maps", () => {
   it("keeps the grass base of a generated city", () => {
     const generated = buildCityGround(map({}));
     expect(generated.imported).toBe(false);
-    expect(generated.materials.ground.color.getHex()).toBe(0x4a4d40);
+    expect(generated.materials.ground.color.getHex()).toBe(0x404e40);
   });
 
   it("keeps the base neutral, never green or blue", () => {
@@ -76,8 +76,8 @@ describe("ground for imported maps", () => {
     // The base started at the sidewalk's own lightness, and every open lot read as
     // pavement: a screenshot of a building beside a street looked like a building on it.
     const lum = (hex: number) => 0.2126 * ((hex >> 16) & 255) + 0.7152 * ((hex >> 8) & 255) + 0.0722 * (hex & 255);
-    const base = lum(0x6f6d66) * lum(URBAN_GROUND_TINT);
-    const walk = lum(0x8d897e) * lum(TEXTURED_TINT.blocks);
+    const base = lum(0x6f706d) * lum(URBAN_GROUND_TINT);
+    const walk = lum(0x8a8b88) * lum(TEXTURED_TINT.blocks);
     expect(base).toBeLessThan(walk * 0.75);
   });
 });

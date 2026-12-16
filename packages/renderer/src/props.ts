@@ -339,6 +339,77 @@ export interface PropScene {
   drawCalls: number;
 }
 
+/** Local sky occlusion under substantial street objects, independent of sun shadows. */
+export function buildPropContacts(placements: ReadonlyMap<string, PropPlacement[]>): THREE.InstancedMesh | null {
+  const kinds = ["car", "ambulance", "container", "dumpster", "barrier", "crates"] as const;
+  const count = kinds.reduce((sum, kind) => sum + (placements.get(kind)?.length ?? 0), 0);
+  if (!count) return null;
+  const geometry = new THREE.PlaneGeometry(1, 1);
+  geometry.rotateX(-Math.PI / 2);
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+    vertexShader: `varying vec2 vUv; void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+    }`,
+    fragmentShader: `varying vec2 vUv; void main() {
+      vec2 p = abs(vUv * 2.0 - 1.0);
+      // A rounded footprint, with a soft edge rather than an outlined rectangle.
+      float r = pow(dot(p * p, p * p), 0.25);
+      float shade = 1.0 - smoothstep(0.55, 1.0, r);
+      gl_FragColor = vec4(0.0, 0.0, 0.0, shade * 0.32);
+    }`,
+  });
+  const mesh = new THREE.InstancedMesh(geometry, material, count);
+  mesh.name = "street-contact-shadows";
+  mesh.renderOrder = 1;
+  const matrix = new THREE.Matrix4();
+  const rotation = new THREE.Quaternion();
+  const position = new THREE.Vector3();
+  const scale = new THREE.Vector3();
+  let i = 0;
+  for (const kind of kinds) {
+    const [x, z] = FOOTPRINT[kind];
+    for (const p of placements.get(kind) ?? []) {
+      // Above paving, using the same support plane as the prop. The narrow
+      // fade extends beyond the authored footprint, not beyond its open doors.
+      matrix.compose(
+        position.set(p.x, (p.y ?? 0) + 0.085, p.z),
+        orient(p, rotation),
+        scale.set((x * 2 + 0.4) * p.scale, 1, (z * 2 + 0.4) * p.scale),
+      );
+      mesh.setMatrixAt(i++, matrix);
+    }
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.computeBoundingSphere();
+  return mesh;
+}
+
+/** Release the complete kit, including its static contact batch, on replacement. */
+export function disposePropScene(kit: PropScene | null): void {
+  const textures = new Set<THREE.Texture>();
+  for (const object of kit?.meshes ?? []) {
+    object.removeFromParent();
+    object.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      child.geometry.dispose();
+      const materials = Array.isArray(child.material) ? child.material : [child.material];
+      for (const material of materials) {
+        const map = (material as THREE.MeshBasicMaterial).map;
+        if (map) textures.add(map);
+        material.dispose();
+      }
+      if (child instanceof THREE.InstancedMesh) child.dispose();
+    });
+  }
+  for (const texture of textures) texture.dispose();
+}
+
 /**
  * Loads the kit and instances it. Every child mesh of a GLB becomes its own
  * InstancedMesh, which keeps the multi-material props (a car has body, glass
@@ -351,6 +422,7 @@ export async function loadProps(
 ): Promise<void> {
   const loader = new GLTFLoader();
   const meshes: THREE.Object3D[] = [];
+  const loaded = new Map<string, PropPlacement[]>();
   let instances = 0;
   let drawCalls = 0;
   let halo: THREE.InstancedMesh | null = null;
@@ -373,6 +445,7 @@ export async function loadProps(
       gltf.scene.updateMatrixWorld(true);
       gltf.scene.traverse((child) => {
         if (!(child instanceof THREE.Mesh)) return;
+        loaded.set(kind, list);
         const geo = child.geometry.clone();
         geo.applyMatrix4(child.matrixWorld);
         const src = child.material as THREE.MeshStandardMaterial;
@@ -437,7 +510,13 @@ export async function loadProps(
     }),
   );
 
-  const openCars = (placements.get("car") ?? []).filter((p) => p.doorOpen);
+  // Missing models must not leave disembodied shadows or door panels.
+  const contact = buildPropContacts(loaded);
+  if (contact) {
+    meshes.push(contact);
+    drawCalls++;
+  }
+  const openCars = (loaded.get("car") ?? []).filter((p) => p.doorOpen);
   if (openCars.length) {
     // A dark opening covers the closed side panel; the detached leaf swings
     // around the front hinge. The world footprint includes the open leaf.

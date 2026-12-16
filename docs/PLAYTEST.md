@@ -1414,3 +1414,38 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
 - Not executed: human playtesting, live-location imports, a long campaign or a
   new FPS benchmark. This is surface feedback, without drop-to-impact matching,
   roof/shelter occlusion or physical runoff.
+
+## Street object contact
+
+- Intent: keep a community alive while reclaiming streets (pillars 1 and 3,
+  choose a headquarters and traverse/scavenge). Hypothesis: restrained contact
+  shading makes vehicles and substantial street furniture read as grounded
+  obstacles even under diffuse light or with directional shadows disabled.
+- Scope: one static batch under loaded cars, ambulances, containers, dumpsters,
+  barriers and crates; match their scale, yaw and supporting slope. Preserve
+  the approved character direction, lighting, placement and navigation.
+- Reject if the effect looks like an outline or stain, floats above slopes,
+  appears beneath missing models, or obscures routes in rain or snow. Compare
+  identical frames with/without contact and measure the additional draw call.
+- Executed: `pnpm check` passed (578 tests in 74 files, types, lint and
+  formatting), and the production build passed. Both generated/imported cases
+  passed under SwiftShader (1.4 minutes), including clear/rain/night frames,
+  a snowy imported fixture, map replacement and actual pixel comparisons.
+- The full Chromium suite passed: 73 cases, 36 opt-in skips, 4.0 minutes,
+  using hardware launch flags with a temporary headless override.
+- The first software comparison exposed an almost invisible contact on dark
+  asphalt at night. Kept opacity at 0.32 and moved the fade's inner boundary
+  from 0.35 to 0.55 in `buildPropContacts`; the unchanged pixel thresholds now
+  pass. Shadow sampling is explicitly recompiled off in the inspection fixture.
+- The batch adds exactly one draw call and two triangles per object (40 contacts,
+  80 triangles in each fixture), with no matrix uploads while rendering. Hiding
+  it restores the exact baseline; layout and navigation remain unchanged.
+  Unit checks cover supporting slopes, yaw/scale, excluded kinds, missing assets,
+  multiple model materials and geometry/material/instance disposal.
+- Reviewed [generated](art/prop-contact/generated.png) and
+  [imported/snow](art/prop-contact/imported.png) captures with sun shadows off.
+  Keep the restrained footprint fade. These are scripted inspections, not a
+  human play session.
+- Not executed: live-location imports, a long campaign or a new FPS benchmark.
+  The contact follows each model's supporting plane; abrupt terrain changes
+  are not draped, and the technique is not general scene occlusion.

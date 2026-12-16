@@ -20,6 +20,7 @@ import { decalGeometry, placeDecals } from "./decals";
 import { loadArtTextures, type ArtTextures } from "./textures";
 import {
   LIES_ON_GROUND,
+  disposePropScene,
   loadProps,
   placeProps,
   placeRoofProps,
@@ -574,7 +575,7 @@ export class GameRenderer {
   }
 
   private dressStreets(sim: Simulation): void {
-    for (const m of this.propScene?.meshes ?? []) this.scene.remove(m);
+    disposePropScene(this.propScene);
     this.propScene = null;
     const token = ++this.propToken;
     const street = placeProps(sim.city, this.sim!.grid, sim.city.seed ?? 1);
@@ -603,8 +604,8 @@ export class GameRenderer {
       ...onGround(litter),
     ]);
     void loadProps(this.artBase, placements, (kit) => {
-      if (token !== this.propToken) {
-        for (const m of kit.meshes) m.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+      if (this.disposed || token !== this.propToken) {
+        disposePropScene(kit);
         return;
       }
       for (const m of kit.meshes) {
@@ -2007,6 +2008,8 @@ export class GameRenderer {
 
   dispose(): void {
     this.disposed = true;
+    disposePropScene(this.propScene);
+    this.propScene = null;
     this.unitContact.dispose();
     this.snowTracks.dispose();
     this.rainImpacts.dispose();

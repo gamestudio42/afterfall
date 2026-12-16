@@ -150,6 +150,16 @@ vertex colours. Each of the 21 GLBs uses one to three material batches, at most
 retain small details without a draw call for every paint colour. Large street
 silhouettes, roof tanks and stair bulkheads cast shadows; small roof clutter does not.
 
+Cars, ambulances, containers, dumpsters, barriers and crates also receive soft
+local contact shading (`buildPropContacts` in `props.ts`). A single static
+instanced batch uses two triangles per object and the model's supporting plane,
+yaw and scale. It remains visible under diffuse light and without sun shadows;
+it does not add a screen-space pass or change placement, navigation or lighting.
+The fade is confined to the footprint and a narrow margin, excluding open doors,
+thin poles, fences, rooftop pieces and loose litter. Contacts are created only
+for models that loaded successfully and released with the kit on map changes.
+This approximates local occlusion; it does not drape across terrain discontinuities.
+
 ```sh
 blender --background --factory-startup --python tools/blender/props.py
 blender --background --factory-startup --python tools/blender/roof_props.py

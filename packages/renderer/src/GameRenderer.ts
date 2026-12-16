@@ -1,6 +1,6 @@
 import { foliageWindStrength } from "./foliageWind";
 import { snowObject, snowSurface } from "./snow";
-import { wetSurface } from "./wetSurfaces";
+import { wetObject, wetSurface } from "./wetSurfaces";
 import { biomeVisuals, BIOME_VISUALS } from "./biomes";
 import { cityBiome } from "@afterfall/world";
 import * as THREE from "three";
@@ -606,6 +606,7 @@ export class GameRenderer {
         return;
       }
       for (const m of kit.meshes) {
+        wetObject(m, this.surfaceRain);
         if (cityBiome(sim.city) === "snow") snowObject(m);
         this.scene.add(m);
       }

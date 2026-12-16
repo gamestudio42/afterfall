@@ -552,3 +552,21 @@ Scripted inspection captures: [winter construction](art/settlement-weather/snow.
 and [rainy construction](art/settlement-weather/rain.png). The specimen park hides
 its tree canopies to expose walls, the tower, the well, the garden and a blueprint.
 Generated/imported maps and missing models are covered by the browser regression.
+
+## Rain on street and rooftop props
+
+Solid parts of abandoned vehicles, open car doors, street furniture, litter and
+rooftop equipment now share the city's eased rain film. `wetObject` visits standard
+materials only, retaining the additive lamp halos and the original asset colours.
+The upward-normal mask wets exposed tops; this is not a shelter or runoff model.
+
+The film attaches when each prop kit becomes ready, using the current front even
+when models finish loading during rain. The existing map token still rejects
+obsolete kits. Snow retains its matte cover in winter, where the shared rain amount
+is zero. A new map rebuilds its prop kit and a clear sky removes the film.
+
+No positions, collisions, meshes, draw calls or runtime assets are added. Extra
+fragment arithmetic has not received a new FPS benchmark. Scripted checks cover
+generated and synthetic imported cities; reviewed captures show a
+[street vehicle](art/prop-weather/street-rain.png) and
+[rooftop equipment](art/prop-weather/roof-rain.png) in rain.

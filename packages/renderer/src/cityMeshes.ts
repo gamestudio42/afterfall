@@ -9,7 +9,7 @@ import { drape, groundGrid, tileMesh } from "./terrainMesh";
 import { OUTSKIRTS_FAR, outskirtStreets, type OutskirtStreet } from "./sky";
 import { buildMonuments } from "./monuments";
 import { buildReclamation, reclaimSurface, reclaimUniforms, reclamationTexture, type ReclamationField } from "./reclamation";
-import { bridgeGeometry, quayGeometry, shoreTexture, waterLevel, waterMaterial, WATER_DEPTH } from "./water";
+import { bridgeGeometry, quayGeometry, shoreTexture, waterLevel, waterMaterial, WATER_DEPTH, type WaterWeather } from "./water";
 
 /** Side of the square tiles a city's ground is cut into for culling, in metres. */
 const GROUND_TILE = 160;
@@ -267,7 +267,10 @@ function worldUv(geo: THREE.BufferGeometry, tile: number): void {
  * one has streets and buildings and nothing else, so its base has to be paved — painting
  * it grass turned a dense neighbourhood into a lawn with buildings standing on it.
  */
-export function buildCityGround(map: CityMap): {
+export function buildCityGround(
+  map: CityMap,
+  waterWeather?: WaterWeather,
+): {
   group: THREE.Group;
   materials: GroundMaterials;
   /** True for an imported map: streets and footprints, no blocks. */
@@ -488,7 +491,7 @@ export function buildCityGround(map: CityMap): {
   if (waters.length) {
     const mesh = new THREE.Mesh(
       mergeGeometries(waters.map((g) => (g.index ? g.toNonIndexed() : g))),
-      waterMaterial(field, shoreTexture(field, city), profile.water),
+      waterMaterial(field, shoreTexture(field, city), profile.water, waterWeather),
     );
     mesh.receiveShadow = true;
     mesh.name = "water";

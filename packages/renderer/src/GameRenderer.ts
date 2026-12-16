@@ -15,7 +15,7 @@ import { selectionGeometry } from "./outline";
 import { heightAt } from "@afterfall/world";
 import { drape, groundNormal, rayGround, terrainTop } from "./terrainMesh";
 import { buildCityGround, TEXTURED_TINT, withDecor, type GroundMaterials } from "./cityMeshes";
-import { WATER_TIME } from "./water";
+import { WATER_TIME, waterWindStrength } from "./water";
 import { decalGeometry, placeDecals } from "./decals";
 import { loadArtTextures, type ArtTextures } from "./textures";
 import {
@@ -666,6 +666,7 @@ export class GameRenderer {
   private groundArid = false;
   private readonly snowOverlayTint = { value: 0 };
   private readonly surfaceRain = { value: 0 };
+  private readonly waterWind = { value: 1 };
   private readonly structureSnow = { value: 0 };
   private biomeProfile = BIOME_VISUALS.temperate;
   private vegetation: Vegetation | null = null;
@@ -906,6 +907,7 @@ export class GameRenderer {
     this.weatherOverride = null;
     this.weatherNow = { ...WEATHER[this.weather] };
     this.surfaceRain.value = cityBiome(sim.city) === "snow" ? 0 : this.weatherNow.rain;
+    this.waterWind.value = waterWindStrength(this.weatherNow);
     this.structureSnow.value = cityBiome(sim.city) === "snow" ? 1 : 0;
     this.motions.clear();
     this.aftermath.clear();
@@ -921,7 +923,7 @@ export class GameRenderer {
     this.shadowCadence.invalidate();
     this.selectionOutlineOf = -1;
     this.structureState = NaN;
-    const ground = buildCityGround(city);
+    const ground = buildCityGround(city, { wind: this.waterWind, rain: this.surfaceRain });
     this.vegetation?.dispose();
     this.grass?.dispose();
     this.reclamationTex?.dispose();
@@ -1438,6 +1440,7 @@ export class GameRenderer {
     // Weather arrives as a front: the state eases toward the day's kind.
     const w = (this.weatherNow = easeWeather(this.weatherNow, WEATHER[this.weather], this.frameDt));
     this.surfaceRain.value = cityBiome(sim.city) === "snow" ? 0 : w.rain;
+    this.waterWind.value = waterWindStrength(w);
     this.sun.intensity = lerp(2.3, 3.6, daylight) * (1 - w.dim * 0.6);
     // Fill comes from two places: the hemisphere (cheap, flat) and the sky
     // environment (follows the surface normal and gives metal something to

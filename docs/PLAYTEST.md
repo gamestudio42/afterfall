@@ -1317,3 +1317,34 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   now respond to their surroundings without changing their palette or placement.
 - Not executed: human playtesting, live-location imports, a long campaign or a new
   FPS benchmark. Rain remains a surface response, without shelter occlusion.
+
+## Weather on open water
+
+- Intent: pillars 1 and 3, reclaim and cross a city whose waterfront shares the
+  weather visible in its streets. Hypothesis: stronger surface chop and small
+  rain rings make a front readable on rivers without obscuring crossings.
+- Scope: the existing water material follows the eased weather front. Clear
+  weather preserves its current waves; winter has wind without liquid rain.
+  No water level, geometry, bridge, navigation or balance changes.
+- Reject if fronts jump wave phase, rings become a repeating grid or shimmer
+  at RTS distance, banks lose their calmer edge, or winter retains rain rings.
+- Executed: final `pnpm check` passed (562 tests in 71 files, types, lint and
+  formatting), and the production build passed. Generated/imported water checks
+  passed under SwiftShader (2 cases, 1.4 minutes). The final full Chromium suite
+  with the hardware launch path passed: 67 cases, 36 opt-in skips, 5.1 minutes.
+- Initial image checks found weak rain contrast under diffuse lighting and a
+  fixture camera aimed between disconnected water bodies. Added restrained crest
+  highlights and framed an interior water triangle. Reviewed and reduced the
+  regularity of the first rain pattern by varying impact location and intensity
+  between cycles. The assertions were retained.
+- Browser comparisons isolate water from the rest of the city. Wind and rain
+  change actual pixels, animation advances, distant rings fade, and clear weather
+  restores the baseline within a two-value channel tolerance. Geometry, navigation
+  and simulation tick stay unchanged; winter has wind without rain and a new
+  temperate map starts clear.
+- Not executed: human playtesting, live-location imports, a long campaign or a new
+  FPS benchmark. Keep this as surface presentation, without ice, runoff or water
+  level changes.
+- Reviewed final hardware captures: [close rain rings](art/water-weather/rain-close.png)
+  and [RTS waterfront](art/water-weather/rain-rts.png). These are scripted camera
+  inspections, not a human session.

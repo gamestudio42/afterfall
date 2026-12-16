@@ -343,6 +343,8 @@ export class GameRenderer {
           const src = child.material as THREE.MeshStandardMaterial;
           geo.setAttribute("structureDamage", new THREE.InstancedBufferAttribute(new Float32Array(MAX_STRUCTURES), 1));
           const mat = structureMaterial(src, !!geo.getAttribute("color"));
+          wetSurface(mat, this.surfaceRain);
+          snowSurface(mat, "roof", { value: 1 }, { amount: this.structureSnow, instanceTint: true });
           const inst = new THREE.InstancedMesh(geo, mat, MAX_STRUCTURES);
           inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
           // White keeps the material's own colour; damage and selection lerp from here.
@@ -663,6 +665,7 @@ export class GameRenderer {
   private groundArid = false;
   private readonly snowOverlayTint = { value: 0 };
   private readonly surfaceRain = { value: 0 };
+  private readonly structureSnow = { value: 0 };
   private biomeProfile = BIOME_VISUALS.temperate;
   private vegetation: Vegetation | null = null;
   private reclamationTex: THREE.DataTexture | null = null;
@@ -826,6 +829,11 @@ export class GameRenderer {
       true,
     );
     this.plinths = this.instanced(box, new THREE.MeshStandardMaterial({ color: 0x8a8478, roughness: 0.95 }), MAX_STRUCTURES, true);
+    for (const mesh of [this.structures, this.plinths]) {
+      const material = mesh.material as THREE.MeshStandardMaterial;
+      wetSurface(material, this.surfaceRain);
+      snowSurface(material, "roof", { value: 0 }, { amount: this.structureSnow });
+    }
     this.blueprints = this.instanced(
       box,
       new THREE.MeshBasicMaterial({ color: 0x6fd0ff, transparent: true, opacity: 0.45, depthWrite: false }),
@@ -897,6 +905,7 @@ export class GameRenderer {
     this.weatherOverride = null;
     this.weatherNow = { ...WEATHER[this.weather] };
     this.surfaceRain.value = cityBiome(sim.city) === "snow" ? 0 : this.weatherNow.rain;
+    this.structureSnow.value = cityBiome(sim.city) === "snow" ? 1 : 0;
     this.motions.clear();
     this.aftermath.clear();
     this.portraits.clear();

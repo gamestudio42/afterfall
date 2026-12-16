@@ -1,4 +1,4 @@
-import type * as THREE from "three";
+import * as THREE from "three";
 
 /** Rain film in the existing surface draw; one shared value follows the weather front. */
 export function wetSurface(material: THREE.MeshStandardMaterial, rain: { value: number }): void {
@@ -56,4 +56,14 @@ export function wetSurface(material: THREE.MeshStandardMaterial, rain: { value: 
   };
   material.customProgramCacheKey = () => `${key}|rain-film-v1`;
   material.needsUpdate = true;
+}
+
+/** Apply the shared front to solid prop parts, leaving additive lamp halos alone. */
+export function wetObject(object: THREE.Object3D, rain: { value: number }): void {
+  object.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) return;
+    for (const material of Array.isArray(child.material) ? child.material : [child.material]) {
+      if (material instanceof THREE.MeshStandardMaterial) wetSurface(material, rain);
+    }
+  });
 }

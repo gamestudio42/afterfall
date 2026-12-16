@@ -1291,3 +1291,29 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   placed in a park with tree canopies hidden for inspection, not a played campaign.
 - Not executed: a human playtest, live-location imports, a long campaign or a new
   FPS benchmark. Cover uses upward normals, without snow depth or shelter tests.
+
+## Rain on urban props
+
+- Intent: pillars 1 and 3, reclaim and traverse a city whose abandoned street
+  objects belong to the weather around them. Hypothesis: wet car roofs, skips
+  and rooftop equipment stop reading as dry inserts during a rain front.
+- Scope: share the existing eased rain film with solid street, rooftop, litter
+  and open-door materials. Retain existing winter snow and lamp halos. No
+  placement, collision, navigation, asset or balance changes.
+- Reject if clear skies retain the film, late-loaded props miss active rain,
+  a previous city's kit appears after changing map, or winter snow and lamp
+  visibility regress. Compare identical frames with only the prop film toggled.
+- Executed: `pnpm check` passed (560 tests in 70 files, types, lint and formatting)
+  and the production build passed. Both new Chromium cases passed with the
+  hardware launch path (27.2 seconds) and under SwiftShader (53.1 seconds).
+  The full Chromium suite passed: 65 cases, 36 opt-in skips, 4.5 minutes.
+- Browser comparisons isolate street and rooftop props at fixed frames. The film
+  changes actual pixels and returns exactly to the dry baseline within a two-value
+  channel tolerance; instance transforms and navigation stay unchanged. The cases
+  also cover delayed asset arrival during rain, clear-front easing, winter cover
+  and a fresh temperate map. Unit checks cover nested/multiple materials and halos.
+- Reviewed [street](art/prop-weather/street-rain.png) and
+  [roof](art/prop-weather/roof-rain.png) captures. Keep the shared film: the props
+  now respond to their surroundings without changing their palette or placement.
+- Not executed: human playtesting, live-location imports, a long campaign or a new
+  FPS benchmark. Rain remains a surface response, without shelter occlusion.

@@ -1527,3 +1527,43 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   play session or live-location import. No new FPS benchmark or long campaign
   was run. Atlas storage increases from 16 to 64 KiB before mipmaps; unchanged
   draw/triangle counts do not establish unchanged frame time on every device.
+
+## Canopy lighting
+
+- Intent: make the reclaimed city's parks and street vegetation read as volumes
+  while choosing headquarters and scavenging routes (pillars 1 and 3).
+  Hypothesis: lighting leaf cards from the crown's volume, rather than each
+  flat card's orientation, reduces black patches and the cut-paper appearance.
+- Scope: normals and two-sided lighting on living foliage only, with one shared
+  crown reference across LODs. Preserve source assets, silhouettes, palettes,
+  placement, trunks, wind/shadows, snow and existing draw/triangle budgets.
+- Reject if crowns look flat or glow at night, snow loses its top-facing cover,
+  LOD changes cause lighting jumps, or extra draws/per-frame uploads appear.
+  Compare the same generated/imported trees at close, play and distant zooms,
+  including weather, winter and software rendering.
+- Kept after comparing the same trees: lighting is more continuous across cards,
+  while the source cutout silhouette and bark remain intact. This does not remove
+  the kit's low-poly geometry or all dark areas: self-shadow and building shade
+  remain. Winter follows the new canopy normals, rather than individual flat
+  cards, for top-facing accumulation.
+- Comparisons: [generated before](art/canopy-lighting/generated-before.png) /
+  [after](art/canopy-lighting/generated-after.png) at distance 110;
+  [imported before](art/canopy-lighting/real-before.png) /
+  [after](art/canopy-lighting/real-after.png) at distance 32.
+- `pnpm check`: 586 tests / 76 files passed. Four new unit checks cover finite
+  outward normals, unchanged positions/UVs/pigments, shared LOD reference,
+  degenerate bounds, and composition with wind, snow and the depth pass.
+  `pnpm build` passed.
+- Hardware headless Chromium: seven canopy/biome/wind cases passed. The six
+  generated/imported measurements at distances 32, 110 and 210 retained identical
+  draw/triangle counts before and after. Animation remains visible, hiding the
+  leaves restores the baseline exactly, and instance matrices and simulation
+  stay unchanged. Reverse views and nighttime renders passed; the same scene is
+  darker at night without an emissive foliage term.
+- SwiftShader: both canopy cases passed, including the three distances and
+  reverse/night views. Inspected the software close view, hardware comparisons,
+  nighttime, reverse view and snowy city captures. Full headless hardware Chromium
+  suite: 77 passed, 36 optional scenarios skipped (3.6 minutes).
+- These are scripted inspections, not human playtests. No live-location import,
+  long campaign or new FPS benchmark was performed. The render budget is retained;
+  unchanged geometry and draw counts do not prove equal GPU time on every device.

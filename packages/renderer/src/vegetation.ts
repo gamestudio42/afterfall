@@ -1,4 +1,5 @@
 import { foliageWind } from "./foliageWind";
+import { canopyLighting, canopyNormals } from "./canopyLighting";
 import { snowSurface } from "./snow";
 import { biomeVisuals } from "./biomes";
 import * as THREE from "three";
@@ -285,6 +286,7 @@ export class Vegetation {
             this.resources.push(mat);
             let depth: THREE.MeshDepthMaterial | null = null;
             if (leaves) {
+              canopyLighting(mat);
               depth = new THREE.MeshDepthMaterial({
                 depthPacking: THREE.RGBADepthPacking,
                 alphaMap: alpha,
@@ -299,10 +301,15 @@ export class Vegetation {
             // Level 0 as authored; each further level from the kit when it has one, else
             // (the crowns of the manacá and the pequi) a thinned copy of level 0.
             const geos: THREE.BufferGeometry[] = [prepare(child)];
+            // Keep the authored silhouette; only the lighting normals describe
+            // a continuous crown. Every detail level shares the same reference.
+            if (leaves) geos[0].computeBoundingBox();
+            const crownBounds = leaves ? geos[0].boundingBox! : null;
             for (let level = 1; level < LEAF_KEEP.length; level++) {
               const other = kit.get(`${key}#${level}`);
               geos.push(other ? prepare(other) : leaves ? decimateQuads(geos[0], LEAF_KEEP[level]) : geos[level - 1]);
             }
+            if (crownBounds) for (const geo of geos) canopyNormals(geo, crownBounds);
             const meshes = geos.map((geo, level) => {
               if (!this.resources.includes(geo)) this.resources.push(geo);
               const mesh = new THREE.InstancedMesh(geo, mat, list.length);

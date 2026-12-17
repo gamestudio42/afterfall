@@ -317,11 +317,14 @@ export interface ReclaimUniforms {
   uStraw: { value: THREE.Color };
   /** Growth normalization, dry sediment, dampness. */
   uRegion: { value: THREE.Vector3 };
+  /** Colour detail only; zero restores the original pigment without changing coverage. */
+  uReclaimDetail: { value: number };
 }
 
 export function reclaimUniforms(f: ReclamationField, tex: THREE.Texture, profile: BiomeVisuals = BIOME_VISUALS.temperate): ReclaimUniforms {
   return {
     uRegion: { value: new THREE.Vector3(profile.growth, profile.sediment, profile.dampness) },
+    uReclaimDetail: { value: 1 },
     uSoil: { value: new THREE.Color(profile.soil) },
     uMoss: { value: new THREE.Color(profile.moss) },
     uStraw: { value: new THREE.Color(profile.straw) },
@@ -337,6 +340,7 @@ uniform vec3 uSoil;
 uniform vec3 uMoss;
 uniform vec3 uStraw;
 uniform vec3 uRegion;
+uniform float uReclaimDetail;
 varying vec3 vReclaimPos;
 float rcHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float rcNoise(vec2 p) {
@@ -389,6 +393,14 @@ const FRAGMENT = (kind: ReclaimKind) => /* glsl */ `
   vec3 rcMoss = uMoss;
   vec3 rcStraw = uStraw;
   vec3 rcGreen = mix(rcMoss, rcStraw, smoothstep(0.35, 0.75, rcNoise(rcP * 0.21 + 7.0)));
+  // The pigments used to erase nearly all paving texture. Reuse the field's
+  // existing grain for clumps and add fine mineral detail in world space.
+  // Fade before a grain cell becomes subpixel; distant margins must stay calm.
+  float rcFootprint = max(length(dFdx(rcP)), length(dFdy(rcP))) * 12.0;
+  float rcFine = (rcNoise(rcP * 12.0) - 0.5) * (1.0 - smoothstep(0.25, 0.8, rcFootprint));
+  float rcDetail = clamp(uReclaimDetail, 0.0, 1.0);
+  rcSoil *= 1.0 + ((rcGrain - 0.5) * 0.3 + rcFine * 0.3) * rcDetail;
+  rcGreen *= 1.0 + ((rcGrain - 0.5) * 0.64 + rcFine * 0.3) * rcDetail;
   // Dry ground deposits dust even where vegetation is sparse. Reuse the same
   // mask and grain so soil on either side of a curb remains spatially coherent.
   float rcSediment = smoothstep(0.28, 0.7, rc.r / max(uRegion.x, 0.1) + (rcGrain - 0.5) * 0.18) * uRegion.y;
@@ -417,11 +429,13 @@ const FRAGMENT = (kind: ReclaimKind) => /* glsl */ `
  * onBeforeCompile already set (the layered two-scale sampling).
  */
 export function reclaimSurface(material: THREE.MeshStandardMaterial, kind: ReclaimKind, uniforms: ReclaimUniforms): void {
+  material.userData.reclaimDetail = uniforms.uReclaimDetail;
   const previous = material.onBeforeCompile.bind(material);
   const previousKey = material.customProgramCacheKey.bind(material);
   material.onBeforeCompile = (shader, renderer) => {
     previous(shader, renderer);
     shader.uniforms.uRegion = uniforms.uRegion;
+    shader.uniforms.uReclaimDetail = uniforms.uReclaimDetail;
     shader.uniforms.uSoil = uniforms.uSoil;
     shader.uniforms.uMoss = uniforms.uMoss;
     shader.uniforms.uStraw = uniforms.uStraw;
@@ -448,5 +462,5 @@ export function reclaimSurface(material: THREE.MeshStandardMaterial, kind: Recla
       "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 1.0 - 0.3 * uRegion.z, rcReclaimed);",
     );
   };
-  material.customProgramCacheKey = () => `${previousKey()}|reclaim-${kind}-v5`;
+  material.customProgramCacheKey = () => `${previousKey()}|reclaim-${kind}-v6`;
 }

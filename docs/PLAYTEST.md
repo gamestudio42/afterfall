@@ -1567,3 +1567,39 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
 - These are scripted inspections, not human playtests. No live-location import,
   long campaign or new FPS benchmark was performed. The render budget is retained;
   unchanged geometry and draw counts do not prove equal GPU time on every device.
+
+## Reclaimed surface detail
+
+- Intent: help the city read as worn streets being reclaimed, while choosing
+  headquarters and scavenging routes (pillars 1 and 3). Hypothesis: restrained
+  grain in soil and moss prevents reclaimed paving from becoming flat paint.
+- Scope: colour detail inside existing soil/vegetation coverage only. Keep the
+  field, planting, door clearances, palette, geometry, weather and gameplay.
+  Fade fine grain with its screen footprint instead of adding distant shimmer.
+- Reject if detail looks noisy, entrances become less readable, snow/parks
+  change unexpectedly, or new textures/draw calls are required. Compare matching
+  generated/imported street margins at close, play and distant zooms, including
+  dry, wet, snowy and software rendering.
+- Kept after inspecting matching street margins. The colour fill now carries
+  coarse clumps and fine grain; paving at entrances and carriageway markings
+  remains readable. This does not change the shapes of the existing growth
+  patches or add displaced geometry.
+- Comparable noon captures hide vegetation only in the inspection fixture:
+  [generated before](art/reclaimed-detail/generated-before.png) /
+  [after](art/reclaimed-detail/generated-after.png),
+  [imported before](art/reclaimed-detail/real-before.png) /
+  [after](art/reclaimed-detail/real-after.png).
+- `pnpm check`: 588 tests / 77 files passed, including two checks for shared
+  uniforms, isolation between cities and composition with weather. Build passed.
+- Focused hardware headless Chromium: two new detail cases and five biome/rain
+  cases passed. At distances 36, 85 and 170, toggling detail changes pixels and
+  restores the baseline exactly without changing the field, city, navigation,
+  tick, draws, triangles or texture count. Inspected close and distant comparisons,
+  arid/snowy scenes and wet paving.
+- SwiftShader: both new detail cases passed at all three distances, with the
+  same exact restoration and draw/texture checks. Inspected its close capture.
+  Full headless hardware Chromium: 79 passed, 36 optional scenarios skipped
+  (3.8 minutes). These are scripted inspections,
+  not human playtests. No live-location import, long campaign or FPS benchmark
+  was run. One additional noise evaluation and derivative filtering add fragment
+  work; unchanged draw/texture counts do not establish unchanged GPU time.

@@ -535,10 +535,20 @@ function facadeMaterial(group: Group, region: BiomeVisuals): THREE.MeshStandardM
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <color_fragment>",
         `#include <color_fragment>
+        ${
+          group === "iron"
+            ? `// Untextured lattice members do not carry facade UVs.
         float column = floor((facadePosition.x + facadePosition.z) * 1.9);
         float streak = fract(sin(column * 127.1) * 43758.5453);
+        float rain = smoothstep(0.68, 0.98, streak) * 0.12;`
+            : `
+        // U follows the wall even on diagonal footprints. Trim tiles span 3 m.
+        vec2 wearP = vec2(facadeMetres.x * ${f(group === "trim" ? (2 * 3) / MODULE : 2)}, facadePosition.y * 0.16);
+        float wearFootprint = max(fwidth(wearP.x), fwidth(wearP.y));
+        float streak = mix(dNoise(wearP + floor(vDecay * 997.0 + 0.5)), 0.5, smoothstep(0.35, 0.9, wearFootprint));
+        float rain = smoothstep(0.58, 0.85, streak) * 0.15;`
+        }
         float damp = 1.0 - smoothstep(0.2, 2.6, facadePosition.y);
-        float rain = smoothstep(0.68, 0.98, streak) * 0.12;
         ${masonryMask(group)}
         float regionalDamp = ${group === "iron" ? "1.0" : "mix(0.2, 1.4, uBuildingRegion.x)"};
         diffuseColor.rgb *= 1.0 - (damp * 0.23 + rain) * regionalDamp * regionMasonry;
@@ -567,7 +577,7 @@ function facadeMaterial(group: Group, region: BiomeVisuals): THREE.MeshStandardM
       );
     }
   };
-  mat.customProgramCacheKey = () => `facade-regional-decay-${group}-v1`;
+  mat.customProgramCacheKey = () => `facade-regional-decay-${group}-v2`;
   return mat;
 }
 

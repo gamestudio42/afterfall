@@ -54,6 +54,16 @@ removes some of them. Regional wear makes one stretch of paving greyer than the
 next. Park lawns turn rank and dry in patches. Growth is matte, so rain sheen stops
 where moss starts.
 
+Soil and moss retain colour grain inside their coverage instead of replacing the
+paving with nearly uniform paint. The existing reclamation grain supplies coarse
+variation; one extra world-space noise evaluation supplies fine mineral detail.
+Screen derivatives fade that fine term before it becomes subpixel. The detail
+changes pigment only: coverage, lost slabs, vegetation placement and regional
+roughness keep their existing inputs. Snow is applied afterward; park lawn colour
+is unchanged. All ground materials share one `uReclaimDetail` uniform per city
+(zero restores the old pigment), without another texture or draw. This adds
+fragment shader work and is not a claim of unchanged GPU time.
+
 The same field drives the vegetation scatter, so ground and plants agree:
 
 - `grass.ts` scatters up to 10,000 tufts of tall grass in one instanced draw. Each

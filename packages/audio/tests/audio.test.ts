@@ -358,3 +358,8 @@ it("fully fades a quiet wildlife bed to zero when entering winter", () => {
   audio.setSoundscape({ crickets: 0 });
   expect(ctx.sources).toHaveLength(1);
 });
+
+it("preserves the existing workshop tool sound after separating construction dust", () => {
+  expect(soundForFx("craft")).toBe(soundForFx("build"));
+  expect(soundForFx("craft")).not.toBeNull();
+});

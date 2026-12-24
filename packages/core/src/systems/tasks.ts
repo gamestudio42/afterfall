@@ -362,7 +362,10 @@ export function runTaskActivity(sim: Simulation, e: SurvivorEntity): void {
       }
       task.progress = Math.min(limit, task.progress + amount * speed);
       gainXp(s, "construction", MINUTES_PER_TICK * 0.5);
-      if (sim.state.tick % 15 === 0) sim.emitFx("build", site.x, site.y);
+      if (sim.state.tick % 15 === 0) {
+        if (task.type === "craft") sim.emitFx("craft", site.x, site.y);
+        else if (task.type === "build" || task.type === "convert" || task.type === "repair") sim.emitFx("build", site.x, site.y);
+      }
       if (task.type === "build") advanceBuild(sim, task);
       if (task.progress >= task.work - 1e-6) completeTask(sim, task);
       return;

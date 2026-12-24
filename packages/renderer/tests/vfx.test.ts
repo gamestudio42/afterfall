@@ -643,3 +643,15 @@ describe("night effect exposure", () => {
     expect([uReach.value, uOpen.value, uAlpha.value]).toEqual(timing);
   });
 });
+
+it("keeps workshop activity out of the dust pool while construction still draws", () => {
+  const { vfx, camera } = system();
+  vfx.setDustAtlas(new THREE.Texture());
+  vfx.emit([fx(1, "craft")]);
+  vfx.update(0.1, camera);
+  expect(vfx.active).toBe(0);
+  expect(vfx.pool.some((mesh) => mesh.visible)).toBe(false);
+  vfx.emit([fx(2, "build")]);
+  vfx.update(0.1, camera);
+  expect(vfx.pool.some((mesh) => mesh.visible)).toBe(true);
+});

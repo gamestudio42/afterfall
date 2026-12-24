@@ -1791,3 +1791,15 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   dark outlines, which account for more of the image difference on bright snow.
   Full hardware headless Chromium suite: 87 passed, 42 optional scenarios
   skipped (3.2 minutes), including the marker cases on Intel RPL-P.
+
+
+## Workshop activity feedback
+
+- Intent: distinguish active construction from routine production while building
+  and sustaining the settlement (pillars 1 and 4; build/count).
+- Hypothesis before tuning: construction dust should identify masonry work, not
+  ammunition production. Keep the workshop's existing tool sound, workers and resource output
+  feedback; reserve the existing build event for build, conversion and repair.
+- Source inspection corrects an old roadmap note: farming already returns before
+  the build event. Verify farm/craft/haul do not emit construction dust, physical
+  works retain it, and crafting time, materials and output are unchanged.

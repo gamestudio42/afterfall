@@ -1466,6 +1466,8 @@ export class GameRenderer {
     this.scene.environmentIntensity = envFill;
     this.daylight = daylight;
     this.vfx.setDaylight(daylight);
+    // Tactical symbols identify people; they should not look like lamps at night.
+    (this.survivorMarkers.material as THREE.MeshBasicMaterial).color.setScalar(lerp(0.28, 1, daylight));
     this.postFx?.setMood(daylight, w.dim, atmosphere);
     // The fog and the clear colour take the sky's horizon, so the far ground
     // dissolves into the dome instead of meeting it at a line.
@@ -1601,7 +1603,13 @@ export class GameRenderer {
         this.unitBatch?.place(e, tmpM, motion, selected.has(e.id), false);
         this.aftermath.remember(e, tmpM, motion);
         const markerY = y + SURVIVOR_MARKER_HEIGHT;
-        const size = survivorMarkerScale(cam.position.distanceTo(tmpV.set(x, markerY, z)), cam.fov, this.canvas.clientHeight);
+        const size = survivorMarkerScale(
+          cam.position.distanceTo(tmpV.set(x, markerY, z)),
+          cam.fov,
+          this.canvas.clientHeight,
+          selected.has(e.id),
+          s.infected,
+        );
         tmpM.compose(tmpV.set(x, markerY, z), barQ, tmpS.setScalar(size));
         this.survivorMarkerBacks.setMatrixAt(su, tmpM);
         tmpM.compose(tmpV.set(x, markerY, z), barQ, tmpS.setScalar(size * 0.65));

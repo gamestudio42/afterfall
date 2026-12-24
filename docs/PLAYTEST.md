@@ -1738,3 +1738,56 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   3 passed (48.7 s). Full hardware headless Chromium: 85 passed, 42 optional
   scenarios skipped (2.9 minutes). The six Intel and two headed NVIDIA defense
   probes passed separately, as did the recorded reference-cast run.
+
+## Survivor marker hierarchy
+
+- Intent: keep the people entrusted to the player recognizable while recalling
+  the community and holding a defense (pillars 2 and 4; return/hold).
+- Hypothesis before tuning: a smaller ordinary diamond and a night-adjusted
+  marker gain will expose more of the character silhouette in crowded scenes.
+  Selection and infection need stronger cues than ordinary membership.
+- Retain the through-roof marker, dark outline and existing infection colour.
+  Compare a frozen crowd at close, tactical and wide zoom, day/night and snow,
+  with post processing on/off; verify selection, indoor and mounted states.
+  Reject if the community becomes hard to locate or selection/infection loses
+  its distinction. Keep the same two instanced draws and simulation state.
+- Observation: the original 8 px diamonds cast a broad blue bloom halo across
+  the frozen 40-person group. At night the smaller, dimmer symbols leave the
+  heads and clothing easier to inspect. On snow the dark outline remains
+  important. At distance 240 the symbols still overlap; this pass does not
+  introduce clustering or promise individual identification at every zoom.
+- Decision: keep nominal radii of 5 px for ordinary members, 6 px for infected
+  members and 8 px for selection in `survivorMarker.ts`. Selected infected
+  members stay amber. `GameRenderer.ts` eases marker gain from 0.28 at night to
+  the original 1 by day, using the existing daylight curve. Shapes, outlines,
+  marker height, through-roof visibility and model/animation assets are retained.
+- The frozen-frame test compares the current markers, the same sizes at full
+  gain, the former uniform size/gain and hidden markers. This separates the
+  exposure effect from the size change. At tactical distance 100 with post on,
+  summed RGB difference against the hidden-marker frame falls to 3.8% of the
+  former value in temperate night and 12.7% on snow. These are image differences,
+  not recognition scores or a claim that the markers are that much dimmer.
+- All 24 frozen combinations passed in local hardware Chromium: two biomes,
+  day/night, post on/off and distances 45/100/240. The scripted checks retain
+  selection/infection distinction, omit indoor survivors, offset mounted
+  markers, preserve simulation state and use the same number of draw calls.
+- Paired captures: [before](art/survivor-markers/before.png) /
+  [after](art/survivor-markers/after.png), plus
+  [snow](art/survivor-markers/snow.png) and
+  [raw comparisons](art/survivor-markers/comparison.json). Reproduce with
+  `pnpm test:e2e tests/e2e/survivor-markers.spec.ts --workers=1`.
+- These are scripted inspections. No human selection/recognition study,
+  imported-city defense or sustained campaign was played in this pass.
+- Combat review: all six `NIGHT_DEFENSE=1` cases passed on the RTX 4050 with
+  current/reference characters in clear weather, rain and snow (1.4 minutes).
+  Their serialized end states match the preceding defense pass byte for byte.
+  Matching combat captures retain the front line while removing the blue
+  marker haze. Infected-kind recognition in dense shadows remains open.
+- Validation: `pnpm check` passed (593 tests / 77 files, types, lint and
+  format), production build passed and all 67 assets verified. The audit gate
+  passed with eight moderate advisories remaining. The new browser regression
+  failed against the original renderer, then passed both biome cases on
+  SwiftShader (1.6 minutes). Its post-off comparison allows for the unchanged
+  dark outlines, which account for more of the image difference on bright snow.
+  Full hardware headless Chromium suite: 87 passed, 42 optional scenarios
+  skipped (3.2 minutes), including the marker cases on Intel RPL-P.

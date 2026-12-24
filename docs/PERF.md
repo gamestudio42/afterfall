@@ -632,3 +632,18 @@ this hybrid laptop, RTX selection also requires
 in the output. Do not run other GPU probes or heavy builds simultaneously.
 The compressed import and provenance are in `tests/fixtures/imported-city` and
 are test-only, not part of the shipped game. © OpenStreetMap contributors, ODbL.
+
+### Sustained-session gate
+
+The imported endurance probe runs the normal adaptive controller for 12 minutes
+with 40 survivors and 256 mixed infected on the archived London map. Test-only
+high health retains the stress population; it is not a campaign balance test.
+Each minute records real display-frame intervals, CPU submission, simulation
+progress, quality/resolution, entity counts and Three.js resource counts. GPU
+timer polling is excluded because it disturbed frame pacing in the preflight.
+
+The final execution results and remaining limits for this change are recorded
+in [PR #161](https://github.com/gamestudio42/afterfall/pull/161). That validation
+must pass before merge. Stable geometry/texture counts do not certify total RAM
+or VRAM use, and this controlled session does not replace human play or broader
+hardware coverage.

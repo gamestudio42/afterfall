@@ -1,0 +1,510 @@
+{
+  "temperate": [
+    {
+      "name": "on-day-45",
+      "impact": 623440,
+      "formerImpact": 1423214,
+      "fullGainImpact": 623440,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.00959660080690554,
+        0.007197450576586089,
+        0.009596601130486848,
+        0.005997875597175359
+      ],
+      "gain": 1,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "on-day-100",
+      "impact": 578412,
+      "formerImpact": 1409645,
+      "fullGainImpact": 578412,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.009596600973173301,
+        0.0071974506950743386,
+        0.009596600974558589,
+        0.005997875605907188
+      ],
+      "gain": 1,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "on-day-240",
+      "impact": 552466,
+      "formerImpact": 844523,
+      "fullGainImpact": 552466,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.009596601002928598,
+        0.00719745065817645,
+        0.009596601024229766,
+        0.005997875494082404
+      ],
+      "gain": 1,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "on-night-45",
+      "impact": 383576,
+      "formerImpact": 10284422,
+      "fullGainImpact": 4617736,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.00959660080690554,
+        0.007197450576586089,
+        0.009596601130486848,
+        0.005997875597175359
+      ],
+      "gain": 0.28,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "on-night-100",
+      "impact": 349067,
+      "formerImpact": 9189228,
+      "fullGainImpact": 4153288,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.009596600973173301,
+        0.0071974506950743386,
+        0.009596600974558589,
+        0.005997875605907188
+      ],
+      "gain": 0.28,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "on-night-240",
+      "impact": 322226,
+      "formerImpact": 8341224,
+      "fullGainImpact": 3667700,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.009596601002928598,
+        0.00719745065817645,
+        0.009596601024229766,
+        0.005997875494082404
+      ],
+      "gain": 0.28,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "off-day-45",
+      "impact": 586886,
+      "formerImpact": 1335930,
+      "fullGainImpact": 586886,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.00959660080690554,
+        0.007197450576586089,
+        0.009596601130486848,
+        0.005997875597175359
+      ],
+      "gain": 1,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "off-day-100",
+      "impact": 549878,
+      "formerImpact": 1325543,
+      "fullGainImpact": 549878,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.009596600973173301,
+        0.0071974506950743386,
+        0.009596600974558589,
+        0.005997875605907188
+      ],
+      "gain": 1,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "off-day-240",
+      "impact": 533353,
+      "formerImpact": 887067,
+      "fullGainImpact": 533353,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.009596601002928598,
+        0.00719745065817645,
+        0.009596601024229766,
+        0.005997875494082404
+      ],
+      "gain": 1,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "off-night-45",
+      "impact": 342576,
+      "formerImpact": 1377760,
+      "fullGainImpact": 635851,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.00959660080690554,
+        0.007197450576586089,
+        0.009596601130486848,
+        0.005997875597175359
+      ],
+      "gain": 0.28,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "off-night-100",
+      "impact": 317250,
+      "formerImpact": 1357112,
+      "fullGainImpact": 593532,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.009596600973173301,
+        0.0071974506950743386,
+        0.009596600974558589,
+        0.005997875605907188
+      ],
+      "gain": 0.28,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "off-night-240",
+      "impact": 317171,
+      "formerImpact": 1193759,
+      "fullGainImpact": 594617,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.009596601002928598,
+        0.00719745065817645,
+        0.009596601024229766,
+        0.005997875494082404
+      ],
+      "gain": 0.28,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    }
+  ],
+  "snow": [
+    {
+      "name": "on-day-45",
+      "impact": 567991,
+      "formerImpact": 1419440,
+      "fullGainImpact": 567991,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.00959660080690554,
+        0.007197450576586089,
+        0.009596601130486848,
+        0.005997875597175359
+      ],
+      "gain": 1,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "on-day-100",
+      "impact": 517236,
+      "formerImpact": 1335650,
+      "fullGainImpact": 517236,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.009596600973173301,
+        0.0071974506950743386,
+        0.009596600974558589,
+        0.005997875605907188
+      ],
+      "gain": 1,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "on-day-240",
+      "impact": 495678,
+      "formerImpact": 537184,
+      "fullGainImpact": 495678,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.009596601002928598,
+        0.00719745065817645,
+        0.009596601024229766,
+        0.005997875494082404
+      ],
+      "gain": 1,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "on-night-45",
+      "impact": 518773,
+      "formerImpact": 4423327,
+      "fullGainImpact": 1982637,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.00959660080690554,
+        0.007197450576586089,
+        0.009596601130486848,
+        0.005997875597175359
+      ],
+      "gain": 0.28,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "on-night-100",
+      "impact": 494721,
+      "formerImpact": 3909267,
+      "fullGainImpact": 1767717,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.009596600973173301,
+        0.0071974506950743386,
+        0.009596600974558589,
+        0.005997875605907188
+      ],
+      "gain": 0.28,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "on-night-240",
+      "impact": 452293,
+      "formerImpact": 3873747,
+      "fullGainImpact": 1590928,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.009596601002928598,
+        0.00719745065817645,
+        0.009596601024229766,
+        0.005997875494082404
+      ],
+      "gain": 0.28,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "off-day-45",
+      "impact": 539524,
+      "formerImpact": 1339645,
+      "fullGainImpact": 539524,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.00959660080690554,
+        0.007197450576586089,
+        0.009596601130486848,
+        0.005997875597175359
+      ],
+      "gain": 1,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "off-day-100",
+      "impact": 496992,
+      "formerImpact": 1272528,
+      "fullGainImpact": 496992,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.009596600973173301,
+        0.0071974506950743386,
+        0.009596600974558589,
+        0.005997875605907188
+      ],
+      "gain": 1,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "off-day-240",
+      "impact": 480416,
+      "formerImpact": 540526,
+      "fullGainImpact": 480416,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.009596601002928598,
+        0.00719745065817645,
+        0.009596601024229766,
+        0.005997875494082404
+      ],
+      "gain": 1,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "off-night-45",
+      "impact": 357073,
+      "formerImpact": 1312751,
+      "fullGainImpact": 566352,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.00959660080690554,
+        0.007197450576586089,
+        0.009596601130486848,
+        0.005997875597175359
+      ],
+      "gain": 0.28,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "off-night-100",
+      "impact": 325615,
+      "formerImpact": 1243961,
+      "fullGainImpact": 511784,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.009596600973173301,
+        0.0071974506950743386,
+        0.009596600974558589,
+        0.005997875605907188
+      ],
+      "gain": 0.28,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    },
+    {
+      "name": "off-night-240",
+      "impact": 311428,
+      "formerImpact": 853019,
+      "fullGainImpact": 502788,
+      "sameDraws": true,
+      "count": 39,
+      "scales": [
+        0.009596601002928598,
+        0.00719745065817645,
+        0.009596601024229766,
+        0.005997875494082404
+      ],
+      "gain": 0.28,
+      "infectionColourRetained": true,
+      "infectionIsAmber": true,
+      "selectedIsNeutral": true,
+      "mountedHeight": 6.199999809265137,
+      "throughRoofs": true,
+      "unchanged": true
+    }
+  ]
+}

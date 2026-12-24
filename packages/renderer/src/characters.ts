@@ -280,9 +280,18 @@ const mirroredMatrix = new THREE.Matrix4();
  * bones by its weight, and each instance reads the row of bones its motion was posed into.
  * The same code goes into the shadow pass's depth material, so shadows move with the body.
  */
-function skinned<T extends THREE.Material>(material: T, bones: THREE.DataTexture): T {
+function skinned<T extends THREE.Material>(material: T, bones: THREE.DataTexture, indirectGain?: { value: number }): T {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.boneTex = { value: bones };
+    if (indirectGain) {
+      shader.uniforms.characterIndirectGain = indirectGain;
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform float characterIndirectGain;")
+        .replace(
+          "#include <lights_fragment_end>",
+          "#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= characterIndirectGain;",
+        );
+    }
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
@@ -328,7 +337,7 @@ vec3 transformed = skinBind.z * (boneAt(skinBind.x) * restPosition).xyz
         if (vBodyOpacity < 1.0 && coverage >= vBodyOpacity) discard;`,
     );
   };
-  material.customProgramCacheKey = () => "afterfall-character-skin";
+  material.customProgramCacheKey = () => (indirectGain ? "afterfall-character-skin-fill" : "afterfall-character-skin");
   return material;
 }
 
@@ -344,6 +353,7 @@ export class CharacterBatch {
   private boneData!: Float32Array;
   rig!: CharacterRig;
   private rows = 0;
+  private readonly indirectGain = { value: 1 };
   private distant = false;
   private readonly detailIndices = new Map<THREE.InstancedMesh, { near: THREE.BufferGeometry; far: THREE.BufferGeometry }>();
   private readonly textures = new Set<THREE.Texture>();
@@ -429,6 +439,7 @@ export class CharacterBatch {
             emissiveIntensity: name === "eyes" ? 0.65 : 0,
           }),
           batch.bones,
+          batch.indirectGain,
         );
         const depth = skinned(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), batch.bones);
         const instanced = () => {
@@ -501,6 +512,11 @@ export class CharacterBatch {
   /** Portraits must not inherit the tactical camera's reduced topology. */
   fullGeometry(mesh: THREE.InstancedMesh): THREE.BufferGeometry {
     return this.detailIndices.get(mesh)?.near ?? mesh.geometry;
+  }
+
+  /** Lift existing ambient bounce at night without changing key light, shadows or emission. */
+  setDaylight(daylight: number): void {
+    this.indirectGain.value = 1 + 0.8 * (1 - Math.max(0, Math.min(1, daylight)));
   }
 
   begin(distance = 0): void {

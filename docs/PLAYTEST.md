@@ -1878,3 +1878,7 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   [snow](art/rail-crossings/snow.png). Captures use synthetic OSM geometry;
   they do not establish live regional mapping coverage. Unknown/unbarriered
   crossings intentionally receive no invented barriers.
+- Final integrated validation: `pnpm check` passed (609 tests / 78 files,
+  types, lint and formatting), production build and all 67 assets passed.
+  Full hardware headless Chromium passed: 94 tests, 42 optional scenarios
+  skipped. This run validates rendering and behavior, not a GPU timing gain.

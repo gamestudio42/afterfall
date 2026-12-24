@@ -692,3 +692,18 @@ The batch adds one draw call while visible, no shadow pass or runtime asset, and
 at most 512 triangles. These bounds do not establish a new FPS result.
 Reviewed scripted captures show a [generated street](art/rain-contact/generated.png)
 and [synthetic imported street](art/rain-contact/imported.png).
+
+## Headquarters light at night
+
+The headquarters uses the existing warm point light at the entrance with a peak
+of 32, or 16 over reflective snow, down from 260. This controls the local source
+before bloom, preserving the global night grade, window emission, street lamps,
+light colour, placement, range and flicker. Daylight still turns it off. It does
+not change survivor visibility rules, combat, navigation or saves.
+
+The intent is a readable warm refuge: the doorway and nearby people should retain
+detail at close zoom and the headquarters should remain identifiable in the RTS
+view. No light, texture, shadow or drawing pass is added. The browser regression
+compares the runtime value against the former intensity and an unlit reference
+in identical paused scenes, with post on/off, rain and snow. Captures in
+`art/headquarters-light` show the synthetic imported and generated winter fixtures.

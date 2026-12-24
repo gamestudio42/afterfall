@@ -1645,3 +1645,41 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   scenarios skipped (3.9 minutes). The first full run had three navigation/context
   interruptions; all nine cases in the affected files passed in isolation, then
   the complete suite passed without changes to runtime code or assertions.
+
+## Headquarters night light
+
+- Intent: make the headquarters read as a warm refuge while keeping its entrance
+  and returning survivors visible (pillars 1, 2 and 4; return/hold loop beats).
+  Hypothesis: a restrained local pool of light preserves facade and character
+  detail that the current headquarters bloom washes out at inspection zoom.
+- Tune the existing headquarters light, keeping the approved global night grade,
+  windows, street lighting, daytime and gameplay. Add no lights or shadow passes.
+- Compare identical generated/imported headquarters at close and RTS distances,
+  with post processing on/off and rain/snow. Reject if the entrance becomes hard
+  to locate, characters lose readable silhouettes or the surrounding city brightens.
+- Kept after comparing peak intensities 260, 80, 48 and 32 in matching generated
+  and imported scenes. A peak of 32 retains a warm entrance without the original
+  broad white glow. Snow still amplified the pool enough to obscure people;
+  a peak of 16 in that preset improved their outlines.
+- The regression fails on the original light. It compares the current source,
+  the old intensity and no headquarters light at the same frozen frame. The
+  entrance region must stay brighter than the unlit reference while containing
+  less than half the former near-white area, and less than 25% near-white pixels
+  with post processing. This is a display-luminance measure, not a calibrated
+  HDR clipping or human-recognition score.
+- Hardware Chromium: both cases passed across clear, rain and snow, post on/off,
+  with unchanged simulation/navigation, draw calls, triangles and texture count.
+  Daylight disables the headquarters light. Inspected close views and distance
+  110; the warm landmark remains visible against the surrounding night.
+- Paired renderer captures, without UI: imported headquarters
+  [before](art/headquarters-light/imported-before.png) /
+  [after](art/headquarters-light/imported-after.png), generated winter headquarters
+  [before](art/headquarters-light/snow-before.png) /
+  [after](art/headquarters-light/snow-after.png).
+- These are scripted inspections. No human combat playtest, live-location import,
+  sustained campaign or GPU timing benchmark was performed.
+- Final validation: `pnpm check` passed (588 tests / 77 files, types, lint and
+  format), as did the production build and all 67 asset checks. Both headquarters
+  cases passed on SwiftShader (2.0 minutes). The full hardware headless Chromium
+  suite passed: 84 cases, with 36 optional scenarios skipped (3.5 minutes).
+  `pnpm audit --audit-level=high` passed with eight moderate advisories remaining.

@@ -1837,6 +1837,51 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
 - Source inspection corrects an old roadmap note: farming already returns before
   the build event. Verify farm/craft/haul do not emit construction dust, physical
   works retain it, and crafting time, materials and output are unchanged.
+- Decision: keep the separate craft event. Six task regressions verify that
+  physical work retains dust, crafting retains its tool sound mapping and
+  production progress, and farming/hauling do not emit construction dust.
+  The browser confirms WebAudio dispatch and an empty craft dust pool, followed
+  by a visible construction puff using the existing asset.
+- Validation: `pnpm check` passed (601 tests / 77 files), production build and
+  67 assets passed; audit gate passed with eight moderate advisories. The first
+  full browser run had two page-navigation failures (86 passed / 42 skipped).
+  Both affected files passed unchanged in an isolated eight-test replay.
+  After integrating the character-lighting pass, the complete hardware Chromium
+  suite passed: 92 tests, 42 optional scenarios skipped. No human sound review
+  or sustained production playtest is claimed.
+
+## Mapped railway crossing detail
+
+- Intent: recognize how a real street crosses the railway while reclaiming the
+  city (pillar 1; choose/build).
+- Hypothesis before implementation: small roadside crossing posts and raised
+  barrier arms at explicitly mapped, barrier-equipped level crossings improve
+  place recognition without implying that an open route is blocked.
+- Scope: only OSM `railway=level_crossing` nodes with a declared barrier and
+  nearby imported road/rail geometry. Do not infer crossings from overlaid
+  lines, which may be bridges. Old saves and generated cities without railways
+  retain their existing appearance. No navigation or traffic simulation changes.
+- Verify placement under rotated streets and terrain, clear road space, absence
+  for missing/negative barrier tags, stable navigation/save data and bounded
+  merged draw calls. Inspect a browser fixture in temperate and snow biomes.
+- Inspection also found that the road's polygon offset hid the steel rails
+  inside crossings. The steel now uses a slightly stronger depth bias than
+  asphalt; gravel and sleepers remain below it. A browser regression failed
+  with zero changed rail pixels in the road-centre crop before the fix, then
+  passed with 244 temperate / 234 snowy pixels. This is a visibility check,
+  not an aesthetic score.
+- Six geometry tests cover rotation, road clearance, missing data, duplicate
+  junctions and rigid terrain grounding. Import tests preserve buildings and
+  navigation. Both browser biome cases passed, including save/load metadata,
+  unchanged navigation, and three colour batches (six draws with shadows).
+- [Temperate](art/rail-crossings/temperate.png) /
+  [snow](art/rail-crossings/snow.png). Captures use synthetic OSM geometry;
+  they do not establish live regional mapping coverage. Unknown/unbarriered
+  crossings intentionally receive no invented barriers.
+- Final integrated validation: `pnpm check` passed (609 tests / 78 files,
+  types, lint and formatting), production build and all 67 assets passed.
+  Full hardware headless Chromium passed: 94 tests, 42 optional scenarios
+  skipped. This run validates rendering and behavior, not a GPU timing gain.
 
 ## Facade inspection resolution
 

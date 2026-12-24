@@ -1,0 +1,17 @@
+{
+  "adapter": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4050 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+  "before": {
+    "samples": 120,
+    "p50": 3.24608,
+    "p95": 3.57376
+  },
+  "after": {
+    "samples": 120,
+    "p50": 3.314688,
+    "p95": 3.74784
+  },
+  "canvas": [
+    1920,
+    1080
+  ]
+}

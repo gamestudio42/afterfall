@@ -1791,3 +1791,38 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   dark outlines, which account for more of the image difference on bright snow.
   Full hardware headless Chromium suite: 87 passed, 42 optional scenarios
   skipped (3.2 minutes), including the marker cases on Intel RPL-P.
+
+## Character shadow readability
+
+- Intent: identify the community and approaching threats while holding the
+  night (pillars 2 and 4; return/hold).
+- Hypothesis before tuning: a small night-only lift of character indirect
+  diffuse light can retain clothing and anatomy in shadow without brightening
+  the city or washing out the snow. Direct lighting and shadows stay intact.
+- Diagnostic comparisons removed normal maps, albedo maps and received shadows
+  independently. None alone resolved the dark crowd. Doubling the hemisphere
+  light made the whole snow scene bloom and is rejected.
+- Compare both casts, day/night and clear/snow at close and tactical views.
+  Reject glowing characters, changed daytime appearance, lost shadow contrast,
+  increased draws or changed simulation state. Recognition by human players
+  remains a separate gate; these are scripted inspections.
+- Decision: keep a 1.8 multiplier on character indirect diffuse light at night,
+  easing to 1 in daylight. Compared 1.4/1.8/2.2 in a frozen snowy defense; 1.8
+  retains more face/clothing detail with a restrained lift. This changes neither
+  direct light nor emission and adds no light, texture, mesh or render pass.
+- All four cast/biome comparisons passed on Intel RPL-P and SwiftShader.
+  Daytime and hidden-character environment comparisons have no pixel changes
+  above the test's 2/255 per-channel tolerance. Character night pixels gain
+  approximately 0.05–0.07 display luminance on average; this measures exposure,
+  not human threat recognition. Draw/triangle counts and simulation are stable.
+- [Before](art/character-lighting/before.png) /
+  [after](art/character-lighting/after.png): reference cast on snowy ground.
+  Reproduce with `pnpm test:e2e tests/e2e/character-lighting.spec.ts --workers=1`.
+- Validation: `pnpm check` passed (593 tests / 77 files, types, lint and
+  formatting), production build passed and all 67 assets verified. The new
+  browser regression failed against the original renderer, then passed all four
+  combinations on hardware and SwiftShader. Full hardware Chromium: 91 passed,
+  42 optional scenarios skipped. All six night-defense scenarios passed and
+  retain byte-identical final simulation states to the marker pass. Inspected
+  combat captures include snowy shadows. Concurrent setup activity makes this
+  run unsuitable for a performance comparison; no frame-rate claim is made.

@@ -1826,3 +1826,26 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   retain byte-identical final simulation states to the marker pass. Inspected
   combat captures include snowy shadows. Concurrent setup activity makes this
   run unsuitable for a performance comparison; no frame-rate claim is made.
+
+## Workshop activity feedback
+
+- Intent: distinguish active construction from routine production while building
+  and sustaining the settlement (pillars 1 and 4; build/count).
+- Hypothesis before tuning: construction dust should identify masonry work, not
+  ammunition production. Keep the workshop's existing tool sound, workers and resource output
+  feedback; reserve the existing build event for build, conversion and repair.
+- Source inspection corrects an old roadmap note: farming already returns before
+  the build event. Verify farm/craft/haul do not emit construction dust, physical
+  works retain it, and crafting time, materials and output are unchanged.
+- Decision: keep the separate craft event. Six task regressions verify that
+  physical work retains dust, crafting retains its tool sound mapping and
+  production progress, and farming/hauling do not emit construction dust.
+  The browser confirms WebAudio dispatch and an empty craft dust pool, followed
+  by a visible construction puff using the existing asset.
+- Validation: `pnpm check` passed (601 tests / 77 files), production build and
+  67 assets passed; audit gate passed with eight moderate advisories. The first
+  full browser run had two page-navigation failures (86 passed / 42 skipped).
+  Both affected files passed unchanged in an isolated eight-test replay.
+  After integrating the character-lighting pass, the complete hardware Chromium
+  suite passed: 92 tests, 42 optional scenarios skipped. No human sound review
+  or sustained production playtest is claimed.

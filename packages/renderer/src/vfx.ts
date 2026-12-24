@@ -11,7 +11,7 @@ import * as THREE from "three";
 import { heightAt, type TerrainDef } from "@afterfall/world";
 import { NoiseRings } from "./noiseRing";
 
-export type FxKind = "shot" | "melee" | "hit" | "death" | "noise" | "build" | "collapse";
+export type FxKind = "shot" | "melee" | "hit" | "death" | "noise" | "build" | "craft" | "collapse";
 
 export interface FxEvent {
   seq: number;
@@ -429,6 +429,8 @@ export class VfxSystem {
   }
 
   private emitOne(fx: FxEvent): void {
+    // Workshop activity retains its tool sound, but is not an outdoor masonry cloud.
+    if (fx.type === "craft") return;
     {
       if (fx.type === "noise") {
         this.noise.push(fx.x, fx.y, fx.r ?? 0);

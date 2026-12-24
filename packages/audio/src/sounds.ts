@@ -6,7 +6,7 @@
  * director (director.ts) is what actually plays.
  */
 
-export type FxKind = "shot" | "melee" | "hit" | "death" | "noise" | "build" | "collapse";
+export type FxKind = "shot" | "melee" | "hit" | "death" | "noise" | "build" | "craft" | "collapse";
 
 /** O que a simulacao publica em `sim.fx` (subconjunto estrutural de core). */
 export interface FxEvent {
@@ -95,6 +95,8 @@ const FX_SOUND: Record<string, string> = {
   // Noise only comes from gunfire, which already plays its shot: a second layer
   // on every shot would double the loudest sound in a fight.
   build: "build",
+  // The existing tool sound still confirms workshop labour without construction dust.
+  craft: "build",
 };
 
 const ALERT_SOUND: Record<string, string> = {

@@ -11,6 +11,10 @@ test("fused output preserves day, night and weather grading", async ({ page }, i
     if (m.type() === "error" && /THREE|WebGL|shader/i.test(m.text())) errors.push(m.text());
   });
   await page.goto("/?characters=reference&quality=high&post=off");
+  const reloads: string[] = [];
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame()) reloads.push(frame.url());
+  });
   await page.getByTestId("new-game").click();
   await page.getByTestId("seed").fill("4242");
   await page.getByTestId("start").click();
@@ -101,4 +105,7 @@ test("fused output preserves day, night and weather grading", async ({ page }, i
     ),
   );
   expect(errors).toEqual([]);
+  // Loading the independent comparator must not trigger Vite dependency
+  // re-optimization and reload this game or another concurrent test session.
+  expect(reloads).toEqual([]);
 });

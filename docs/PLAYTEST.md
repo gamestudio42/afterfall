@@ -1973,3 +1973,20 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   limits are recorded in [PERF.md](PERF.md). Selection and simulation state
   remain identical in the tested views. Human readability is still a separate
   gate.
+
+## Cold-start visual comparison stability
+
+- The final CI review exposed a pre-existing late dependency reload: the
+  independent post-processing reference imports `ShaderPass` outside the app
+  graph. On a cold Vite cache it could reload both the comparison and another
+  concurrent game session. The same navigation error appeared before the
+  facade-resolution change.
+- Reproduced in software Chromium with a fresh isolated dependency cache,
+  two workers and zero retries: post-output and generated prop-contact failed;
+  the real prop-contact and portrait checks passed. Prebundling that reference
+  dependency at server startup makes all four pass on another fresh cache.
+- The comparison now explicitly asserts that its main frame did not navigate.
+  No retries, assertion thresholds, concurrency limits or timeouts were relaxed.
+  This changes development dependency preparation, not the production scene.
+  The one portrait timeout seen in the older CI run did not reproduce here;
+  do not infer that every possible runner timing fluctuation is eliminated.

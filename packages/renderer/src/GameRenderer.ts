@@ -1466,6 +1466,8 @@ export class GameRenderer {
     this.scene.environmentIntensity = envFill;
     this.daylight = daylight;
     this.vfx.setDaylight(daylight);
+    this.unitBatch?.setDaylight(daylight);
+    this.infectedBatch?.setDaylight(daylight);
     // Tactical symbols identify people; they should not look like lamps at night.
     (this.survivorMarkers.material as THREE.MeshBasicMaterial).color.setScalar(lerp(0.28, 1, daylight));
     this.postFx?.setMood(daylight, w.dim, atmosphere);

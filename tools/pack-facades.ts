@@ -8,7 +8,8 @@
  *
  * Usage (needs ffmpeg on PATH):
  *   blender --background --factory-startup --python tools/blender/facades.py -- <bake_dir> 48
- *   pnpm exec tsx tools/pack-facades.ts <bake_dir>
+ *   pnpm exec tsx tools/pack-facades.ts <bake_dir> [comma-separated names]
+ * Set BLENDER_BIN when the installed executable is not on PATH.
  *   pnpm exec prettier --write apps/web/public/art/manifest.json
  */
 import { execFileSync } from "node:child_process";
@@ -23,7 +24,7 @@ if (!bake) {
 }
 
 const ART = resolve(import.meta.dirname, "../apps/web/public/art");
-const NAMES = [
+const ALL_NAMES = [
   "facade_residential",
   "facade_office",
   "facade_industrial",
@@ -36,7 +37,11 @@ const NAMES = [
   "sidewalk",
   "door",
 ];
-const blender = execFileSync("blender", ["--version"], { encoding: "utf8" }).split("\n")[0].trim();
+const NAMES = process.argv[3]?.split(",") ?? ALL_NAMES;
+if (!NAMES.length || NAMES.some((name) => !ALL_NAMES.includes(name))) throw new Error("Unknown bake name");
+const blender = execFileSync(process.env.BLENDER_BIN ?? "blender", ["--version"], { encoding: "utf8" })
+  .split("\n")[0]
+  .trim();
 
 const entries = [];
 for (const name of NAMES) {
@@ -72,5 +77,10 @@ for (const name of NAMES) {
 
 const manifestFile = resolve(ART, "manifest.json");
 const manifest = JSON.parse(readFileSync(manifestFile, "utf8")) as { version: number; assets: Record<string, unknown>[] };
-manifest.assets = [...manifest.assets.filter((a) => !NAMES.includes(a.name as string)), ...entries];
+const replacements = new Map(entries.map((entry) => [entry.name, entry]));
+const existing = new Set(manifest.assets.map((entry) => entry.name));
+manifest.assets = [
+  ...manifest.assets.map((entry) => replacements.get(entry.name as string) ?? entry),
+  ...entries.filter((entry) => !existing.has(entry.name)),
+];
 writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);

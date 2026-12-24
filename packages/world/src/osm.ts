@@ -15,7 +15,19 @@ import {
   type Rect,
   type Vec2,
 } from "@afterfall/shared";
-import type { BridgeDef, BuildingDef, CityMap, Landmark, MonumentDef, ParkDef, RailDef, RoadDef, WallDef, WaterDef } from "./city";
+import type {
+  BridgeDef,
+  BuildingDef,
+  CityMap,
+  Landmark,
+  MonumentDef,
+  ParkDef,
+  RailCrossingDef,
+  RailDef,
+  RoadDef,
+  WallDef,
+  WaterDef,
+} from "./city";
 import { cutBuildingPads, padOutlines, type TerrainDef } from "./terrain";
 import { framePoint, latticeFrame } from "./landmarks";
 import { climateAt } from "./climate";
@@ -237,6 +249,7 @@ export function overpassTerrainQuery(lat: number, lon: number, size: number): st
   way["waterway"="riverbank"](${box});
   way["waterway"~"^(river|canal)$"](${box});
   way["railway"~"^(rail|light_rail|narrow_gauge)$"](${box});
+  node["railway"="level_crossing"](${box});
   way["man_made"="bridge"](${box});
   way["barrier"="city_wall"](${box});
   node["man_made"~"^(statue|monument)$"](${box});
@@ -437,6 +450,7 @@ export function cityFromOverpass(data: OverpassResponse, opts: OsmMapOptions): C
   const rawParks: { id: number; poly: Vec2[] }[] = [];
   const rawWaters: WaterDef[] = [];
   const rawRails: RailDef[] = [];
+  const rawCrossings: RailCrossingDef[] = [];
   const rawBridges: BridgeDef[] = [];
   const rawWalls: WallDef[] = [];
   const rawMonuments: MonumentDef[] = [];
@@ -454,6 +468,19 @@ export function cityFromOverpass(data: OverpassResponse, opts: OsmMapOptions): C
     if (el.type === "node") {
       if (el.lat === undefined || el.lon === undefined) continue;
       const p = project({ lat: el.lat, lon: el.lon });
+      if (tags.railway === "level_crossing") {
+        const barrier = tags["crossing:barrier"];
+        if (
+          ["yes", "half", "full", "double_half"].includes(barrier ?? "") &&
+          p.x > 8 &&
+          p.y > 8 &&
+          p.x < size - 8 &&
+          p.y < size - 8 &&
+          !rawCrossings.some((c) => c.id === `rc${el.id}`)
+        )
+          rawCrossings.push({ id: `rc${el.id}`, ...p });
+        continue;
+      }
       const monument = monumentOf(tags);
       if (monument) {
         if (p.x > 2 && p.y > 2 && p.x < size - 2 && p.y < size - 2 && !rawMonuments.some((m) => m.id === `mo${el.id}`))
@@ -673,6 +700,7 @@ export function cityFromOverpass(data: OverpassResponse, opts: OsmMapOptions): C
     parks,
     ...(rawWaters.length ? { waters: rawWaters } : {}),
     ...(rawRails.length ? { rails: rawRails } : {}),
+    ...(rawCrossings.length ? { railCrossings: rawCrossings } : {}),
     ...(rawBridges.length ? { bridges: rawBridges } : {}),
     ...(rawWalls.length ? { walls: rawWalls } : {}),
     ...(rawMonuments.length ? { monuments: rawMonuments } : {}),

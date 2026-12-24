@@ -7,6 +7,7 @@ import { heightAt, type CityMap } from "@afterfall/world";
 import { pointInPolygon } from "@afterfall/shared";
 import { drape, groundGrid, tileMesh } from "./terrainMesh";
 import { OUTSKIRTS_FAR, outskirtStreets, type OutskirtStreet } from "./sky";
+import { buildRailCrossings } from "./railCrossings";
 import { buildMonuments } from "./monuments";
 import { buildReclamation, reclaimSurface, reclaimUniforms, reclamationTexture, type ReclamationField } from "./reclamation";
 import { bridgeGeometry, quayGeometry, shoreTexture, waterLevel, waterMaterial, WATER_DEPTH, type WaterWeather } from "./water";
@@ -526,7 +527,15 @@ export function buildCityGround(
       if (!parts.length) return;
       const mesh = new THREE.Mesh(
         mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g))),
-        new THREE.MeshStandardMaterial({ color, roughness }),
+        new THREE.MeshStandardMaterial({
+          color,
+          roughness,
+          // Roads use -1 to prevent coplanar ground flicker. Rails must remain
+          // above that asphalt bias where a street crosses the track.
+          polygonOffset: name === "rail-steel",
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        }),
       );
       mesh.receiveShadow = true;
       mesh.name = name;
@@ -579,6 +588,8 @@ export function buildCityGround(
     mesh.name = "city-walls";
     group.add(mesh);
   }
+  const crossings = buildRailCrossings(city);
+  if (crossings.children.length) group.add(crossings);
   const monuments = buildMonuments(city);
   if (monuments) group.add(monuments);
   // Everything above lies flat at its own few centimetres; on a hillside it is laid over the

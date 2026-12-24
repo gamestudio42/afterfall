@@ -1906,7 +1906,7 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   consistent. Sixteen paired day/night views retain identical draw/triangle
   counts. Whole-frame pixel differences are recorded as diagnostics, not an
   aesthetic score, in [inspection.json](art/facade-resolution/inspection.json).
-- Eight textures add 216 KB; the full 67-asset set is 6,236 KB against the 8 MB
+- Eight textures add 216 KB; the full 67-asset set is 6,632 KiB against the 8 MB
   ceiling, and the largest facade is 145 KB against 512 KB per file. The eight
   RGBA textures with mipmaps require approximately 34.7 MiB instead of 8.7 MiB
   (26 MiB extra GPU storage); JPEG transfer size is not GPU memory usage.
@@ -1930,3 +1930,63 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   scenarios skipped. The optional inspection passed on both adapters after
   correcting its selection to show a two-storey storefront and an unobscured
   industrial glazing row. No human playtest or mobile memory certification.
+
+## Spatial building batches on large cities
+
+- Intent: keep a dense real city responsive while choosing buildings and holding
+  a street, preserving the approved city appearance (pillars 1 and 2; choose/hold).
+- Hypothesis before implementation: the 1,129-building London snapshot submits
+  1,832,540 building triangles as one uncullable batch. Partitioning only large
+  batches into spatial sectors can let Three.js cull off-camera and off-shadow
+  sectors while retaining the same vertices, materials, lighting and picking.
+- Share the existing vertex attributes rather than duplicate art or geometry;
+  keep small cities on their existing path. Reject missing or changed visible
+  surfaces/shadows, incorrect picking or repainting, resource leaks, or a net
+  GPU/CPU cost increase. Compare the same frozen imported scene in both modes,
+  then run the normal adaptive controller in a sustained mixed-crowd session.
+- This is a rendering hypothesis, not a campaign or human-readability playtest.
+- Implemented only for batches with at least 512 buildings: 160 m sectors share
+  the original vertex attributes and materials, with separate index buffers.
+  Camera and shadow frustums cull independently. Bounds include the complete
+  building, including terrain offsets and roofs beyond the nominal sector.
+  Small generated cities retain the original single batch.
+- The London Soho snapshot contains 1,129 buildings and 1,832,540 building
+  triangles. Its 25 sectors add 21,990,480 bytes (about 21 MiB) of indices,
+  without duplicating vertex attributes. The central high-quality view drops
+  from 6,058,171 to 4,190,172 submitted triangles including all shadow passes;
+  draws rise from 190 to 266. This trades submission and index storage for less
+  vertex processing; it is not a blanket reduction in draw calls or memory.
+- Six unit regressions cover complete vertex ownership, shared repainting,
+  independent bounds/culling, legacy-equivalent picking, terrain/oversized
+  buildings, automatic activation, the small-map path and geometry disposal.
+- Paired central day/night views have no pixel differences above two byte
+  levels on Intel and RTX. The open imported view initially failed the strict
+  zero-difference assertion: 97 pixels on Intel high (81 on RTX) differed in
+  a 2,073,600-pixel frame. Disabling culling and shadows retained the same
+  difference; one indexed batch in original order removed it. The accepted
+  imported-edge tolerance is below 0.01% changed pixels and 0.005 mean maximum
+  RGB byte error. Generated-map views retain the zero-changed-pixel assertion.
+  This is a small draw-order difference, not evidence of missing geometry.
+  [Diagnostic controls](art/city-performance/sectors-order-diagnostic.json)
+  retain the evidence; no claim of byte-identical output in every view.
+- Controlled GPU measurements, reproducible commands and remaining hardware
+  limits are recorded in [PERF.md](PERF.md). Selection and simulation state
+  remain identical in the tested views. Human readability is still a separate
+  gate.
+
+## Cold-start visual comparison stability
+
+- The final CI review exposed a pre-existing late dependency reload: the
+  independent post-processing reference imports `ShaderPass` outside the app
+  graph. On a cold Vite cache it could reload both the comparison and another
+  concurrent game session. The same navigation error appeared before the
+  facade-resolution change.
+- Reproduced in software Chromium with a fresh isolated dependency cache,
+  two workers and zero retries: post-output and generated prop-contact failed;
+  the real prop-contact and portrait checks passed. Prebundling that reference
+  dependency at server startup makes all four pass on another fresh cache.
+- The comparison now explicitly asserts that its main frame did not navigate.
+  No retries, assertion thresholds, concurrency limits or timeouts were relaxed.
+  This changes development dependency preparation, not the production scene.
+  The one portrait timeout seen in the older CI run did not reproduce here;
+  do not infer that every possible runner timing fluctuation is eliminated.

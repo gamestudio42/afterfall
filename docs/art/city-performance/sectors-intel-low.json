@@ -1,0 +1,111 @@
+{
+  "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+  "quality": "low",
+  "canvas": [
+    1152,
+    648
+  ],
+  "buildings": 1129,
+  "sectors": 25,
+  "indexBytes": 21990480,
+  "rows": [
+    {
+      "diagnosis": null,
+      "name": "day",
+      "changed": 0,
+      "peak": 0,
+      "meanByteDifference": 0,
+      "samePicks": true,
+      "picks": [
+        -1,
+        -1,
+        10,
+        -1,
+        -1,
+        -1,
+        100,
+        54,
+        38
+      ],
+      "oldCalls": 176,
+      "calls": 252,
+      "oldTriangles": 6058157,
+      "triangles": 4190158,
+      "unchanged": true
+    },
+    {
+      "diagnosis": null,
+      "name": "night",
+      "changed": 0,
+      "peak": 0,
+      "meanByteDifference": 0,
+      "samePicks": true,
+      "picks": [
+        -1,
+        -1,
+        10,
+        -1,
+        -1,
+        -1,
+        100,
+        54,
+        38
+      ],
+      "oldCalls": 177,
+      "calls": 257,
+      "oldTriangles": 6058159,
+      "triangles": 4241289,
+      "unchanged": true
+    },
+    {
+      "diagnosis": null,
+      "name": "edge",
+      "changed": 22,
+      "peak": 34,
+      "meanByteDifference": 0.0002612204218106996,
+      "samePicks": true,
+      "picks": [
+        86,
+        58,
+        -1,
+        40,
+        -1,
+        96,
+        -1,
+        17,
+        70
+      ],
+      "oldCalls": 201,
+      "calls": 358,
+      "oldTriangles": 6096508,
+      "triangles": 5188772,
+      "unchanged": true
+    }
+  ],
+  "timing": {
+    "gpu": {
+      "before": {
+        "samples": 120,
+        "p50": 40.376614,
+        "p95": 44.47
+      },
+      "after": {
+        "samples": 120,
+        "p50": 26.592239,
+        "p95": 28.1675
+      }
+    },
+    "cpu": {
+      "before": {
+        "samples": 120,
+        "p50": 2.4000000059604645,
+        "p95": 3.9000000059604645
+      },
+      "after": {
+        "samples": 120,
+        "p50": 2.800000011920929,
+        "p95": 4.5
+      }
+    }
+  }
+}

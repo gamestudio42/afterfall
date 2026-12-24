@@ -1,0 +1,19 @@
+{
+  "endpoint": "https://overpass-api.de/api/interpreter",
+  "captured": "2026-12-24T21:41:08.007Z",
+  "osm": {
+    "timestamp_osm_base": "2026-12-24T21:38:50Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "opts": {
+    "lat": 51.5136,
+    "lon": -0.134,
+    "size": 800,
+    "label": "London \u00b7 Soho"
+  },
+  "buildings": 1129,
+  "roads": 539,
+  "terrain": 16,
+  "cityMapSha256": "09e49fa3050491d92ab8abb6c3a932d8d4029056c711b1f92b5578c0f58d223c",
+  "importerRevision": "794fd572813a699ef95b08784b5c1731971dce8c"
+}

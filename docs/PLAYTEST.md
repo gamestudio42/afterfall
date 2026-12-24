@@ -1837,3 +1837,39 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
 - Source inspection corrects an old roadmap note: farming already returns before
   the build event. Verify farm/craft/haul do not emit construction dust, physical
   works retain it, and crafting time, materials and output are unchanged.
+
+## Facade inspection resolution
+
+- Intent: retain believable window frames and worn surfaces when inspecting the
+  buildings being reclaimed (pillar 1; choose/build).
+- Hypothesis before baking: the 40 px/m facade bake is undersampled at the
+  allowed 22 m camera distance on a 1080p display. Re-baking the same authored
+  geometry at 80 px/m may sharpen inspection detail without changing palettes,
+  facade bays, door alignment or lighting masks.
+- Compare all four facade families at close and tactical distances. Keep only
+  if the scene visibly benefits, streamed art stays below 8 MB with every file
+  below 512 KB, and normal-view cost remains acceptable. No extra meshes,
+  materials or render passes; preserve the fallback when maps are unavailable.
+- Decision: rebake the existing four facade families and their lit-window masks
+  at 80 px/m (1024 square, storefront 1024 by 256), with the same geometry,
+  seeds, palette, UVs and light settings. Roofs, sidewalks and doors keep their
+  existing files and bake density. The packer can now update only named assets
+  and accepts an explicit installed Blender executable.
+- Inspected all families at 22 m and the residential tactical view at 100 m,
+  including occupied windows at night. Mortar and window edges retain more
+  detail close up; the tactical composition and warm window placement remain
+  consistent. Sixteen paired day/night views retain identical draw/triangle
+  counts. Whole-frame pixel differences are recorded as diagnostics, not an
+  aesthetic score, in [inspection.json](art/facade-resolution/inspection.json).
+- Eight textures add 216 KB; the full 67-asset set is 6,236 KB against the 8 MB
+  ceiling, and the largest facade is 145 KB against 512 KB per file. The eight
+  RGBA textures with mipmaps require approximately 34.7 MiB instead of 8.7 MiB
+  (26 MiB extra GPU storage); JPEG transfer size is not GPU memory usage.
+- Intel RPL-P paired frozen-scene GPU p50: 38.47 ms before / 38.03 ms after,
+  p95 43.74 / 41.23 ms, 120 samples per arm in ABBA order. This short sample
+  finds no material added frame cost and is not a speedup or sustained-FPS
+  claim. Both texture sets stay resident in this diagnostic comparison.
+- [Close before](art/facade-resolution/residential-12-22-before.png) /
+  [close after](art/facade-resolution/residential-12-22.png) /
+  [night](art/facade-resolution/residential-23-22.png) /
+  [tactical](art/facade-resolution/residential-12-100.png).

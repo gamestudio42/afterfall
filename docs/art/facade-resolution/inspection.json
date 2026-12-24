@@ -1,0 +1,466 @@
+[
+  {
+    "style": "residential",
+    "hour": 12,
+    "distance": 22,
+    "comparison": {
+      "sameBudget": true,
+      "meanByteDifference": 0.3917356288580247
+    }
+  },
+  {
+    "style": "residential",
+    "hour": 12,
+    "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "calls": 166,
+    "triangles": 1522060,
+    "texture": [
+      1024,
+      1024
+    ],
+    "mask": [
+      1024,
+      1024
+    ],
+    "canvas": [
+      1920,
+      1080
+    ],
+    "distance": 22
+  },
+  {
+    "style": "residential",
+    "hour": 12,
+    "distance": 100,
+    "comparison": {
+      "sameBudget": true,
+      "meanByteDifference": 0.07873312114197531
+    }
+  },
+  {
+    "style": "residential",
+    "hour": 12,
+    "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "calls": 176,
+    "triangles": 1457032,
+    "texture": [
+      1024,
+      1024
+    ],
+    "mask": [
+      1024,
+      1024
+    ],
+    "canvas": [
+      1920,
+      1080
+    ],
+    "distance": 100
+  },
+  {
+    "style": "office",
+    "hour": 12,
+    "distance": 22,
+    "comparison": {
+      "sameBudget": true,
+      "meanByteDifference": 0.11074170524691358
+    }
+  },
+  {
+    "style": "office",
+    "hour": 12,
+    "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "calls": 178,
+    "triangles": 1654830,
+    "texture": [
+      1024,
+      1024
+    ],
+    "mask": [
+      1024,
+      1024
+    ],
+    "canvas": [
+      1920,
+      1080
+    ],
+    "distance": 22
+  },
+  {
+    "style": "office",
+    "hour": 12,
+    "distance": 100,
+    "comparison": {
+      "sameBudget": true,
+      "meanByteDifference": 0.06691213348765432
+    }
+  },
+  {
+    "style": "office",
+    "hour": 12,
+    "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "calls": 178,
+    "triangles": 1710002,
+    "texture": [
+      1024,
+      1024
+    ],
+    "mask": [
+      1024,
+      1024
+    ],
+    "canvas": [
+      1920,
+      1080
+    ],
+    "distance": 100
+  },
+  {
+    "style": "industrial",
+    "hour": 12,
+    "distance": 22,
+    "comparison": {
+      "sameBudget": true,
+      "meanByteDifference": 0.11255304783950618
+    }
+  },
+  {
+    "style": "industrial",
+    "hour": 12,
+    "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "calls": 174,
+    "triangles": 1331632,
+    "texture": [
+      1024,
+      1024
+    ],
+    "mask": [
+      1024,
+      1024
+    ],
+    "canvas": [
+      1920,
+      1080
+    ],
+    "distance": 22
+  },
+  {
+    "style": "industrial",
+    "hour": 12,
+    "distance": 100,
+    "comparison": {
+      "sameBudget": true,
+      "meanByteDifference": 0.03675250771604938
+    }
+  },
+  {
+    "style": "industrial",
+    "hour": 12,
+    "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "calls": 162,
+    "triangles": 1336232,
+    "texture": [
+      1024,
+      1024
+    ],
+    "mask": [
+      1024,
+      1024
+    ],
+    "canvas": [
+      1920,
+      1080
+    ],
+    "distance": 100
+  },
+  {
+    "style": "storefront",
+    "hour": 12,
+    "distance": 22,
+    "comparison": {
+      "sameBudget": true,
+      "meanByteDifference": 0.08120418595679012
+    }
+  },
+  {
+    "style": "storefront",
+    "hour": 12,
+    "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "calls": 174,
+    "triangles": 1313702,
+    "texture": [
+      1024,
+      256
+    ],
+    "mask": [
+      1024,
+      256
+    ],
+    "canvas": [
+      1920,
+      1080
+    ],
+    "distance": 22
+  },
+  {
+    "style": "storefront",
+    "hour": 12,
+    "distance": 100,
+    "comparison": {
+      "sameBudget": true,
+      "meanByteDifference": 0.09135127314814814
+    }
+  },
+  {
+    "style": "storefront",
+    "hour": 12,
+    "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "calls": 178,
+    "triangles": 1323406,
+    "texture": [
+      1024,
+      256
+    ],
+    "mask": [
+      1024,
+      256
+    ],
+    "canvas": [
+      1920,
+      1080
+    ],
+    "distance": 100
+  },
+  {
+    "style": "residential",
+    "hour": 23,
+    "distance": 22,
+    "comparison": {
+      "sameBudget": true,
+      "meanByteDifference": 0.5432691936728395
+    }
+  },
+  {
+    "style": "residential",
+    "hour": 23,
+    "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "calls": 167,
+    "triangles": 1521786,
+    "texture": [
+      1024,
+      1024
+    ],
+    "mask": [
+      1024,
+      1024
+    ],
+    "canvas": [
+      1920,
+      1080
+    ],
+    "distance": 22
+  },
+  {
+    "style": "residential",
+    "hour": 23,
+    "distance": 100,
+    "comparison": {
+      "sameBudget": true,
+      "meanByteDifference": 0.07263937114197531
+    }
+  },
+  {
+    "style": "residential",
+    "hour": 23,
+    "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "calls": 177,
+    "triangles": 1457118,
+    "texture": [
+      1024,
+      1024
+    ],
+    "mask": [
+      1024,
+      1024
+    ],
+    "canvas": [
+      1920,
+      1080
+    ],
+    "distance": 100
+  },
+  {
+    "style": "office",
+    "hour": 23,
+    "distance": 22,
+    "comparison": {
+      "sameBudget": true,
+      "meanByteDifference": 0.15616415895061728
+    }
+  },
+  {
+    "style": "office",
+    "hour": 23,
+    "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "calls": 179,
+    "triangles": 1654890,
+    "texture": [
+      1024,
+      1024
+    ],
+    "mask": [
+      1024,
+      1024
+    ],
+    "canvas": [
+      1920,
+      1080
+    ],
+    "distance": 22
+  },
+  {
+    "style": "office",
+    "hour": 23,
+    "distance": 100,
+    "comparison": {
+      "sameBudget": true,
+      "meanByteDifference": 0.0653467399691358
+    }
+  },
+  {
+    "style": "office",
+    "hour": 23,
+    "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "calls": 179,
+    "triangles": 1710062,
+    "texture": [
+      1024,
+      1024
+    ],
+    "mask": [
+      1024,
+      1024
+    ],
+    "canvas": [
+      1920,
+      1080
+    ],
+    "distance": 100
+  },
+  {
+    "style": "industrial",
+    "hour": 23,
+    "distance": 22,
+    "comparison": {
+      "sameBudget": true,
+      "meanByteDifference": 0.08766010802469136
+    }
+  },
+  {
+    "style": "industrial",
+    "hour": 23,
+    "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "calls": 175,
+    "triangles": 1331666,
+    "texture": [
+      1024,
+      1024
+    ],
+    "mask": [
+      1024,
+      1024
+    ],
+    "canvas": [
+      1920,
+      1080
+    ],
+    "distance": 22
+  },
+  {
+    "style": "industrial",
+    "hour": 23,
+    "distance": 100,
+    "comparison": {
+      "sameBudget": true,
+      "meanByteDifference": 0.03232060185185185
+    }
+  },
+  {
+    "style": "industrial",
+    "hour": 23,
+    "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "calls": 163,
+    "triangles": 1336266,
+    "texture": [
+      1024,
+      1024
+    ],
+    "mask": [
+      1024,
+      1024
+    ],
+    "canvas": [
+      1920,
+      1080
+    ],
+    "distance": 100
+  },
+  {
+    "style": "storefront",
+    "hour": 23,
+    "distance": 22,
+    "comparison": {
+      "sameBudget": true,
+      "meanByteDifference": 0.07954571759259259
+    }
+  },
+  {
+    "style": "storefront",
+    "hour": 23,
+    "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "calls": 175,
+    "triangles": 1313710,
+    "texture": [
+      1024,
+      256
+    ],
+    "mask": [
+      1024,
+      256
+    ],
+    "canvas": [
+      1920,
+      1080
+    ],
+    "distance": 22
+  },
+  {
+    "style": "storefront",
+    "hour": 23,
+    "distance": 100,
+    "comparison": {
+      "sameBudget": true,
+      "meanByteDifference": 0.0824879436728395
+    }
+  },
+  {
+    "style": "storefront",
+    "hour": 23,
+    "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "calls": 179,
+    "triangles": 1323414,
+    "texture": [
+      1024,
+      256
+    ],
+    "mask": [
+      1024,
+      256
+    ],
+    "canvas": [
+      1920,
+      1080
+    ],
+    "distance": 100
+  }
+]

@@ -35,7 +35,8 @@ os.makedirs(OUT, exist_ok=True)
 
 BAY = 3.2
 FLOOR = 3.2
-PX_PER_M = 40  # 512 px over 12.8 m
+PX_PER_M = 40  # Non-facade defaults stay at 512 px over 12.8 m.
+FACADE_PX_PER_M = 80  # Retain facade detail at the allowed 22 m inspection zoom.
 # Which object axis runs "up" the texture: z on a facade (built in XZ), y on the roof.
 VERT_AXIS = 2
 
@@ -552,7 +553,7 @@ for name, (build, (w, h), seed) in STYLES.items():
             mats["lit_v"] = [mat_emit("lit_full", 1.0), mat_emit("lit_mid", 0.7), mat_emit("lit_dim", 0.45)]
             world(0.0)
         build(mats, rng, lit_mode)
-        camera(w / 2, h / 2, w, h)
+        camera(w / 2, h / 2, w, h, px_per_m=FACADE_PX_PER_M)
         bpy.context.scene.cycles.samples = SAMPLES if not lit_mode else 4
         bpy.context.scene.cycles.use_denoising = not lit_mode
         render(os.path.join(OUT, f"{name}{'_lit' if lit_mode else ''}.png"))

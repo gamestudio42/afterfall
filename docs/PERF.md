@@ -554,3 +554,81 @@ For the laptop's discrete GPU, prefix with
 The regular CI suite skips these six hardware probes but runs the frozen-volley
 visual regression and effect-priority unit tests. No new runtime assets or
 rendering passes were introduced.
+
+## City sectors and isolated render cost (2026-12-24)
+
+The approved character preview remains opt-in. These measurements investigate
+render cost without changing the simulation, material palette, animation or
+lighting. They do not replace human recognition or campaign playtests.
+
+### Dense imported buildings
+
+`BUILDING_PROFILE=1` runs `tests/e2e/building-sectors.spec.ts` against the archived
+800 m London Soho import (1,129 buildings), with 40 survivors and 256 mixed
+infected frozen on a central street. It compares the original merged submission
+with 160 m indexed sectors in the same renderer. Each arm receives 120 GPU query
+samples in ABBA order, after 30 warm-up frames per block. GPU disjoint/software
+results fail the probe. Shadows, materials, camera and resolution stay fixed.
+
+- Intel RPL-P, high / 1920 × 1080 / post on: GPU p50 **63.43 → 50.38 ms**,
+  p95 **69.65 → 57.01 ms**. CPU submission p50 **3.0 → 3.4 ms**.
+- Intel RPL-P, low / 1152 × 648 / post off: GPU p50 **40.38 → 26.59 ms**,
+  p95 **44.47 → 28.17 ms**. CPU submission p50 **2.4 → 2.8 ms**.
+- RTX 4050, high: GPU p50 **8.16 → 6.93 ms**, p95 **8.25 → 7.00 ms**.
+  CPU submission p50 **1.6 → 1.7 ms**.
+- RTX 4050, low: GPU p50 **6.08 → 4.97 ms**, p95 **6.28 → 5.02 ms**.
+  CPU submission p50 **1.5 → 1.6 ms**.
+
+The high central view submits 4.19 M rather than 6.06 M triangles including
+shadows, at 266 rather than 190 draw calls. The 25 sector index buffers cost
+about 21 MiB; vertex buffers are shared. The gain is lower GPU work, with slightly
+higher CPU submission and memory use. These frozen GPU timings are not display
+FPS and do not prove 60 Hz on the integrated GPU. Maps below 512 buildings keep
+the original path. See [PLAYTEST.md](PLAYTEST.md) for the pixel-order tolerance,
+picking, repainting, shadow and geometry checks.
+
+Raw reports: [Intel high](art/city-performance/sectors-intel-high.json),
+[Intel low](art/city-performance/sectors-intel-low.json),
+[RTX high](art/city-performance/sectors-nvidia-high.json),
+[RTX low](art/city-performance/sectors-nvidia-low.json).
+
+### Environment, post-processing and characters
+
+`ENVIRONMENT_PROFILE=1` runs `tests/e2e/environment-profile.spec.ts` on generated
+seed 4242, with the same 40/256 preview cast, 1080p/high/post on and frozen
+noon/night views. Four modes run in forward/reverse order, 120 GPU samples each:
+full rendering, no environment lighting, no bloom/grade, and hidden character
+meshes. All retain the same MSAA target; markers and contact shadows remain in
+the last mode. These are diagnostic controls, not proposed quality settings.
+
+Intel GPU p50 at noon: full **37.79 ms**, no environment **33.93 ms**, no effects
+**32.86 ms**, no characters **33.79 ms**. At night: **38.10 / 33.24 / 32.03 /
+33.60 ms**, respectively. Removing character meshes saves only about 10–12% in
+this fixture; a billboard substitute cannot be assumed to recover all of that
+cost. Environment and post-processing matter too, but removing them changes the
+approved appearance. These overlapping differences must not be added together.
+
+RTX full p50 was **5.75 ms** at noon and **3.48 ms** at night. Its controls show
+unstable relative timings (night without environment: **5.42 ms**), consistent
+with changing device clocks; no causal percentage is inferred from that run.
+All four modes preserved simulation, entity counts and target dimensions.
+
+Raw reports: [Intel noon](art/city-performance/environment-intel-12.json),
+[Intel night](art/city-performance/environment-intel-23.json),
+[RTX noon](art/city-performance/environment-nvidia-12.json),
+[RTX night](art/city-performance/environment-nvidia-23.json).
+
+### Reproduction
+
+```sh
+PW_GPU=hardware BUILDING_PROFILE=1 pnpm test:e2e tests/e2e/building-sectors.spec.ts --workers=1
+PW_GPU=hardware ENVIRONMENT_PROFILE=1 pnpm test:e2e tests/e2e/environment-profile.spec.ts --workers=1
+PW_GPU=hardware ENDURANCE_MAP=tests/fixtures/imported-city/london-soho.json.gz ENDURANCE_MINUTES=12 pnpm test:e2e tests/e2e/imported-endurance.spec.ts --workers=1
+```
+
+Use a visible hardware browser for sustained display-frame measurements. On
+this hybrid laptop, RTX selection also requires
+`__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia`; verify the adapter
+in the output. Do not run other GPU probes or heavy builds simultaneously.
+The compressed import and provenance are in `tests/fixtures/imported-city` and
+are test-only, not part of the shipped game. © OpenStreetMap contributors, ODbL.

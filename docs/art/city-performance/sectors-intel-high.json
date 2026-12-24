@@ -1,0 +1,111 @@
+{
+  "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+  "quality": "high",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "buildings": 1129,
+  "sectors": 25,
+  "indexBytes": 21990480,
+  "rows": [
+    {
+      "diagnosis": null,
+      "name": "day",
+      "changed": 0,
+      "peak": 0,
+      "meanByteDifference": 0,
+      "samePicks": true,
+      "picks": [
+        -1,
+        -1,
+        10,
+        -1,
+        -1,
+        -1,
+        100,
+        54,
+        38
+      ],
+      "oldCalls": 190,
+      "calls": 266,
+      "oldTriangles": 6058171,
+      "triangles": 4190172,
+      "unchanged": true
+    },
+    {
+      "diagnosis": null,
+      "name": "night",
+      "changed": 0,
+      "peak": 0,
+      "meanByteDifference": 0,
+      "samePicks": true,
+      "picks": [
+        -1,
+        -1,
+        10,
+        -1,
+        -1,
+        -1,
+        100,
+        54,
+        38
+      ],
+      "oldCalls": 191,
+      "calls": 271,
+      "oldTriangles": 6058173,
+      "triangles": 4241303,
+      "unchanged": true
+    },
+    {
+      "diagnosis": null,
+      "name": "edge",
+      "changed": 97,
+      "peak": 20,
+      "meanByteDifference": 0.0003279320987654321,
+      "samePicks": true,
+      "picks": [
+        86,
+        58,
+        -1,
+        40,
+        -1,
+        96,
+        -1,
+        17,
+        70
+      ],
+      "oldCalls": 215,
+      "calls": 372,
+      "oldTriangles": 6096522,
+      "triangles": 5188786,
+      "unchanged": true
+    }
+  ],
+  "timing": {
+    "gpu": {
+      "before": {
+        "samples": 120,
+        "p50": 63.43052,
+        "p95": 69.654114
+      },
+      "after": {
+        "samples": 120,
+        "p50": 50.38,
+        "p95": 57.00552
+      }
+    },
+    "cpu": {
+      "before": {
+        "samples": 120,
+        "p50": 3,
+        "p95": 5.5999999940395355
+      },
+      "after": {
+        "samples": 120,
+        "p50": 3.4000000059604645,
+        "p95": 5.800000011920929
+      }
+    }
+  }
+}

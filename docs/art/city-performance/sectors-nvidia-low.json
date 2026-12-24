@@ -1,0 +1,111 @@
+{
+  "adapter": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4050 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+  "quality": "low",
+  "canvas": [
+    1152,
+    648
+  ],
+  "buildings": 1129,
+  "sectors": 25,
+  "indexBytes": 21990480,
+  "rows": [
+    {
+      "diagnosis": null,
+      "name": "day",
+      "changed": 0,
+      "peak": 1,
+      "meanByteDifference": 0.0000013395919067215363,
+      "samePicks": true,
+      "picks": [
+        -1,
+        -1,
+        10,
+        -1,
+        -1,
+        -1,
+        100,
+        54,
+        38
+      ],
+      "oldCalls": 176,
+      "calls": 252,
+      "oldTriangles": 6058157,
+      "triangles": 4190158,
+      "unchanged": true
+    },
+    {
+      "diagnosis": null,
+      "name": "night",
+      "changed": 0,
+      "peak": 1,
+      "meanByteDifference": 0.0000013395919067215363,
+      "samePicks": true,
+      "picks": [
+        -1,
+        -1,
+        10,
+        -1,
+        -1,
+        -1,
+        100,
+        54,
+        38
+      ],
+      "oldCalls": 177,
+      "calls": 257,
+      "oldTriangles": 6058159,
+      "triangles": 4241289,
+      "unchanged": true
+    },
+    {
+      "diagnosis": null,
+      "name": "edge",
+      "changed": 23,
+      "peak": 34,
+      "meanByteDifference": 0.0002290702160493827,
+      "samePicks": true,
+      "picks": [
+        86,
+        58,
+        -1,
+        40,
+        -1,
+        96,
+        -1,
+        17,
+        70
+      ],
+      "oldCalls": 201,
+      "calls": 358,
+      "oldTriangles": 6096508,
+      "triangles": 5188772,
+      "unchanged": true
+    }
+  ],
+  "timing": {
+    "gpu": {
+      "before": {
+        "samples": 120,
+        "p50": 6.078464,
+        "p95": 6.280192
+      },
+      "after": {
+        "samples": 120,
+        "p50": 4.965376,
+        "p95": 5.023744
+      }
+    },
+    "cpu": {
+      "before": {
+        "samples": 120,
+        "p50": 1.5,
+        "p95": 2.7000000178813934
+      },
+      "after": {
+        "samples": 120,
+        "p50": 1.5999999940395355,
+        "p95": 2.100000023841858
+      }
+    }
+  }
+}

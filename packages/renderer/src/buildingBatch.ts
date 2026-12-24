@@ -79,6 +79,10 @@ const CORNICE_OUT = 0.12;
 /** `iron` is untextured: the members of a lattice tower (lattice.ts). */
 export const GROUPS = ["residential", "office", "industrial", "storefront", "roof", "trim", "iron"] as const;
 export type Group = (typeof GROUPS)[number];
+// Small maps keep the cheaper single submission; dense imported cities can
+// discard whole sectors without duplicating their vertex attributes.
+const BUILDING_SECTOR_FROM = 512;
+const BUILDING_SECTOR_SIZE = 160;
 
 interface Range {
   group: Group;
@@ -145,7 +149,7 @@ export function buildingDecay(b: Pick<BuildingDef, "index">): number {
 }
 
 /**
- * All buildings as extruded outlines in one merged mesh: facades by style,
+ * All buildings share merged vertex buffers, with spatial sectors on large maps: facades by style,
  * a shop front on the ground floor of shops, a cornice and parapet around a
  * textured roof. Vertex colours carry the per-building tint (type, explored,
  * looted, function, overlays), so the facade maps are near neutral and
@@ -166,7 +170,12 @@ export class BuildingBatch {
   /** Vertex ranges repainted since the last commit. */
   private dirty: Range[] = [];
 
-  constructor(buildings: BuildingDef[], terrain?: TerrainDef, region: BiomeVisuals = BIOME_VISUALS.temperate) {
+  constructor(
+    buildings: BuildingDef[],
+    terrain?: TerrainDef,
+    region: BiomeVisuals = BIOME_VISUALS.temperate,
+    sectorSize = buildings.length >= BUILDING_SECTOR_FROM ? BUILDING_SECTOR_SIZE : 0,
+  ) {
     const parts = Object.fromEntries(GROUPS.map((g) => [g, new Builder()])) as Record<Group, Builder>;
     const local: { group: Group; start: number; count: number }[][] = [];
     const seats = buildings.map((b) => buildingSeat(b, terrain));
@@ -290,6 +299,14 @@ export class BuildingBatch {
       GROUPS.map((g) => this.materials[g]),
     );
     this.mesh.castShadow = this.mesh.receiveShadow = true;
+    if (sectorSize > 0) {
+      for (const sector of buildingSectors(buildings, this.ranges, geo, this.mesh.material as THREE.Material[], sectorSize))
+        this.mesh.add(sector);
+      // Retain the original attributes for repainting and triangle ownership,
+      // but submit only independently culled sectors. Shadow views cull them
+      // separately, so an off-camera building can still cast a visible shadow.
+      geo.setDrawRange(0, 0);
+    }
   }
 
   /**
@@ -381,15 +398,70 @@ export class BuildingBatch {
 
   /** Building under the ray, or -1. */
   pick(raycaster: THREE.Raycaster): number {
-    const hit = raycaster.intersectObject(this.mesh, false)[0];
+    const hit = raycaster.intersectObject(this.mesh, true)[0];
     if (!hit || hit.faceIndex == null) return -1;
-    return this.triOwner[hit.faceIndex] ?? -1;
+    const index = (hit.object as THREE.Mesh).geometry.index;
+    const triangle = index ? Math.floor(index.getX(hit.faceIndex * 3) / 3) : hit.faceIndex;
+    return this.triOwner[triangle] ?? -1;
   }
 
   dispose(): void {
+    for (const sector of this.mesh.children) (sector as THREE.Mesh).geometry.dispose();
     this.mesh.geometry.dispose();
     for (const g of GROUPS) this.materials[g].dispose();
   }
+}
+
+/** Index-only sectors share all vertex buffers, including live colour/glow updates. */
+function buildingSectors(
+  buildings: BuildingDef[],
+  ranges: Range[][],
+  source: THREE.BufferGeometry,
+  materials: THREE.Material[],
+  size: number,
+): THREE.Mesh[] {
+  const bins = new Map<string, Range[]>();
+  buildings.forEach((b, i) => {
+    const key = `${Math.floor((b.rect.x + b.rect.w / 2) / size)},${Math.floor((b.rect.y + b.rect.h / 2) / size)}`;
+    const bin = bins.get(key) ?? [];
+    bin.push(...ranges[i]);
+    bins.set(key, bin);
+  });
+  const position = source.getAttribute("position");
+  const result: THREE.Mesh[] = [];
+  for (const [key, ranges] of bins) {
+    const count = ranges.reduce((sum, r) => sum + r.count, 0);
+    if (!count) continue;
+    const geo = new THREE.BufferGeometry();
+    for (const [name, attribute] of Object.entries(source.attributes)) geo.setAttribute(name, attribute);
+    const indices = new Uint32Array(count);
+    const bounds = new THREE.Box3();
+    const point = new THREE.Vector3();
+    let at = 0;
+    for (const [material, group] of GROUPS.entries()) {
+      const start = at;
+      for (const range of ranges) {
+        if (range.group !== group) continue;
+        for (let v = range.start; v < range.start + range.count; v++) {
+          indices[at++] = v;
+          point.fromBufferAttribute(position, v);
+          bounds.expandByPoint(point);
+        }
+      }
+      if (at > start) geo.addGroup(start, at - start, material);
+    }
+    geo.setIndex(new THREE.BufferAttribute(indices, 1));
+    // Using the shared position attribute's bounds would cover the whole city
+    // and defeat culling. Include every indexed vertex, including tall roofs,
+    // cornices, courtyards and terrain offsets, even beyond the nominal sector.
+    geo.boundingBox = bounds;
+    geo.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere());
+    const mesh = new THREE.Mesh(geo, materials);
+    mesh.name = `building-sector-${key}`;
+    mesh.castShadow = mesh.receiveShadow = true;
+    result.push(mesh);
+  }
+  return result;
 }
 
 const tmp = new THREE.Color();

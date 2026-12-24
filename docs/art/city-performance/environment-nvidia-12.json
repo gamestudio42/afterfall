@@ -1,0 +1,48 @@
+{
+  "adapter": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4050 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+  "stats": {
+    "full": {
+      "samples": 120,
+      "p50": 5.748736,
+      "p95": 5.80608
+    },
+    "no-environment": {
+      "samples": 120,
+      "p50": 3.218432,
+      "p95": 5.38112
+    },
+    "no-effects": {
+      "samples": 120,
+      "p50": 3.032064,
+      "p95": 5.213184
+    },
+    "no-characters": {
+      "samples": 120,
+      "p50": 2.917376,
+      "p95": 5.214208
+    }
+  },
+  "calls": {
+    "full": 227,
+    "no-environment": 227,
+    "no-effects": 214,
+    "no-characters": 153
+  },
+  "triangles": {
+    "full": 2203990,
+    "no-environment": 2203990,
+    "no-effects": 2203977,
+    "no-characters": 1251104
+  },
+  "canvas": [
+    1920,
+    1080
+  ],
+  "target": [
+    1920,
+    1080
+  ],
+  "unchanged": true,
+  "survivors": 40,
+  "infected": 256
+}

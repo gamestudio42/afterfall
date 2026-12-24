@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import type { BuildingDef } from "@afterfall/world";
+import type { BuildingDef, TerrainDef } from "@afterfall/world";
 import { BuildingBatch, FLOOR, GROUPS, MODULE, facadeStyle } from "../src/buildingBatch";
 
 function building(index: number, type: string, x: number, floors = 3, w = 10, d = 8): BuildingDef {
@@ -575,5 +575,117 @@ describe("recolouring", () => {
     }
     const glow = batch.mesh.geometry.getAttribute("glow") as THREE.BufferAttribute;
     expect(Array.from(glow.array as Float32Array).filter((g) => g === 1).length).toBeGreaterThan(0);
+  });
+});
+
+describe("spatial building sectors", () => {
+  const city = () => [building(0, "house", -170), building(1, "shop", 0), building(2, "office", 190, 12)];
+
+  it("shares vertex attributes and submits each original vertex exactly once", () => {
+    const batch = new BuildingBatch(city(), undefined, undefined, 80);
+    const source = batch.mesh.geometry;
+    expect(source.drawRange.count).toBe(0);
+    expect(batch.mesh.children.length).toBe(3);
+    const seen = new Set<number>();
+    let submitted = 0;
+    const p = new THREE.Vector3();
+    for (const child of batch.mesh.children) {
+      const sector = child as THREE.Mesh;
+      for (const name of Object.keys(source.attributes)) expect(sector.geometry.getAttribute(name)).toBe(source.getAttribute(name));
+      expect(sector.material).toBe(batch.mesh.material);
+      const index = sector.geometry.index!;
+      for (let i = 0; i < index.count; i++) {
+        const v = index.getX(i);
+        seen.add(v);
+        submitted++;
+        p.fromBufferAttribute(source.getAttribute("position"), v);
+        expect(sector.geometry.boundingBox!.containsPoint(p)).toBe(true);
+      }
+      expect(sector.geometry.groups.reduce((n, g) => n + g.count, 0)).toBe(index.count);
+      expect(sector.castShadow && sector.receiveShadow).toBe(true);
+    }
+    expect(submitted).toBe(source.getAttribute("position").count);
+    expect(seen.size).toBe(submitted);
+    batch.dispose();
+  });
+
+  it("culls independent sectors and preserves roof picking", () => {
+    const source = city(),
+      batch = new BuildingBatch(source, undefined, undefined, 80);
+    const legacy = new BuildingBatch(source, undefined, undefined, 0);
+    batch.mesh.updateMatrixWorld(true);
+    for (const b of source) {
+      const ray = new THREE.Raycaster(new THREE.Vector3(b.rect.x + 5, 100, 4), new THREE.Vector3(0, -1, 0));
+      expect(batch.pick(ray)).toBe(b.index);
+      expect(batch.pick(ray)).toBe(legacy.pick(ray));
+    }
+    const camera = new THREE.OrthographicCamera(-25, 25, 25, -25, 0.1, 200);
+    camera.position.set(5, 100, 4);
+    camera.lookAt(5, 0, 4);
+    camera.updateMatrixWorld();
+    const frustum = new THREE.Frustum().setFromProjectionMatrix(
+      new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    );
+    expect(batch.mesh.children.filter((c) => frustum.intersectsObject(c)).length).toBe(1);
+    batch.dispose();
+    legacy.dispose();
+  });
+
+  it("repaints the shared buffers and disposes every sector geometry", () => {
+    const batch = new BuildingBatch(city(), undefined, undefined, 80);
+    batch.setColors(1, new THREE.Color(0.8, 0.4, 0.2), new THREE.Color(0.2, 0.2, 0.2), 1);
+    batch.commitColors();
+    const source = batch.mesh.geometry;
+    for (const child of batch.mesh.children) {
+      const geo = (child as THREE.Mesh).geometry;
+      expect((geo.getAttribute("color") as THREE.BufferAttribute).version).toBeGreaterThan(0);
+      for (let i = 0; i < geo.index!.count; i++) {
+        const vertex = geo.index!.getX(i);
+        expect(geo.getAttribute("glow").getX(vertex)).toBe(batch.ownerOfTriangle(Math.floor(vertex / 3)) === 1 ? 1 : 0);
+      }
+    }
+    let disposed = 0;
+    for (const geo of [source, ...batch.mesh.children.map((c) => (c as THREE.Mesh).geometry)])
+      geo.addEventListener("dispose", () => disposed++);
+    batch.dispose();
+    expect(disposed).toBe(4);
+  });
+
+  it("bounds the complete building beyond its nominal sector and above terrain", () => {
+    const terrain: TerrainDef = {
+      cell: 10,
+      cols: 41,
+      rows: 2,
+      heights: Array.from({ length: 82 }, (_, i) => (i % 41) * 40),
+      scale: 1,
+      base: 0,
+    };
+    const b = building(0, "house", 190, 3, 100, 8);
+    const batch = new BuildingBatch([b], terrain, undefined, 80);
+    const sector = batch.mesh.children[0] as THREE.Mesh;
+    expect(sector.geometry.boundingBox!.min.x).toBeLessThan(240); // The nominal sector starts at x = 240.
+    expect(sector.geometry.boundingBox!.max.x).toBeGreaterThanOrEqual(290);
+    expect(sector.geometry.boundingBox!.min.y).toBeGreaterThan(70);
+    const p = new THREE.Vector3();
+    for (let i = 0; i < sector.geometry.index!.count; i++) {
+      p.fromBufferAttribute(sector.geometry.getAttribute("position"), sector.geometry.index!.getX(i));
+      expect(sector.geometry.boundingBox!.containsPoint(p)).toBe(true);
+    }
+    batch.dispose();
+  });
+
+  it("automatically partitions large building sets", () => {
+    const buildings = Array.from({ length: 512 }, (_, i) => building(i, "warehouse", i * 12, 1));
+    const batch = new BuildingBatch(buildings);
+    expect(batch.mesh.children.length).toBeGreaterThan(1);
+    expect(batch.mesh.geometry.drawRange.count).toBe(0);
+    batch.dispose();
+  });
+
+  it("keeps small maps on the original submission path", () => {
+    const batch = new BuildingBatch(city());
+    expect(batch.mesh.children).toHaveLength(0);
+    expect(batch.mesh.geometry.drawRange.count).toBe(Infinity);
+    batch.dispose();
   });
 });

@@ -1,0 +1,48 @@
+{
+  "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+  "stats": {
+    "full": {
+      "samples": 120,
+      "p50": 37.788072,
+      "p95": 39.880572
+    },
+    "no-environment": {
+      "samples": 120,
+      "p50": 33.92677,
+      "p95": 36.911666
+    },
+    "no-effects": {
+      "samples": 120,
+      "p50": 32.85901,
+      "p95": 36.803958
+    },
+    "no-characters": {
+      "samples": 120,
+      "p50": 33.793124,
+      "p95": 38.553802
+    }
+  },
+  "calls": {
+    "full": 227,
+    "no-environment": 227,
+    "no-effects": 214,
+    "no-characters": 153
+  },
+  "triangles": {
+    "full": 2203990,
+    "no-environment": 2203990,
+    "no-effects": 2203977,
+    "no-characters": 1251104
+  },
+  "canvas": [
+    1920,
+    1080
+  ],
+  "target": [
+    1920,
+    1080
+  ],
+  "unchanged": true,
+  "survivors": 40,
+  "infected": 256
+}

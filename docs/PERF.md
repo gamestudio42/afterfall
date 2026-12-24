@@ -508,3 +508,49 @@ versus 5.3 ms medians), so their raw GPU/RAF differences are not a defensible ca
 percentage gain. No further speedup is claimed from them. The reliable result of
 this round is the removed draw and the paired frozen-scene output comparison;
 long-session performance on integrated GPUs remains open.
+
+## Crowded night defense feedback (2026-12-24)
+
+`tests/e2e/night-defense.spec.ts` now exercises genuine combat for ten fixed-step
+seconds: 40 rifle survivors, 256 mixed infected, 13 walls and an exposed tower
+with deliberately weakened health. Seed 4242, day 2 at 23:00, camera distance 92,
+1920 by 1080, high quality and post processing on. This is a stress/review
+fixture, not a valid campaign build order or difficulty measurement.
+
+Sixty paused frames warm the scene. GPU queries sample 180 frames after four
+seconds of combat; screenshots occur outside that interval. Camera, canvas,
+quality, population outcome and query completion are asserted. Counts decline
+through real combat, ending at 39 survivors and 149 infected. All recorded final
+states match the old renderer's serialized state. Raw samples, configuration
+and source hashes: [timings.json](art/night-defense/timings.json).
+
+- Intel RPL-P, headless Chromium: GPU p50 29.98–40.73 ms across current/reference
+  characters and clear/rain/snow; p95 33.12–46.82 ms. Forced high quality remains
+  over the 16.7 ms GPU budget. Headless RAF scheduling is irregular, so its frame
+  medians must not be presented as display FPS.
+- RTX 4050, headed Chromium: clear-weather GPU p50 4.67 ms current / 4.22 ms
+  reference; p95 6.80 / 4.43 ms. Both short samples held RAF p50 16.7 ms and p95
+  16.8 ms. This does not establish sustained campaign performance or a relative
+  advantage for either character cast.
+- The initial NVIDIA headless attempt fell back to SwiftShader and was rejected
+  by the probe; it supplies no hardware measurement. The headed rerun confirmed
+  the NVIDIA adapter and passed.
+- The identical clear/current fixture submitted at most 270 draw calls and 510
+  live particles before and after. Sprite capacity remains 24. GPU p50 was
+  29.41 ms before and 32.16 ms after in single Intel runs. These were not repeated,
+  alternating A/B measurements and do not establish either a speedup or equal GPU
+  cost; the purpose of this change is feedback readability. Snapshot/event
+  instrumentation adds CPU work, with event tracking inside the sampled steps.
+  Broader performance work remains open.
+
+Reproduce on a hardware desktop, serially:
+
+```sh
+NIGHT_DEFENSE=1 PW_GPU=hardware pnpm test:e2e tests/e2e/night-defense.spec.ts --workers=1
+```
+
+For the laptop's discrete GPU, prefix with
+`__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia`.
+The regular CI suite skips these six hardware probes but runs the frozen-volley
+visual regression and effect-priority unit tests. No new runtime assets or
+rendering passes were introduced.

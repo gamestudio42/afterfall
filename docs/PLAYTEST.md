@@ -1683,3 +1683,58 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   cases passed on SwiftShader (2.0 minutes). The full hardware headless Chromium
   suite passed: 84 cases, with 36 optional scenarios skipped (3.5 minutes).
   `pnpm audit --audit-level=high` passed with eight moderate advisories remaining.
+
+## Night defense feedback under load
+
+- Intent: keep the threatened community and the point of a breach readable
+  (pillars 2 and 4; hold/count). The player should see who is firing, where the
+  infected make contact and when a defense gives way.
+- Hypothesis before tuning: simultaneous secondary effects can hide or displace
+  the cues needed to read a crowded defense. Compare the same scripted encounter
+  before and after any change, including rain and snow and both character casts.
+- Watch emitted combat events, visible effect admission, character silhouettes,
+  fixed pool budgets and hardware frame/GPU timing. Reject changes that remove
+  action feedback, add unbounded effects or change the simulation outcome.
+- This review uses a controlled encounter with real movement/combat systems;
+  it is not a human campaign playtest or a difficulty/win-rate measurement.
+- Observation: the original renderer dropped 203 of 275 muzzle sprites in the
+  final tower fixture: secondary hits and death clouds occupied the 24 slots.
+  Layer-isolation captures also showed additive particles washing out the firing
+  line, with noise rings blooming into bright bands.
+- Decision: keep bounded priority admission (collapse, then shot/melee, then
+  hit/death, then work). Only lower-priority sprites can be replaced; the most
+  advanced of equally ranked candidates goes first. Equal-priority animations
+  are not restarted. Pool size, cloud caps and particle counts are unchanged.
+- Night-only gains in `vfx.ts`: particles 0.04, spark sprites 0.12, muzzle/melee
+  sprites 0.35; noise-ring colour gain 0.18 in `noiseRing.ts`. All ease back to 1
+  in daylight. Particle gain 0.12 alone still obscured the line and was rejected.
+  Global bloom/grade, character models/animations, tracer paths, noise radius,
+  effect durations and combat rules stay unchanged.
+- Outcome: 166 of 275 muzzle sprites admitted instead of 72. The 109 remaining
+  drops are the bounded simultaneous-volley limit, not a claim that every shot
+  now gets a sprite. No melee or collapse sprite was dropped in this encounter.
+  All six final Intel fixtures and both NVIDIA fixtures ended with the same
+  serialized simulation state as the baseline: 39 survivors, 149 infected and
+  13 of the initial 14 structures. The tower fell through actual combat.
+- A frozen-volley regression failed on the old renderer and passes after the
+  change. With the global night grade fixed, near-white pixels in its central
+  ROI fell from 8.82% to 0.16%, with 217 draw calls and 280 particles in both
+  exposure comparisons. This measures display luminance, not human recognition.
+- Inspected generated clear/rain/snow captures with both character casts and a
+  silent recording of the reference cast: approach and fire, tower collapse
+  around 7 s of recording, followed by the guard's death. Individual infected
+  kinds remain difficult to distinguish in the densest crowd at tactical zoom;
+  the cyan survivor markers also dominate body detail. Those remain review
+  topics, not silently changed art in this pass.
+- Paired captures: [before](art/night-defense/before.png) /
+  [after](art/night-defense/after.png), plus reference-cast
+  [snow](art/night-defense/snow.png) and [rain](art/night-defense/rain.png).
+  GPU results and reproduction are in `PERF.md`.
+- These are scripted visual inspections, not a human campaign playtest. No audio
+  listening review or imported-city defense was performed.
+- Final validation: `pnpm check` passed (592 tests / 77 files, types, lint and
+  format), production build passed, all 67 assets verified, and the audit gate
+  passed with eight moderate advisories remaining. Focused SwiftShader Chromium:
+  3 passed (48.7 s). Full hardware headless Chromium: 85 passed, 42 optional
+  scenarios skipped (2.9 minutes). The six Intel and two headed NVIDIA defense
+  probes passed separately, as did the recorded reference-cast run.

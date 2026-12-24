@@ -1465,6 +1465,7 @@ export class GameRenderer {
     this.hemi.groundColor.set(daylight > 0.3 ? atmosphere.groundFill : 0x232838);
     this.scene.environmentIntensity = envFill;
     this.daylight = daylight;
+    this.vfx.setDaylight(daylight);
     this.postFx?.setMood(daylight, w.dim, atmosphere);
     // The fog and the clear colour take the sky's horizon, so the far ground
     // dissolves into the dome instead of meeting it at a line.

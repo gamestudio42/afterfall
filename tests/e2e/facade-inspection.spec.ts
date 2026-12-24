@@ -66,7 +66,25 @@ test("inspect all facade families at the closest allowed zoom and tactical dista
             g.setSpeed(0);
             g.ignoreMouse = true;
             g.keys.clear();
-            const b = g.sim.city.buildings.filter((b: any) => b.type === type).sort((a: any, b: any) => a.height - b.height)[0];
+            // One-storey shops use their upper facade material throughout. Pick a
+            // two-storey shop so the storefront band is actually in the frame;
+            // industrial glazing occupies alternating rows of the shifted module.
+            const minHeight = style === "storefront" ? 6.4 : 0;
+            const trees = r.vegetation.species.flatMap((s: any) => s.list).filter((p: any) => p.species !== "bush");
+            const clearView = (b: any) => {
+              if (style !== "industrial") return true;
+              const yaw = Math.atan2(b.facing.x, b.facing.y) + 0.25;
+              return trees.every((p: any) => {
+                const dx = p.x - b.entrance.x,
+                  dz = p.z - b.entrance.y;
+                const along = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+                const across = Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw));
+                return along < -3 || along > 26 || across > 5 + p.scale * 2;
+              });
+            };
+            const b = g.sim.city.buildings
+              .filter((b: any) => b.type === type && b.height >= minHeight && (style !== "industrial" || b.index % 2 === 1) && clearView(b))
+              .sort((a: any, b: any) => a.height - b.height)[0];
             if (!b) throw new Error(`Missing ${type} fixture`);
             g.sim.state.buildings[b.index].fn = "shelter";
             r.refreshBuildingColors();
@@ -84,6 +102,7 @@ test("inspect all facade families at the closest allowed zoom and tactical dista
             return {
               png: r.canvas.toDataURL("image/png"),
               adapter: r.gpuName,
+              building: { index: b.index, height: b.height, type: b.type },
               calls: r.drawCalls,
               triangles: r.trianglesRendered,
               texture: [mat.map.image.width, mat.map.image.height],

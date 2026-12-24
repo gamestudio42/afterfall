@@ -2,13 +2,13 @@
   "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
   "before": {
     "samples": 120,
-    "p50": 38.472708,
-    "p95": 43.736979
+    "p50": 36.194531,
+    "p95": 40.127135
   },
   "after": {
     "samples": 120,
-    "p50": 38.032708,
-    "p95": 41.231041
+    "p50": 35.929531,
+    "p95": 40.856145
   },
   "canvas": [
     1920,

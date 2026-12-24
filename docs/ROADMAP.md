@@ -147,9 +147,12 @@ default rollout. Human recognition in motion and broader hardware remain open.
 See [PERF.md](PERF.md) for the controlled fixture and limits.
 
 The goal before the first human playtest is a coherent, finished-looking city.
-Done so far: facades, roofs, parapets, sidewalks, curbs, doors and the rooftop kit. Still open:
-
-- **Facade maps at 1024 px**, if the closest zoom shows the 40 px/m bake.
+Done so far: facades, roofs, parapets, sidewalks, curbs, doors and the rooftop kit.
+The inspection pass now rebakes all four facade families and lit-window masks
+at 80 px/m (1024 px wide), retaining the authored style and tactical appearance.
+Paired Intel/RTX samples found no material frame-cost increase in the frozen
+scene; the tradeoff is 216 KB transferred and approximately 26 MiB more GPU
+texture storage. Captures, measurements and limits are in [PLAYTEST.md](PLAYTEST.md).
 
 1. **Broaden hardware coverage and lower the integrated GPU cost.** The Characters v1 probe covers a full mixed horde on RTX 4050 and Intel RPL-P. The discrete GPU meets the target in this fixture; the integrated GPU does not at forced high quality. Short automatic-quality and scene-cost samples are now recorded in `PERF.md`, and the inconsistent resolution floor is fixed. Imported maps, sustained sessions and broader hardware still need measurement.
 2. **Bloom, grade and a sky environment: shipped and included in the character hardware probe.** `packages/renderer/src/post.ts` draws the scene into a half-float MSAA target, blooms what is over the moment's threshold (lamps and lit windows at night, only highlights by day), tone maps, then grades (split tone, saturation, contrast, vignette) by the hour. It and the sky environment are off under a software rasteriser (the environment alone took a SwiftShader frame from 334 to 523 ms and the e2e job past its timeouts), so CI and the probes cost what they did, and F4 or `?post=on|off` override it (decision 46). The light changed with it: a prefiltered sky lights by the normal, the hemisphere fill dropped from 1.6 to 1.0 by day so shadows have depth, and the moon rose from 1.0 to 2.3 so the night reads. The new probe includes the complete chain; an isolated effect-cost breakdown remains open, with item 1.

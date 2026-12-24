@@ -5,13 +5,18 @@
     "distance": 22,
     "comparison": {
       "sameBudget": true,
-      "meanByteDifference": 0.3917356288580247
+      "meanByteDifference": 0.39172984182098763
     }
   },
   {
     "style": "residential",
     "hour": 12,
     "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "building": {
+      "index": 7,
+      "height": 10.200000000000001,
+      "type": "apartment"
+    },
     "calls": 166,
     "triangles": 1522060,
     "texture": [
@@ -34,13 +39,18 @@
     "distance": 100,
     "comparison": {
       "sameBudget": true,
-      "meanByteDifference": 0.07873312114197531
+      "meanByteDifference": 0.07872492283950618
     }
   },
   {
     "style": "residential",
     "hour": 12,
     "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "building": {
+      "index": 7,
+      "height": 10.200000000000001,
+      "type": "apartment"
+    },
     "calls": 176,
     "triangles": 1457032,
     "texture": [
@@ -63,13 +73,18 @@
     "distance": 22,
     "comparison": {
       "sameBudget": true,
-      "meanByteDifference": 0.11074170524691358
+      "meanByteDifference": 0.1107373649691358
     }
   },
   {
     "style": "office",
     "hour": 12,
     "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "building": {
+      "index": 54,
+      "height": 13.4,
+      "type": "office"
+    },
     "calls": 178,
     "triangles": 1654830,
     "texture": [
@@ -92,13 +107,18 @@
     "distance": 100,
     "comparison": {
       "sameBudget": true,
-      "meanByteDifference": 0.06691213348765432
+      "meanByteDifference": 0.0669212962962963
     }
   },
   {
     "style": "office",
     "hour": 12,
     "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "building": {
+      "index": 54,
+      "height": 13.4,
+      "type": "office"
+    },
     "calls": 178,
     "triangles": 1710002,
     "texture": [
@@ -121,15 +141,20 @@
     "distance": 22,
     "comparison": {
       "sameBudget": true,
-      "meanByteDifference": 0.11255304783950618
+      "meanByteDifference": 0.10921826774691358
     }
   },
   {
     "style": "industrial",
     "hour": 12,
     "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
-    "calls": 174,
-    "triangles": 1331632,
+    "building": {
+      "index": 109,
+      "height": 3.8000000000000003,
+      "type": "warehouse"
+    },
+    "calls": 163,
+    "triangles": 1184226,
     "texture": [
       1024,
       1024
@@ -150,15 +175,20 @@
     "distance": 100,
     "comparison": {
       "sameBudget": true,
-      "meanByteDifference": 0.03675250771604938
+      "meanByteDifference": 0.06847849151234568
     }
   },
   {
     "style": "industrial",
     "hour": 12,
     "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
-    "calls": 162,
-    "triangles": 1336232,
+    "building": {
+      "index": 109,
+      "height": 3.8000000000000003,
+      "type": "warehouse"
+    },
+    "calls": 175,
+    "triangles": 1432276,
     "texture": [
       1024,
       1024
@@ -179,44 +209,54 @@
     "distance": 22,
     "comparison": {
       "sameBudget": true,
-      "meanByteDifference": 0.08120418595679012
+      "meanByteDifference": 0.20859230324074074
     }
   },
   {
     "style": "storefront",
     "hour": 12,
     "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
-    "calls": 174,
-    "triangles": 1313702,
-    "texture": [
-      1024,
-      256
-    ],
-    "mask": [
-      1024,
-      256
-    ],
-    "canvas": [
-      1920,
-      1080
-    ],
-    "distance": 22
-  },
-  {
-    "style": "storefront",
-    "hour": 12,
-    "distance": 100,
-    "comparison": {
-      "sameBudget": true,
-      "meanByteDifference": 0.09135127314814814
-    }
-  },
-  {
-    "style": "storefront",
-    "hour": 12,
-    "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "building": {
+      "index": 3,
+      "height": 7,
+      "type": "shop"
+    },
     "calls": 178,
-    "triangles": 1323406,
+    "triangles": 1652402,
+    "texture": [
+      1024,
+      256
+    ],
+    "mask": [
+      1024,
+      256
+    ],
+    "canvas": [
+      1920,
+      1080
+    ],
+    "distance": 22
+  },
+  {
+    "style": "storefront",
+    "hour": 12,
+    "distance": 100,
+    "comparison": {
+      "sameBudget": true,
+      "meanByteDifference": 0.04603153935185185
+    }
+  },
+  {
+    "style": "storefront",
+    "hour": 12,
+    "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "building": {
+      "index": 3,
+      "height": 7,
+      "type": "shop"
+    },
+    "calls": 166,
+    "triangles": 1504048,
     "texture": [
       1024,
       256
@@ -237,13 +277,18 @@
     "distance": 22,
     "comparison": {
       "sameBudget": true,
-      "meanByteDifference": 0.5432691936728395
+      "meanByteDifference": 0.5418860918209877
     }
   },
   {
     "style": "residential",
     "hour": 23,
     "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "building": {
+      "index": 7,
+      "height": 10.200000000000001,
+      "type": "apartment"
+    },
     "calls": 167,
     "triangles": 1521786,
     "texture": [
@@ -266,13 +311,18 @@
     "distance": 100,
     "comparison": {
       "sameBudget": true,
-      "meanByteDifference": 0.07263937114197531
+      "meanByteDifference": 0.07668065200617284
     }
   },
   {
     "style": "residential",
     "hour": 23,
     "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "building": {
+      "index": 7,
+      "height": 10.200000000000001,
+      "type": "apartment"
+    },
     "calls": 177,
     "triangles": 1457118,
     "texture": [
@@ -295,13 +345,18 @@
     "distance": 22,
     "comparison": {
       "sameBudget": true,
-      "meanByteDifference": 0.15616415895061728
+      "meanByteDifference": 0.15617621527777778
     }
   },
   {
     "style": "office",
     "hour": 23,
     "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "building": {
+      "index": 54,
+      "height": 13.4,
+      "type": "office"
+    },
     "calls": 179,
     "triangles": 1654890,
     "texture": [
@@ -324,13 +379,18 @@
     "distance": 100,
     "comparison": {
       "sameBudget": true,
-      "meanByteDifference": 0.0653467399691358
+      "meanByteDifference": 0.0653809799382716
     }
   },
   {
     "style": "office",
     "hour": 23,
     "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "building": {
+      "index": 54,
+      "height": 13.4,
+      "type": "office"
+    },
     "calls": 179,
     "triangles": 1710062,
     "texture": [
@@ -353,15 +413,20 @@
     "distance": 22,
     "comparison": {
       "sameBudget": true,
-      "meanByteDifference": 0.08766010802469136
+      "meanByteDifference": 0.0803978587962963
     }
   },
   {
     "style": "industrial",
     "hour": 23,
     "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
-    "calls": 175,
-    "triangles": 1331666,
+    "building": {
+      "index": 109,
+      "height": 3.8000000000000003,
+      "type": "warehouse"
+    },
+    "calls": 164,
+    "triangles": 1184260,
     "texture": [
       1024,
       1024
@@ -382,15 +447,20 @@
     "distance": 100,
     "comparison": {
       "sameBudget": true,
-      "meanByteDifference": 0.03232060185185185
+      "meanByteDifference": 0.0548095100308642
     }
   },
   {
     "style": "industrial",
     "hour": 23,
     "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
-    "calls": 163,
-    "triangles": 1336266,
+    "building": {
+      "index": 109,
+      "height": 3.8000000000000003,
+      "type": "warehouse"
+    },
+    "calls": 176,
+    "triangles": 1432310,
     "texture": [
       1024,
       1024
@@ -411,15 +481,20 @@
     "distance": 22,
     "comparison": {
       "sameBudget": true,
-      "meanByteDifference": 0.07954571759259259
+      "meanByteDifference": 0.1745216049382716
     }
   },
   {
     "style": "storefront",
     "hour": 23,
     "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
-    "calls": 175,
-    "triangles": 1313710,
+    "building": {
+      "index": 3,
+      "height": 7,
+      "type": "shop"
+    },
+    "calls": 179,
+    "triangles": 1652410,
     "texture": [
       1024,
       256
@@ -440,15 +515,20 @@
     "distance": 100,
     "comparison": {
       "sameBudget": true,
-      "meanByteDifference": 0.0824879436728395
+      "meanByteDifference": 0.03950135030864198
     }
   },
   {
     "style": "storefront",
     "hour": 23,
     "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
-    "calls": 179,
-    "triangles": 1323414,
+    "building": {
+      "index": 3,
+      "height": 7,
+      "type": "shop"
+    },
+    "calls": 167,
+    "triangles": 1504056,
     "texture": [
       1024,
       256

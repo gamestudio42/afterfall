@@ -1910,11 +1910,23 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   ceiling, and the largest facade is 145 KB against 512 KB per file. The eight
   RGBA textures with mipmaps require approximately 34.7 MiB instead of 8.7 MiB
   (26 MiB extra GPU storage); JPEG transfer size is not GPU memory usage.
-- Intel RPL-P paired frozen-scene GPU p50: 38.47 ms before / 38.03 ms after,
-  p95 43.74 / 41.23 ms, 120 samples per arm in ABBA order. This short sample
+- Intel RPL-P paired frozen-scene GPU p50: 36.19 ms before / 35.93 ms after,
+  p95 40.13 / 40.86 ms, 120 samples per arm in ABBA order. This short sample
   finds no material added frame cost and is not a speedup or sustained-FPS
   claim. Both texture sets stay resident in this diagnostic comparison.
 - [Close before](art/facade-resolution/residential-12-22-before.png) /
   [close after](art/facade-resolution/residential-12-22.png) /
   [night](art/facade-resolution/residential-23-22.png) /
   [tactical](art/facade-resolution/residential-12-100.png).
+- RTX 4050 repeated the same 16 comparisons with unchanged draws and no
+  WebGL errors. Paired GPU p50: 3.25 / 3.31 ms, p95 3.57 / 3.75 ms. Raw
+  [Intel](art/facade-resolution/intel-timing.json) and
+  [NVIDIA](art/facade-resolution/nvidia-timing.json) samples and
+  [source hashes](art/facade-resolution/sources.json) identify the measured assets.
+  This does not establish behavior on lower-memory or mobile devices.
+- Final validation: `pnpm check` passed (609 tests / 78 files, types, lint
+  and formatting), production build passed (1,355.82 KB raw / 407.20 KB gzip),
+  and all 67 assets passed. Full hardware Chromium: 94 passed, 43 optional
+  scenarios skipped. The optional inspection passed on both adapters after
+  correcting its selection to show a two-storey storefront and an unobscured
+  industrial glazing row. No human playtest or mobile memory certification.

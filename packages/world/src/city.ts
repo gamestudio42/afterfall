@@ -129,6 +129,13 @@ export interface RailDef {
   path: Vec2[];
 }
 
+/** Explicitly mapped barrier-equipped level crossing; decorative only. */
+export interface RailCrossingDef {
+  id: string;
+  x: number;
+  y: number;
+}
+
 /** Where a map came from, kept with saves so the same map can be rebuilt. */
 export interface MapSource {
   kind: "osm";
@@ -158,6 +165,8 @@ export interface CityMap {
   waters?: WaterDef[];
   /** Railways, on imported maps that have any. */
   rails?: RailDef[];
+  /** Optional visual crossing furniture; absent in older saves. */
+  railCrossings?: RailCrossingDef[];
   /** Bridge decks over that water. */
   bridges?: BridgeDef[];
   /** Defensive walls, on imported maps that have any. */

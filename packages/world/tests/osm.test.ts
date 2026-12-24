@@ -578,3 +578,37 @@ describe("an 800 m real place", () => {
     expect(at800.buildings.length).toBeGreaterThan(at600.buildings.length);
   });
 });
+
+describe("visual railway crossing metadata", () => {
+  it("requests explicit level crossing nodes with the optional terrain data", () => {
+    expect(overpassTerrainQuery(opts.lat, opts.lon, opts.size)).toContain('node["railway"="level_crossing"]');
+  });
+  it("keeps only declared barriers, deduplicates them and preserves navigation", () => {
+    const data = syntheticOverpass();
+    const node = {
+      type: "node" as const,
+      id: 99101,
+      lat: opts.lat,
+      lon: opts.lon,
+      tags: { railway: "level_crossing", "crossing:barrier": "half" },
+    };
+    const baseline = cityFromOverpass(data, opts);
+    const city = cityFromOverpass(
+      {
+        elements: [
+          ...data.elements,
+          node,
+          node,
+          { ...node, id: 99102, tags: { railway: "level_crossing", "crossing:barrier": "no" } },
+          { ...node, id: 99103, tags: { railway: "level_crossing" } },
+          { ...node, id: 99104, lat: opts.lat + 1 },
+        ],
+      },
+      opts,
+    );
+    expect(city.railCrossings).toEqual([{ id: "rc99101", x: 240, y: 240 }]);
+    expect(baseline.railCrossings).toBeUndefined();
+    expect(Array.from(NavGrid.fromCity(city).kind)).toEqual(Array.from(NavGrid.fromCity(baseline).kind));
+    expect(city.buildings).toEqual(baseline.buildings);
+  });
+});

@@ -1603,3 +1603,45 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   not human playtests. No live-location import, long campaign or FPS benchmark
   was run. One additional noise evaluation and derivative filtering add fragment
   work; unchanged draw/texture counts do not establish unchanged GPU time.
+
+## Facade-local weathering
+
+- Intent: make the city feel like real buildings being reclaimed (pillars 1 and 3),
+  while choosing headquarters and reading scavenging routes. Hypothesis: rain
+  marks should follow each wall and its openings, including diagonal footprints,
+  instead of turning into broad stripes when a wall crosses the map axes.
+- Keep the approved palette, regional moisture/dust, architecture, glazing,
+  settlement lights and gameplay. Replace the regional streak pattern inside the
+  existing material; add no geometry, textures or drawing passes.
+- Reject if diagonal walls stretch the pattern, windows or doorways become less
+  readable, or fine marks shimmer at distance. Compare generated/imported scenes,
+  humid/dry/snow profiles and night lighting, and test rotated facade rendering.
+- Kept after reproducing the diagonal failure in a bare-material fixture. Rotating
+  the footprint and camera by -45 degrees used to collapse an entire wall onto
+  one stripe; the mean channel difference against the axial wall was 1.697/255.
+  With wall-local coordinates, both -45 and 90 degree captures match the axial
+  capture exactly on hardware Chromium. Smooth vertical noise removes hard
+  column edges and fades with screen footprint. Untextured iron keeps its prior
+  material treatment.
+- Regression fixture (no atlas or directional light, to isolate the pattern):
+  [before](art/facade-weathering/diagonal-before.png) /
+  [after](art/facade-weathering/diagonal-after.png).
+  Synthetic imported city in a humid profile:
+  [before](art/facade-weathering/imported-before.png) /
+  [after](art/facade-weathering/imported-after.png).
+- Three focused Chromium cases passed on hardware and SwiftShader: rotated
+  geometry plus generated/imported scenes. Inspected close and play-distance
+  temperate, humid, arid and snowy views; inspected settlement windows at night
+  on hardware and software. The simulation clock is set by the fixture, so the paused HUD
+  clock is not a time-of-day assertion.
+- Across the 16 matching daytime hardware captures (two map sources, four
+  biomes, two zooms), draws, triangles and texture counts match the baseline.
+  Building layouts remain unchanged. These are scripted inspections, not a human
+  playtest, live-location import, motion/shimmer review or GPU timing benchmark.
+  The shader replaces a column hash with noise and derivatives; unchanged draw
+  counts alone do not establish equal GPU cost.
+- Final `pnpm check`: 588 tests / 77 files, types, lint and format passed.
+  Production build passed. Full hardware headless Chromium: 82 passed, 36 optional
+  scenarios skipped (3.9 minutes). The first full run had three navigation/context
+  interruptions; all nine cases in the affected files passed in isolation, then
+  the complete suite passed without changes to runtime code or assertions.

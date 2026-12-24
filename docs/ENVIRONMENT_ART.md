@@ -439,6 +439,16 @@ resource/threat colours, and winter snow composes over the weathered roof.
 This is static regional art, not simulated rain, seasonal erosion or gameplay.
 Comparison captures of the same generated city are in `art/regional-buildings`.
 
+Regional streaks now use the facade's horizontal UV coordinate and height above
+its base. The previous world-X-plus-Z projection collapsed on diagonal walls.
+Smooth, vertically elongated noise gives marks soft edges and varied lengths;
+screen derivatives fade the fine pattern at distance. Trim accounts for its
+3 m texture repeat. Existing masonry masks still protect glazing, and regional
+moisture/dust retain their controls. The batch and texture payload are unchanged,
+but noise/derivative arithmetic replaces the old column hash; GPU time has not
+been benchmarked. `art/facade-weathering` compares the diagonal regression fixture
+and a synthetic imported city, before and after.
+
 ## Winter precipitation
 
 The snowy biome now replaces the seeded calendar's rainy days with snowfall.

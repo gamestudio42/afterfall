@@ -1,0 +1,509 @@
+{
+  "date": "2026-12-24",
+  "baseline_commit": "8fa560dd0c56efadaa6099b6e940da31cb3963b9",
+  "source_sha256": {
+    "packages/renderer/src/vfx.ts": "0c52be18e4f7e858ffca919ade5e323fb3fc6c8102d771cd1e7bf9f270a3dfc8",
+    "packages/renderer/src/noiseRing.ts": "e9fc959871440a59595db97e00f1b9284d0768fcf083941cacee648da1194e6e",
+    "packages/renderer/src/GameRenderer.ts": "8e8bfcac7196d1412349782a278fe802d901869b1ded4d1d5267724713bfd077",
+    "tests/e2e/night-defense.spec.ts": "e944b6c2c8a90ea6e7dedd623f82743e5645bf058702994375d433ee16126bbe"
+  },
+  "method": "10 seconds at fixed 1/60 steps; 40 armed survivors and 256 mixed infected initially; 13 walls and an exposed tower at 30 HP; seed 4242; 1080p/high/post on; 180 asynchronous GPU samples after four seconds of combat. Canvas readback and video excluded from measured frames. Intel headless; NVIDIA headed.",
+  "limits": "Short synthetic encounter, not a sustained campaign. Snapshot instrumentation adds CPU work. Intel headless RAF intervals are not a reliable display-FPS metric. The baseline/final single runs are not an alternating performance A/B. No GPU speedup is established.",
+  "baseline": {
+    "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+    "canvas": {
+      "width": 1920,
+      "height": 1080
+    },
+    "quality": "high",
+    "post": true,
+    "camera": [
+      142,
+      0,
+      142
+    ],
+    "expectedCamera": [
+      142,
+      0,
+      142
+    ],
+    "samples": 180,
+    "cpuMs": {
+      "p50": 3.800000011920929,
+      "p95": 6.700000017881393
+    },
+    "gpuMs": {
+      "p50": 29.407239,
+      "p95": 32.126145
+    },
+    "frameMs": {
+      "p50": 16.700000000000728,
+      "p95": 166.6999999999971
+    },
+    "emitted": {
+      "shot": 275,
+      "noise": 275,
+      "hit": 206,
+      "death": 108,
+      "melee": 18,
+      "collapse": 1
+    },
+    "dropped": {
+      "hit": 147,
+      "shot": 203,
+      "death": 72
+    },
+    "maxSprites": 24,
+    "maxParticles": 510,
+    "maxCalls": 270,
+    "initialStructures": 14,
+    "structures": 13,
+    "survivors": 39,
+    "infected": 149,
+    "tick": 24100
+  },
+  "intel": {
+    "night-defense-night-defense-current-clear-chromium": {
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "camera": [
+        142,
+        0,
+        142
+      ],
+      "expectedCamera": [
+        142,
+        0,
+        142
+      ],
+      "samples": 180,
+      "cpuMs": {
+        "p50": 5,
+        "p95": 8.400000005960464
+      },
+      "gpuMs": {
+        "p50": 32.158124,
+        "p95": 40.851093
+      },
+      "frameMs": {
+        "p50": 16.69999999999891,
+        "p95": 183.3000000000011
+      },
+      "emitted": {
+        "shot": 275,
+        "noise": 275,
+        "hit": 206,
+        "death": 108,
+        "melee": 18,
+        "collapse": 1
+      },
+      "dropped": {
+        "hit": 147,
+        "death": 72,
+        "shot": 109
+      },
+      "maxSprites": 24,
+      "maxParticles": 510,
+      "maxCalls": 270,
+      "initialStructures": 14,
+      "structures": 13,
+      "survivors": 39,
+      "infected": 149,
+      "tick": 24100,
+      "simulation_matches_baseline": true,
+      "simulation_sha256": "0b9e2a6342509b9b06dbd022a3f298c11ead41e8f71a1ebea170a1185006e1a9"
+    },
+    "night-defense-night-defense-current-rain-chromium": {
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "camera": [
+        142,
+        0,
+        142
+      ],
+      "expectedCamera": [
+        142,
+        0,
+        142
+      ],
+      "samples": 180,
+      "cpuMs": {
+        "p50": 6.4000000059604645,
+        "p95": 10.599999994039536
+      },
+      "gpuMs": {
+        "p50": 38.302551,
+        "p95": 43.302552
+      },
+      "frameMs": {
+        "p50": 16.700000000000728,
+        "p95": 216.6999999999989
+      },
+      "emitted": {
+        "shot": 275,
+        "noise": 275,
+        "hit": 206,
+        "death": 108,
+        "melee": 18,
+        "collapse": 1
+      },
+      "dropped": {
+        "hit": 147,
+        "death": 72,
+        "shot": 109
+      },
+      "maxSprites": 24,
+      "maxParticles": 510,
+      "maxCalls": 268,
+      "initialStructures": 14,
+      "structures": 13,
+      "survivors": 39,
+      "infected": 149,
+      "tick": 24100,
+      "simulation_matches_baseline": true,
+      "simulation_sha256": "0b9e2a6342509b9b06dbd022a3f298c11ead41e8f71a1ebea170a1185006e1a9"
+    },
+    "night-defense-night-defense-current-snow-chromium": {
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "camera": [
+        142,
+        0,
+        142
+      ],
+      "expectedCamera": [
+        142,
+        0,
+        142
+      ],
+      "samples": 180,
+      "cpuMs": {
+        "p50": 4.299999982118607,
+        "p95": 7.199999988079071
+      },
+      "gpuMs": {
+        "p50": 29.979427,
+        "p95": 33.123281
+      },
+      "frameMs": {
+        "p50": 16.69999999999891,
+        "p95": 183.29999999999927
+      },
+      "emitted": {
+        "shot": 275,
+        "noise": 275,
+        "hit": 206,
+        "death": 108,
+        "melee": 18,
+        "collapse": 1
+      },
+      "dropped": {
+        "hit": 147,
+        "death": 72,
+        "shot": 109
+      },
+      "maxSprites": 24,
+      "maxParticles": 510,
+      "maxCalls": 252,
+      "initialStructures": 14,
+      "structures": 13,
+      "survivors": 39,
+      "infected": 149,
+      "tick": 24100,
+      "simulation_matches_baseline": true,
+      "simulation_sha256": "0b9e2a6342509b9b06dbd022a3f298c11ead41e8f71a1ebea170a1185006e1a9"
+    },
+    "night-defense-night-defense-reference-clear-chromium": {
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "camera": [
+        142,
+        0,
+        142
+      ],
+      "expectedCamera": [
+        142,
+        0,
+        142
+      ],
+      "samples": 180,
+      "cpuMs": {
+        "p50": 7.5999999940395355,
+        "p95": 11.200000017881393
+      },
+      "gpuMs": {
+        "p50": 40.495156,
+        "p95": 45.0375
+      },
+      "frameMs": {
+        "p50": 16.700000000000728,
+        "p95": 199.90000000000146
+      },
+      "emitted": {
+        "shot": 275,
+        "noise": 275,
+        "hit": 206,
+        "death": 108,
+        "melee": 18,
+        "collapse": 1
+      },
+      "dropped": {
+        "hit": 147,
+        "death": 72,
+        "shot": 109
+      },
+      "maxSprites": 24,
+      "maxParticles": 510,
+      "maxCalls": 304,
+      "initialStructures": 14,
+      "structures": 13,
+      "survivors": 39,
+      "infected": 149,
+      "tick": 24100,
+      "simulation_matches_baseline": true,
+      "simulation_sha256": "0b9e2a6342509b9b06dbd022a3f298c11ead41e8f71a1ebea170a1185006e1a9"
+    },
+    "night-defense-night-defense-reference-rain-chromium": {
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "camera": [
+        142,
+        0,
+        142
+      ],
+      "expectedCamera": [
+        142,
+        0,
+        142
+      ],
+      "samples": 180,
+      "cpuMs": {
+        "p50": 7.699999988079071,
+        "p95": 12.199999988079071
+      },
+      "gpuMs": {
+        "p50": 40.730677,
+        "p95": 46.820364
+      },
+      "frameMs": {
+        "p50": 16.700000000000728,
+        "p95": 183.39999999999782
+      },
+      "emitted": {
+        "shot": 275,
+        "noise": 275,
+        "hit": 206,
+        "death": 108,
+        "melee": 18,
+        "collapse": 1
+      },
+      "dropped": {
+        "hit": 147,
+        "death": 72,
+        "shot": 109
+      },
+      "maxSprites": 24,
+      "maxParticles": 510,
+      "maxCalls": 302,
+      "initialStructures": 14,
+      "structures": 13,
+      "survivors": 39,
+      "infected": 149,
+      "tick": 24100,
+      "simulation_matches_baseline": true,
+      "simulation_sha256": "0b9e2a6342509b9b06dbd022a3f298c11ead41e8f71a1ebea170a1185006e1a9"
+    },
+    "night-defense-night-defense-reference-snow-chromium": {
+      "adapter": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-P), OpenGL 4.6)",
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "camera": [
+        142,
+        0,
+        142
+      ],
+      "expectedCamera": [
+        142,
+        0,
+        142
+      ],
+      "samples": 180,
+      "cpuMs": {
+        "p50": 7.799999982118607,
+        "p95": 13.799999982118607
+      },
+      "gpuMs": {
+        "p50": 39.114062,
+        "p95": 44.990416
+      },
+      "frameMs": {
+        "p50": 16.700000000000728,
+        "p95": 200.09999999999854
+      },
+      "emitted": {
+        "shot": 275,
+        "noise": 275,
+        "hit": 206,
+        "death": 108,
+        "melee": 18,
+        "collapse": 1
+      },
+      "dropped": {
+        "hit": 147,
+        "death": 72,
+        "shot": 109
+      },
+      "maxSprites": 24,
+      "maxParticles": 510,
+      "maxCalls": 286,
+      "initialStructures": 14,
+      "structures": 13,
+      "survivors": 39,
+      "infected": 149,
+      "tick": 24100,
+      "simulation_matches_baseline": true,
+      "simulation_sha256": "0b9e2a6342509b9b06dbd022a3f298c11ead41e8f71a1ebea170a1185006e1a9"
+    }
+  },
+  "nvidia": {
+    "night-defense-night-defense-current-clear-chromium": {
+      "adapter": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4050 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "camera": [
+        142,
+        0,
+        142
+      ],
+      "expectedCamera": [
+        142,
+        0,
+        142
+      ],
+      "samples": 180,
+      "cpuMs": {
+        "p50": 3.5,
+        "p95": 5.4000000059604645
+      },
+      "gpuMs": {
+        "p50": 4.670464,
+        "p95": 6.801408
+      },
+      "frameMs": {
+        "p50": 16.69999999999891,
+        "p95": 16.799999999999272
+      },
+      "emitted": {
+        "shot": 275,
+        "noise": 275,
+        "hit": 206,
+        "death": 108,
+        "melee": 18,
+        "collapse": 1
+      },
+      "dropped": {
+        "hit": 147,
+        "death": 72,
+        "shot": 109
+      },
+      "maxSprites": 24,
+      "maxParticles": 510,
+      "maxCalls": 270,
+      "initialStructures": 14,
+      "structures": 13,
+      "survivors": 39,
+      "infected": 149,
+      "tick": 24100,
+      "simulation_matches_baseline": true,
+      "simulation_sha256": "0b9e2a6342509b9b06dbd022a3f298c11ead41e8f71a1ebea170a1185006e1a9"
+    },
+    "night-defense-night-defense-reference-clear-chromium": {
+      "adapter": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4050 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+      "canvas": {
+        "width": 1920,
+        "height": 1080
+      },
+      "quality": "high",
+      "post": true,
+      "camera": [
+        142,
+        0,
+        142
+      ],
+      "expectedCamera": [
+        142,
+        0,
+        142
+      ],
+      "samples": 180,
+      "cpuMs": {
+        "p50": 5.199999988079071,
+        "p95": 7.4000000059604645
+      },
+      "gpuMs": {
+        "p50": 4.224,
+        "p95": 4.425728
+      },
+      "frameMs": {
+        "p50": 16.69999999999891,
+        "p95": 16.799999999999272
+      },
+      "emitted": {
+        "shot": 275,
+        "noise": 275,
+        "hit": 206,
+        "death": 108,
+        "melee": 18,
+        "collapse": 1
+      },
+      "dropped": {
+        "hit": 147,
+        "death": 72,
+        "shot": 109
+      },
+      "maxSprites": 24,
+      "maxParticles": 510,
+      "maxCalls": 304,
+      "initialStructures": 14,
+      "structures": 13,
+      "survivors": 39,
+      "infected": 149,
+      "tick": 24100,
+      "simulation_matches_baseline": true,
+      "simulation_sha256": "0b9e2a6342509b9b06dbd022a3f298c11ead41e8f71a1ebea170a1185006e1a9"
+    }
+  }
+}

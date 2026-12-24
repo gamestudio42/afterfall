@@ -92,6 +92,12 @@ export class NoiseRings {
   private draped: (NoiseRing | null)[] = [];
   private terrain: TerrainDef | undefined;
 
+  /** Keep this tactical cue a line rather than a luminous shockwave at night. */
+  setDaylight(daylight: number): void {
+    const gain = THREE.MathUtils.lerp(0.18, 1, THREE.MathUtils.clamp(daylight, 0, 1));
+    for (const mesh of this.meshes) mesh.material.uniforms.uColor.value.setRGB(gain, 0.72 * gain, 0.32 * gain);
+  }
+
   /** On a hillside a ring lies over the ground; on a flat map it is one flat quad. */
   setGround(terrain: TerrainDef | undefined): void {
     this.terrain = terrain;

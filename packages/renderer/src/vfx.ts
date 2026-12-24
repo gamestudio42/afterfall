@@ -54,6 +54,8 @@ const ATLAS_ROWS = 5;
 // and playing it would make the burst vanish halfway through its life.
 const ATLAS_ACTIVE = 12;
 const MAX_SPRITES = 24;
+// A breach and the attacks causing it must survive incidental smoke and sparks.
+const SPRITE_PRIORITY: Record<string, number> = { build: 0, hit: 1, death: 1, shot: 2, melee: 2, collapse: 3 };
 
 /**
  * Muzzle flash flipbook (`tools/effectcraft/muzzle_flash.build.json`): a white-hot
@@ -146,6 +148,7 @@ const CLOUDS: Record<"death" | "build" | "collapse", Cloud> = {
 type CloudKind = keyof typeof CLOUDS;
 
 interface Sprite {
+  priority: number;
   /** The frames this burst plays: the spark sheet, or a strip or cloud sheet. */
   frames: THREE.Texture[];
   /**
@@ -250,6 +253,7 @@ export class VfxSystem {
   private readonly color = new THREE.Color();
   private lastSeq = 0;
   private rng = 0x2f6e2b1;
+  private daylight = 1;
 
   constructor(scene: THREE.Scene, max = MAX_PARTICLES, atlas: THREE.Texture | null = null) {
     this.sceneRef = scene;
@@ -399,13 +403,11 @@ export class VfxSystem {
       if (fx.seq <= this.lastSeq) continue;
       this.lastSeq = fx.seq;
       const particlesBefore = this.particles.length;
-      const burstsBefore = this.bursts.length;
       this.emitOne(fx);
       // On a hillside an effect happens on the ground where it happened, not at sea level.
       if (this.terrain) {
         const g = heightAt(this.terrain, fx.x, fx.y);
         for (let i = particlesBefore; i < this.particles.length; i++) this.particles[i].y += g;
-        for (let i = burstsBefore; i < this.bursts.length; i++) this.bursts[i].y += g;
       }
     }
   }
@@ -418,6 +420,14 @@ export class VfxSystem {
     this.noise.setGround(terrain);
   }
 
+  /** Secondary sparks must not obscure the firing line under the night bloom. */
+  setDaylight(daylight: number): void {
+    this.daylight = THREE.MathUtils.clamp(daylight, 0, 1);
+    const gain = THREE.MathUtils.lerp(0.04, 1, this.daylight);
+    (this.mesh.material as THREE.MeshBasicMaterial).color.setScalar(gain);
+    this.noise.setDaylight(this.daylight);
+  }
+
   private emitOne(fx: FxEvent): void {
     {
       if (fx.type === "noise") {
@@ -427,25 +437,29 @@ export class VfxSystem {
       const burst = BURSTS[fx.type];
       if (!burst) return;
       if (fx.type === "shot" && this.muzzleFrames.length > 0) {
-        if (this.bursts.length < MAX_SPRITES) this.bursts.push(this.muzzle(fx));
+        this.pushBurst(this.muzzle(fx), fx);
       } else if (fx.type === "melee" && this.meleeFrames.length > 0) {
-        if (this.bursts.length < MAX_SPRITES) this.bursts.push(this.strike(fx));
+        this.pushBurst(this.strike(fx), fx);
       } else if (isCloud(fx.type) && this.cloudFrames[fx.type]) {
         this.pushCloud(fx.type, fx);
-      } else if (this.frameTextures.length > 0 && this.bursts.length < MAX_SPRITES) {
-        this.bursts.push({
-          frames: this.frameTextures,
-          look: "spark",
-          x: fx.x,
-          y: 1.05,
-          z: fx.y,
-          age: 0,
-          life: burst.life,
-          size: burst.sprite,
-          r: burst.color.r,
-          g: burst.color.g,
-          b: burst.color.b,
-        });
+      } else if (this.frameTextures.length > 0) {
+        this.pushBurst(
+          {
+            priority: SPRITE_PRIORITY[fx.type],
+            frames: this.frameTextures,
+            look: "spark",
+            x: fx.x,
+            y: 1.05,
+            z: fx.y,
+            age: 0,
+            life: burst.life,
+            size: burst.sprite,
+            r: burst.color.r,
+            g: burst.color.g,
+            b: burst.color.b,
+          },
+          fx,
+        );
       }
       // The cloud carries its own droplets; the additive red particles on top of
       // it glowed like neon and buried the dark smoke, so a cloud replaces them.
@@ -548,8 +562,9 @@ export class VfxSystem {
         mat.opacity = 1;
         // Additive: the colour going to black is the fade. The atlas carries its
         // own white-hot colour; tinting it with the event colour turned a spark
-        // into a dull red dot, so the sprite stays warm and only the fade moves.
-        mat.color.setRGB(1.0 * fade, 0.94 * fade, 0.82 * fade);
+        // into a dull red dot. Keep that warmth, with exposure following daylight.
+        const gain = THREE.MathUtils.lerp(b.look === "flash" ? 0.35 : 0.12, 1, this.daylight) * fade;
+        mat.color.setRGB(gain, 0.94 * gain, 0.82 * gain);
       }
       this.bursts[sw] = b;
       sw++;
@@ -557,26 +572,52 @@ export class VfxSystem {
     this.bursts.length = sw;
   }
 
+  /** Reuse only a lower-priority slot; equal-priority flashes finish their animation. */
+  private pushBurst(burst: Sprite, fx: FxEvent): void {
+    let slot = this.bursts.length;
+    if (slot >= MAX_SPRITES) {
+      slot = -1;
+      for (let i = 0; i < this.bursts.length; i++) {
+        const candidate = this.bursts[i];
+        if (candidate.priority >= burst.priority) continue;
+        const chosen = this.bursts[slot];
+        if (
+          !chosen ||
+          candidate.priority < chosen.priority ||
+          (candidate.priority === chosen.priority && candidate.age / candidate.life > chosen.age / chosen.life)
+        )
+          slot = i;
+      }
+      if (slot < 0) return;
+    }
+    // Replacement does not grow the array, so ground the admitted sprite here.
+    if (this.terrain) burst.y += heightAt(this.terrain, fx.x, fx.y);
+    this.bursts[slot] = burst;
+  }
+
   private pushCloud(kind: CloudKind, fx: FxEvent): void {
     const c = CLOUDS[kind];
-    if (this.bursts.length >= MAX_SPRITES) return;
     let alive = 0;
     for (const b of this.bursts) if (b.cloud === kind && b.age < b.life) alive++;
     if (alive >= c.cap) return;
-    this.bursts.push({
-      frames: this.cloudFrames[kind]!,
-      look: "smoke",
-      cloud: kind,
-      x: fx.x,
-      y: c.height,
-      z: fx.y,
-      age: 0,
-      life: c.life,
-      size: c.size,
-      r: 1,
-      g: 1,
-      b: 1,
-    });
+    this.pushBurst(
+      {
+        priority: SPRITE_PRIORITY[kind],
+        frames: this.cloudFrames[kind]!,
+        look: "smoke",
+        cloud: kind,
+        x: fx.x,
+        y: c.height,
+        z: fx.y,
+        age: 0,
+        life: c.life,
+        size: c.size,
+        r: 1,
+        g: 1,
+        b: 1,
+      },
+      fx,
+    );
   }
 
   /** A flash at the barrel: from the shooter, a step toward the target. */
@@ -586,6 +627,7 @@ export class VfxSystem {
     const len = Math.hypot(dx, dz);
     const k = len > 1e-6 ? MUZZLE_REACH / len : 0;
     return {
+      priority: SPRITE_PRIORITY.shot,
       frames: this.muzzleFrames,
       look: "flash",
       x: fx.x + dx * k,
@@ -610,6 +652,7 @@ export class VfxSystem {
     const k = len > 1e-6 ? Math.min(MELEE_REACH, len) / len : 0;
     this.strikes++;
     return {
+      priority: SPRITE_PRIORITY.melee,
       frames: this.meleeFrames,
       look: "flash",
       flip: this.strikes % 2 === 0,

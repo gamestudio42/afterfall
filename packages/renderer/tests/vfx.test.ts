@@ -542,3 +542,104 @@ describe("efeitos visuais", () => {
     });
   });
 });
+
+describe("combat feedback under a saturated sprite budget", () => {
+  function loaded() {
+    const { scene, camera, vfx } = system();
+    vfx.setAtlas(new THREE.Texture());
+    vfx.setMuzzleAtlas(new THREE.Texture());
+    vfx.setMeleeAtlas(new THREE.Texture());
+    vfx.setDeathAtlas(new THREE.Texture());
+    vfx.setDustAtlas(new THREE.Texture());
+    vfx.setCollapseAtlas(new THREE.Texture());
+    return { scene, camera, vfx };
+  }
+
+  function maps(vfx: VfxSystem) {
+    return vfx.pool.filter((m) => m.visible).map((m) => (m.material as THREE.MeshBasicMaterial).map!);
+  }
+
+  it("keeps a shot and a strike visible when death clouds fill the pool", () => {
+    const { scene, camera, vfx } = loaded();
+    const meshes = scene.children.length;
+    vfx.emit(Array.from({ length: 24 }, (_, i) => fx(i + 1, "death", i, 0)));
+    vfx.update(0.1, camera);
+    vfx.emit([fx(25, "shot", 50), fx(26, "melee", 52)]);
+    vfx.update(0, camera);
+    const frames = maps(vfx);
+    expect(frames).toHaveLength(24);
+    expect(frames.filter((m) => m.repeat.x === 1 / 6 && m.repeat.y === 1)).toHaveLength(1);
+    expect(frames.filter((m) => m.repeat.x === 1 / 5 && m.repeat.y === 1 / 2)).toHaveLength(1);
+    expect(scene.children).toHaveLength(meshes);
+    // Less important feedback cannot evict either attack while it is active.
+    vfx.emit(Array.from({ length: 30 }, (_, i) => fx(27 + i, "death")));
+    vfx.update(0, camera);
+    expect(maps(vfx)).toEqual(frames);
+  });
+
+  it("shows a breach even during a volley, retaining terrain height on reused slots", () => {
+    const { camera, vfx } = loaded();
+    vfx.setGround({ cell: 64, cols: 2, rows: 2, heights: [100, 100, 100, 100], scale: 1, base: 0 });
+    vfx.emit(Array.from({ length: 24 }, (_, i) => fx(i + 1, "shot", i, 0)));
+    vfx.update(0.05, camera);
+    vfx.emit([fx(25, "collapse", 40, 0)]);
+    vfx.update(0, camera);
+    const rubble = vfx.pool.filter((m) => m.visible && (m.material as THREE.MeshBasicMaterial).blending === THREE.NormalBlending);
+    expect(rubble).toHaveLength(1);
+    expect(rubble[0].position.y).toBeCloseTo(12.4);
+    expect(maps(vfx)).toHaveLength(24);
+    vfx.update(2, camera);
+    expect(maps(vfx)).toHaveLength(0);
+    vfx.emit([fx(26, "build")]);
+    vfx.update(0, camera);
+    expect(maps(vfx)).toHaveLength(1);
+  });
+
+  it("uses priority before atlases arrive without replacing equally important flashes", () => {
+    const { scene, camera } = system();
+    const vfx = new VfxSystem(scene, undefined, new THREE.Texture());
+    vfx.emit(Array.from({ length: 24 }, (_, i) => fx(i + 1, "build", i, 0)));
+    vfx.update(0.1, camera);
+    vfx.emit([fx(25, "shot", 50, 0)]);
+    vfx.update(0, camera);
+    expect(vfx.pool.some((m) => m.visible && m.position.x === 50)).toBe(true);
+    vfx.emit(Array.from({ length: 23 }, (_, i) => fx(26 + i, "shot", 60 + i, 0)));
+    vfx.update(0, camera);
+    const positions = vfx.pool.filter((m) => m.visible).map((m) => m.position.x);
+    vfx.emit([fx(49, "shot", 100, 0), fx(50, "build", 101, 0)]);
+    vfx.update(0, camera);
+    expect(vfx.pool.filter((m) => m.visible).map((m) => m.position.x)).toEqual(positions);
+  });
+});
+
+describe("night effect exposure", () => {
+  it("damps secondary light while preserving ring reach, timing and daytime appearance", () => {
+    const { camera, vfx } = system();
+    vfx.setMuzzleAtlas(new THREE.Texture());
+    vfx.emit([fx(1, "shot"), { ...fx(2, "noise"), r: 45 }]);
+    vfx.update(0.02, camera);
+    const particleCount = vfx.active;
+    const flash = vfx.pool.find((m) => m.visible)!.material as THREE.MeshBasicMaterial;
+    const particles = vfx.mesh.material as THREE.MeshBasicMaterial;
+    const ring = vfx.noise.group.children.find((m) => m.visible) as THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+    const { uReach, uOpen, uAlpha, uColor } = ring.material.uniforms;
+    const timing = [uReach.value, uOpen.value, uAlpha.value];
+    vfx.setDaylight(0);
+    vfx.update(0, camera);
+    expect(particles.color.r).toBeCloseTo(0.04);
+    expect(flash.color.r).toBeCloseTo(0.35);
+    expect(uColor.value.r).toBeCloseTo(0.18);
+    expect([uReach.value, uOpen.value, uAlpha.value]).toEqual(timing);
+    expect(vfx.active).toBe(particleCount);
+    vfx.setDaylight(0.5);
+    vfx.update(0, camera);
+    expect(flash.color.r).toBeGreaterThan(0.35);
+    expect(flash.color.r).toBeLessThan(1);
+    vfx.setDaylight(1);
+    vfx.update(0, camera);
+    expect(particles.color.r).toBe(1);
+    expect(flash.color.toArray()).toEqual([1, 0.94, 0.82]);
+    expect(uColor.value.toArray()).toEqual([1, 0.72, 0.32]);
+    expect([uReach.value, uOpen.value, uAlpha.value]).toEqual(timing);
+  });
+});

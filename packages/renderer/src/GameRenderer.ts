@@ -1520,7 +1520,10 @@ export class GameRenderer {
       this.hqLight.position.set(b.entrance.x, 3.1 + this.ground(b.entrance.x, b.entrance.y), b.entrance.y);
       // A generator that is not quite healthy: the base flickers, the city does not.
       const flicker = 0.93 + 0.07 * Math.sin(sim.state.tick * 0.021) * Math.sin(sim.state.tick * 0.0037);
-      this.hqLight.intensity = (1 - daylight) * 260 * flicker;
+      // A warm entrance pool, below the level that washes out people and masonry in bloom.
+      // Snow's bright ground needs less local fill to retain the same readable silhouettes.
+      const peak = cityBiome(sim.city) === "snow" ? 16 : 32;
+      this.hqLight.intensity = (1 - daylight) * peak * flicker;
       this.hqMarker.visible = true;
       // Flag on the roof, near the first corner of the outline.
       const corner = outlineOf(b)[0];

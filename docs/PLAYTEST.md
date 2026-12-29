@@ -1990,3 +1990,27 @@ Earlier untextured iteration; superseded by the survivor reference board pass be
   This changes development dependency preparation, not the production scene.
   The one portrait timeout seen in the older CI run did not reproduce here;
   do not infer that every possible runner timing fluctuation is eliminated.
+
+## Characters v1 menu access
+
+- Intent: support the fantasy of keeping a recognizable community alive (pillar
+  4), and reading threats while scavenging and holding the night (pillars 2/3).
+- Hypothesis: a named, remembered character choice in the main menu lets players
+  compare the approved preview in their own campaign without editing a URL.
+  Watch whether they can enable it, continue a save, and return to the original
+  cast without losing progress or confusing the two choices.
+- Scope: presentation preference only. Keep the current cast as the default;
+  human recognition in motion and broader hardware remain rollout gates.
+- Revert or revise if switching mixes casts, loses campaign state, leaks loaded
+  models, or makes the menu harder to navigate. Automated checks and visual
+  inspection are recorded below separately from human playtest evidence.
+- Implemented: main-menu selector in English and Portuguese, remembered per
+  browser. Explicit comparison links still win on startup; a menu change updates
+  that override without navigation. Switching disposes the previous batches and
+  rejects late model downloads while retaining campaign state and fallback meshes.
+- Executed: `pnpm check` (617 tests), production build, and full hardware Chromium
+  suite (98 passed, 46 opt-in probes skipped, no retries). Three new browser checks
+  cover persistence/save continuation, delayed-download races, blocked storage and
+  missing models. Desktop and 390 px menu captures were visually inspected.
+- Decision: keep the menu access and retain opt-in rollout. No new performance
+  claim or human recognition result follows from these functional checks.

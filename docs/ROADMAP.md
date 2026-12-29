@@ -133,11 +133,15 @@ Two constraints learned the hard way still apply to every new asset:
 
 ## Next — art
 
-The approved grounded direction is now a playable **Characters v1** preview in
-`?characters=reference`: three wardrobes, three hairstyles, stable portraits and
+The approved grounded direction is now a playable **Characters v1** preview,
+selectable under **Character visuals** on the main menu (or through
+`?characters=reference`): three wardrobes, three hairstyles, stable portraits and
 save/load appearance, and distinct walker/runner/brute anatomy. The editable
 Blender lineup and captures are in `docs/art/character-reference`. Locomotion,
 combat and falls are verified automatically, including outfit-specific grounding.
+The menu remembers the choice per browser and applies it to new or saved games.
+The original cast remains the default; explicit comparison URLs override the stored
+choice until changed in the menu.
 
 **Next gate: integrated GPU horde cost.** With 40 survivors and 256 mixed infected
 at 1080p/high/post on, the RTX 4050 holds 60 Hz; Intel RPL-P takes about 52–54 ms

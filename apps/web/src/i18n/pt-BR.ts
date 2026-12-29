@@ -1,4 +1,8 @@
 export const ptBR: Record<string, string> = {
+  "menu.characters": "Visual dos personagens",
+  "menu.characters.current": "Original",
+  "menu.characters.reference": "Characters v1 (prévia)",
+  "menu.characters.hint": "Muda sobreviventes e infectados. Funciona com partidas salvas.",
   "worksite.progress": "Progresso da tarefa",
   "worksite.pieceProgress": "Peça selecionada",
   "worksite.pieces": "Peças prontas: {n}/{total}",

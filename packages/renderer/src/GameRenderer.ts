@@ -278,7 +278,33 @@ export class GameRenderer {
     return portrait;
   }
 
+  get characterStyle(): "current" | "reference" {
+    return this.referenceCharacters ? "reference" : "current";
+  }
+
+  /** Change presentation without rebuilding the scene or touching campaign state. */
+  setCharacterStyle(style: "current" | "reference"): void {
+    if (this.disposed || style === this.characterStyle) return;
+    this.referenceCharacters = style === "reference";
+    this.characterToken++;
+    this.unitBatch?.dispose();
+    this.infectedBatch?.dispose();
+    this.unitBatch = this.infectedBatch = null;
+    this.unitParts = [];
+    this.infectedParts = [];
+    this.portraits.clear();
+    this.motions.clear();
+    for (const mesh of this.unitFallback) mesh.visible = true;
+    this.infected.visible = true;
+    this.rts.minDistance = this.referenceCharacters ? 8 : 22;
+    this.rts.zoom(1);
+    this.shadowCadence.invalidate();
+    void this.loadUnitModel();
+    void this.loadInfectedModel();
+  }
+
   private async loadUnitModel(): Promise<void> {
+    const token = this.characterToken;
     const batch = await CharacterBatch.load(
       this.scene,
       `${this.artBase}art/${this.referenceCharacters ? "reference/walker.glb" : "survivors/walker.glb"}`,
@@ -286,7 +312,7 @@ export class GameRenderer {
       false,
     );
     if (!batch) return;
-    if (this.disposed) {
+    if (this.disposed || token !== this.characterToken) {
       batch.dispose();
       return;
     }
@@ -297,6 +323,7 @@ export class GameRenderer {
   }
 
   private async loadInfectedModel(): Promise<void> {
+    const token = this.characterToken;
     const batch = await CharacterBatch.load(
       this.scene,
       `${this.artBase}art/${this.referenceCharacters ? "reference/infected.glb" : "infected/infected.glb"}`,
@@ -304,7 +331,7 @@ export class GameRenderer {
       true,
     );
     if (!batch) return;
-    if (this.disposed) {
+    if (this.disposed || token !== this.characterToken) {
       batch.dispose();
       return;
     }
@@ -691,7 +718,8 @@ export class GameRenderer {
   private readonly portraits = new Map<string, string | null>();
   private unitFallback: THREE.InstancedMesh[] = [];
   private artBase: string;
-  private readonly referenceCharacters: boolean;
+  private referenceCharacters: boolean;
+  private characterToken = 0;
   private propToken = 0;
 
   constructor(

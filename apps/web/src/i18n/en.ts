@@ -1,4 +1,8 @@
 export const en: Record<string, string> = {
+  "menu.characters": "Character visuals",
+  "menu.characters.current": "Original",
+  "menu.characters.reference": "Characters v1 (preview)",
+  "menu.characters.hint": "Changes survivors and infected. Works with existing saves.",
   "worksite.progress": "Job progress",
   "worksite.pieceProgress": "Selected piece",
   "worksite.pieces": "Completed pieces: {n}/{total}",

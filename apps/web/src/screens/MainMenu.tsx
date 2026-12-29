@@ -3,6 +3,7 @@ import { desktop } from "../app/desktop";
 import { publicAssetUrl } from "../app/publicUrl";
 import { deleteSave, getSave, listSaves, type SaveSlot } from "../app/saves";
 import { useGame, useT } from "../app/hooks";
+import type { CharacterStyle } from "../game/characterStyle";
 import { useUi } from "../app/store";
 import { HelpContent } from "../components/Help";
 import { RealPlacePicker } from "../components/RealPlacePicker";
@@ -45,6 +46,7 @@ export function MainMenu() {
   const game = useGame();
   const set = useUi((s) => s.set);
   const lang = useUi((s) => s.lang);
+  const [characterStyle, setCharacterStyle] = useState(game.renderer.characterStyle);
   const [view, setView] = useState<View>("main");
   const [seed, setSeed] = useState(() => String(Math.floor(Math.random() * 99999)));
   const [saves, setSaves] = useState<SaveSlot[]>([]);
@@ -121,6 +123,25 @@ export function MainMenu() {
                   {t("menu.quit")}
                 </button>
               )}
+              <label className="field">
+                <span>{t("menu.characters")}</span>
+                <select
+                  value={characterStyle}
+                  data-testid="character-style"
+                  aria-describedby="character-style-hint"
+                  onChange={(e) => {
+                    const next = e.target.value as CharacterStyle;
+                    game.setCharacterStyle(next);
+                    setCharacterStyle(next);
+                  }}
+                >
+                  <option value="current">{t("menu.characters.current")}</option>
+                  <option value="reference">{t("menu.characters.reference")}</option>
+                </select>
+                <small className="muted" id="character-style-hint">
+                  {t("menu.characters.hint")}
+                </small>
+              </label>
               <div className="lang-row">
                 <span>{t("menu.language")}</span>
                 <button className={lang === "pt-BR" ? "chip active" : "chip"} onClick={() => set({ lang: "pt-BR" })}>

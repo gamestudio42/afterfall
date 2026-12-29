@@ -1,3 +1,4 @@
+import { resolveCharacterStyle, CHARACTER_STYLE_KEY, type CharacterStyle } from "./characterStyle";
 import { AMBIENT_PROFILES } from "./ambientProfile";
 import { BALANCE, STRUCTURES, type StructureKind } from "@afterfall/content";
 import {
@@ -83,7 +84,7 @@ export class GameController {
   constructor(readonly canvas: HTMLCanvasElement) {
     this.renderer = new GameRenderer(canvas, {
       baseUrl: import.meta.env.BASE_URL,
-      characterStyle: new URLSearchParams(window.location.search).get("characters") === "reference" ? "reference" : "current",
+      characterStyle: resolveCharacterStyle(new URLSearchParams(window.location.search).get("characters"), stored(CHARACTER_STYLE_KEY)),
       post: initialPost(),
       quality: initialQuality(),
       slowGpu: stored(SLOW_GPU_KEY) ?? "",
@@ -103,6 +104,21 @@ export class GameController {
       this.frame();
     };
     this.raf = requestAnimationFrame(loop);
+  }
+
+  setCharacterStyle(style: CharacterStyle): void {
+    this.renderer.setCharacterStyle(style);
+    try {
+      localStorage.setItem(CHARACTER_STYLE_KEY, style);
+    } catch {
+      // The choice still works for this session when storage is blocked.
+    }
+    // An explicit menu choice replaces a capture/link override without reloading.
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("characters")) {
+      url.searchParams.set("characters", style);
+      window.history.replaceState(window.history.state, "", url);
+    }
   }
 
   // -------------------------------------------------------------------
